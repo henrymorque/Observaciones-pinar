@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a4a">
+<title>Observación SYNOP · Pinar del Río</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="cintillo">
+  <h1>Observación SYNOP</h1>
+  <p class="sub">Pinar del Río · Estaciones meteorológicas</p>
+  <div class="estado-linea">
+    <span id="indConexion" class="ind sin-conexion">● Sin conexión</span>
+    <span id="contadorPendientes" class="contador">Pendientes: 0</span>
+  </div>
+</header>
+
+<main>
+  <p class="aviso-conexion" id="avisoConexion">Sin conexión: la observación se guarda en el teléfono y se envía sola cuando vuelva la conexión.</p>
+
+  <!-- ============ ESTACIÓN Y HORA ============ -->
+  <section class="tarjeta" id="sec-quien">
+    <h2>1 · Estación y hora</h2>
+    <label>Estación
+      <select id="estacion"></select>
+    </label>
+    <p class="ayuda">Se elige una vez y queda guardada en este teléfono.</p>
+    <div class="fila">
+      <label>Fecha
+        <input type="date" id="fecha">
+      </label>
+      <label>Hora sinóptica (UTC)
+        <select id="hora"></select>
+      </label>
+    </div>
+    <label>Hora real de la observación
+      <input type="time" id="horaReal">
+    </label>
+    <p class="ayuda">Si la observación se hizo más de 10 minutos antes o después de la hora sinóptica, se agrega el grupo 9GGgg con la hora real.</p>
+    <label>Nota del observador (opcional)
+      <input type="text" id="nota" maxlength="120" placeholder="Ej.: pluviómetro roto, sin corriente, llovió fuerte a las 4">
+    </label>
+  </section>
+
+  <!-- ============ SECCIÓN 1 ============ -->
+  <section class="tarjeta" id="sec-1">
+    <h2>2 · Lo que se ve y se mide ahora (Sección 1)</h2>
+
+    <div class="fila">
+      <label>Viento: dirección
+        <select id="vientoDir"></select>
+      </label>
+      <label>Viento: velocidad (m/s)
+        <input type="number" id="vientoVel" min="0" max="75" step="1" inputmode="numeric" placeholder="0">
+      </label>
+    </div>
+
+    <label>Visibilidad
+      <select id="visKm"></select>
+    </label>
+
+    <label>Nubosidad total (octas)
+      <select id="nubTotal"></select>
+    </label>
+
+    <div class="fila">
+      <label>Temperatura del aire (°C)
+        <input type="number" id="temp" min="-10" max="45" step="0.1" inputmode="decimal" placeholder="Ej.: 24.5">
+      </label>
+      <label>Punto de rocío (°C)
+        <input type="number" id="rocio" min="-10" max="45" step="0.1" inputmode="decimal" placeholder="Ej.: 22.0">
+      </label>
+    </div>
+
+    <div class="fila">
+      <label>Presión en la estación (hPa)
+        <input type="number" id="pEst" min="950" max="1050" step="0.1" inputmode="decimal" placeholder="Ej.: 1010.2">
+      </label>
+      <label>Presión al nivel del mar (hPa)
+        <input type="number" id="pMar" min="950" max="1050" step="0.1" inputmode="decimal" placeholder="Ej.: 1012.0">
+      </label>
+    </div>
+
+    <div class="fila">
+      <label>Tendencia de la presión
+        <select id="tendA"></select>
+      </label>
+      <label>Cambio en 3 horas (hPa)
+        <input type="number" id="tendCambio" min="-20" max="20" step="0.1" inputmode="decimal" placeholder="Ej.: -0.8 si bajó, +0.8 si subió">
+      </label>
+    </div>
+    <p class="ayuda">El signo debe ir con la tendencia: si la presión sube, el cambio es positivo; si baja, negativo; si está estable, 0.</p>
+
+    <label>Lluvia en las últimas 6 horas (mm)
+      <input type="number" id="lluvia6h" min="0" max="999" step="0.1" inputmode="decimal" placeholder="0 si no llovió">
+    </label>
+    <label class="check"><input type="checkbox" id="lluvia6hTraza"> Traza (llovió apenas unas gotas, menos de 0,1 mm)</label>
+    <label class="check"><input type="checkbox" id="sinDatoLluvia"> No tengo el dato de lluvia de 6 horas</label>
+
+    <h3>Nubes (grupo 8)</h3>
+    <div class="fila">
+      <label>Cantidad de la nube más baja (octas)
+        <select id="nh"></select>
+      </label>
+      <label>Altura de la nube más baja
+        <select id="hNube"></select>
+      </label>
+    </div>
+    <label>Nube baja: tipo (CL)
+      <select id="cl"></select>
+    </label>
+    <label>Nube media: tipo (CM)
+      <select id="cm"></select>
+    </label>
+    <label>Nube alta: tipo (CH)
+      <select id="ch"></select>
+    </label>
+
+    <label class="check"><input type="checkbox" id="sinFenomeno"> Sin fenómenos significativos en esta hora</label>
+    <div id="bloque-ww">
+      <label>Tiempo presente (qué tiempo hace ahora)
+        <select id="ww"></select>
+      </label>
+      <div class="fila">
+        <label>Tiempo pasado (1)
+          <select id="w1"></select>
+        </label>
+        <label>Tiempo pasado (2)
+          <select id="w2"></select>
+        </label>
+      </div>
+      <p class="ayuda">El tiempo pasado cubre 6 horas en las horas principales y 3 horas en las intermedias.</p>
+    </div>
+  </section>
+
+  <!-- ============ SECCIÓN 3 (solo principales) ============ -->
+  <section class="tarjeta" id="sec-3">
+    <h2>3 · Valores del día (Sección 3) — solo en horas principales</h2>
+    <p class="ayuda" id="aviso-sec3">Esta sección solo se llena a las 00, 06, 12 y 18 UTC.</p>
+    <div id="campos-sec3">
+      <div class="fila">
+        <label>Temperatura máxima (°C)
+          <input type="number" id="tMax" min="-10" max="45" step="0.1" inputmode="decimal">
+        </label>
+        <label>Temperatura mínima (°C)
+          <input type="number" id="tMin" min="-10" max="45" step="0.1" inputmode="decimal">
+        </label>
+      </div>
+      <label>Cambio de presión en 24 horas (hPa)
+        <input type="number" id="cambio24h" min="-20" max="20" step="0.1" inputmode="decimal" placeholder="Con signo: -1.2 si bajó, +1.2 si subió">
+      </label>
+      <label>Lluvia en 24 horas (mm)
+        <input type="number" id="lluvia24h" min="0" max="999.9" step="0.1" inputmode="decimal">
+      </label>
+      <label class="check"><input type="checkbox" id="lluvia24hTraza"> Traza en 24 horas (menos de 0,1 mm)</label>
+      <label id="fila-evap">Evaporación en 24 horas (mm)
+        <input type="number" id="evap" min="0" max="99.9" step="0.1" inputmode="decimal">
+      </label>
+      <p class="ayuda">La evaporación solo se reporta a las 00, 06 y 12 UTC.</p>
+
+      <h3>Estado del cielo en el trópico (grupo 0)</h3>
+      <div id="bloque-grupo0">
+        <label>Estado del cielo
+          <select id="cs"></select>
+        </label>
+        <div class="fila3">
+          <label>Nubes bajas se mueven desde
+            <select id="dl"></select>
+          </label>
+          <label>Nubes medias se mueven desde
+            <select id="dm"></select>
+          </label>
+          <label>Nubes altas se mueven desde
+            <select id="dh"></select>
+          </label>
+        </div>
+        <p class="ayuda">Solo en temporada ciclónica (1 de junio – 30 de noviembre). Fuera de temporada se usa el grupo 56.</p>
+      </div>
+      <div id="bloque-grupo56" hidden>
+        <h3>Dirección de las nubes (grupo 56, fuera de temporada)</h3>
+        <div class="fila3">
+          <label>Nubes bajas vienen de
+            <select id="dirBajas"></select>
+          </label>
+          <label>Nubes medias vienen de
+            <select id="dirMedias"></select>
+          </label>
+          <label>Nubes altas vienen de
+            <select id="dirAltas"></select>
+          </label>
+        </div>
+      </div>
+
+      <label>Estado del suelo
+        <select id="sueloE"></select>
+      </label>
+
+      <label class="check"><input type="checkbox" id="tieneG57"> Hay una nube que se ve en una dirección (grupo 57)</label>
+      <div id="bloque-g57" class="subbloque" hidden>
+        <div class="fila3">
+          <label>Tipo de nube
+            <select id="g57C"></select>
+          </label>
+          <label>Se ve hacia
+            <select id="g57Da"></select>
+          </label>
+          <label>Altura de la cima
+            <select id="g57Ec"></select>
+          </label>
+        </div>
+      </div>
+
+      <h3>Capas de nubes (se puede agregar más de una)</h3>
+      <div id="lista-capas"></div>
+      <button type="button" class="btn-sec" id="btnAgregarCapa">+ Agregar capa de nubes</button>
+    </div>
+  </section>
+
+  <!-- ============ SECCIÓN 5 NACIONAL ============ -->
+  <section class="tarjeta" id="sec-5">
+    <h2>4 · Grupos nacionales (Sección 5)</h2>
+    <p class="ayuda">Solo si el observador conoce el dato. Si no, se deja en blanco.</p>
+    <label class="check"><input type="checkbox" id="tieneG1"> Nubes bajas: dirección y velocidad (grupo 1)</label>
+    <div id="bloque-g1" class="subbloque" hidden>
+      <div class="fila">
+        <label>Dirección de donde vienen (decenas de grados)
+          <select id="g1Dir"></select>
+        </label>
+        <label>Velocidad relativa
+          <select id="g1Vel"></select>
+        </label>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" id="tieneG2"> Nubes medias y altas: dirección (grupo 2)</label>
+    <div id="bloque-g2" class="subbloque" hidden>
+      <div class="fila">
+        <label>Nubes medias vienen de
+          <select id="g2DirM"></select>
+        </label>
+        <label>Nubes altas vienen de
+          <select id="g2DirH"></select>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CÓDIGO Y ACCIONES ============ -->
+  <section class="tarjeta" id="sec-codigo">
+    <h2>5 · Código AAXX (se arma solo)</h2>
+    <textarea id="codigoAAXX" readonly rows="4" spellcheck="false"></textarea>
+    <div id="errores" class="errores"></div>
+    <div class="botones">
+      <button type="button" class="btn-grande btn-primario" id="btnGuardar">Guardar observación</button>
+      <button type="button" class="btn-grande" id="btnCopiarAnterior">Copiar la anterior</button>
+      <button type="button" class="btn-grande btn-enviar" id="btnSincronizar">Sincronizar ahora</button>
+      <button type="button" class="btn-grande" id="btnRespaldo">Respaldo para WhatsApp</button>
+    </div>
+    <p class="ayuda" id="mensajeEstado"></p>
+    <h3>Observaciones guardadas en este teléfono</h3>
+    <ul id="listaLocal" class="lista-local"></ul>
+  </section>
+</main>
+
+<script src="synop.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
