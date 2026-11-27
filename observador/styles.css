@@ -1,0 +1,109 @@
+/* Observación SYNOP · Pinar del Río — estilos.
+   Pantalla de teléfono primero: letra grande, botones grandes,
+   todo se lee sin agrandar. Colores: azul marino INSMET y blanco. */
+:root {
+  --azul: #0f2a4a;
+  --azul-claro: #1d4a7a;
+  --fondo: #eef2f7;
+  --tarjeta: #ffffff;
+  --texto: #1a1a1a;
+  --gris: #5a6b7d;
+  --borde: #c9d4e0;
+  --verde: #1a9850;
+  --rojo: #c0392b;
+  --amarillo: #f9a825;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+  font-size: 17px;
+  line-height: 1.45;
+}
+.cintillo {
+  background: var(--azul);
+  color: #fff;
+  padding: 16px 16px 12px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.cintillo h1 { margin: 0; font-size: 22px; }
+.cintillo .sub { margin: 2px 0 8px; color: #cfe0f0; font-size: 14px; }
+.estado-linea { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ind { font-weight: bold; font-size: 15px; padding: 4px 10px; border-radius: 20px; }
+.ind.con-conexion { background: var(--verde); }
+.ind.sin-conexion { background: var(--amarillo); color: #3a2c00; }
+.contador { background: rgba(255,255,255,.18); padding: 4px 10px; border-radius: 20px; font-size: 15px; }
+main { padding: 12px 12px 40px; max-width: 720px; margin: 0 auto; }
+.aviso-conexion {
+  background: #fff8e1; border: 1px solid var(--amarillo);
+  padding: 10px 12px; border-radius: 8px; margin: 4px 0 12px; font-size: 15px;
+}
+.aviso-conexion.conectado { background: #e8f5e9; border-color: var(--verde); }
+.tarjeta {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.tarjeta h2 { margin: 0 0 12px; font-size: 19px; color: var(--azul); }
+.tarjeta h3 { margin: 16px 0 8px; font-size: 16px; color: var(--azul); }
+label { display: block; margin-bottom: 12px; font-weight: 600; font-size: 15px; }
+label input, label select, textarea {
+  display: block; width: 100%; margin-top: 4px;
+  font-size: 17px; padding: 10px 12px;
+  border: 1.5px solid var(--borde); border-radius: 8px;
+  background: #fff; color: var(--texto);
+}
+label input:focus, label select:focus { border-color: var(--azul-claro); outline: 2px solid #bcd3ea; }
+.fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fila3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+@media (max-width: 520px) {
+  .fila3 { grid-template-columns: 1fr; }
+}
+.ayuda { font-size: 14px; color: var(--gris); margin: -6px 0 12px; font-weight: normal; }
+.check { font-weight: normal; display: flex; align-items: center; gap: 8px; }
+.check input { width: 22px; height: 22px; margin: 0; flex: none; }
+.subbloque { border-left: 4px solid var(--azul-claro); padding: 10px 0 2px 12px; margin-bottom: 12px; }
+#codigoAAXX {
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 15px; min-height: 96px; background: #f4f7fb;
+}
+.errores { margin: 10px 0; }
+.errores p {
+  background: #fdecea; color: var(--rojo); border: 1px solid #f5c6c0;
+  padding: 8px 10px; border-radius: 8px; margin: 6px 0; font-size: 15px;
+}
+.errores p.ok { background: #e8f5e9; color: #1b5e20; border-color: #a5d6a7; }
+.botones { display: grid; gap: 10px; }
+.btn-grande {
+  font-size: 18px; font-weight: bold; padding: 14px;
+  border-radius: 10px; border: 2px solid var(--azul);
+  background: #fff; color: var(--azul); cursor: pointer;
+}
+.btn-grande:active { transform: scale(.98); }
+.btn-primario { background: var(--azul); color: #fff; }
+.btn-enviar { background: var(--verde); border-color: var(--verde); color: #fff; }
+.btn-sec {
+  font-size: 16px; padding: 10px 14px; border-radius: 8px;
+  border: 1.5px solid var(--azul-claro); background: #fff; color: var(--azul-claro);
+  cursor: pointer; margin-bottom: 8px;
+}
+.capa { border: 1px solid var(--borde); border-radius: 8px; padding: 10px; margin-bottom: 8px; position: relative; }
+.capa .quitar {
+  position: absolute; top: 6px; right: 8px; border: none; background: none;
+  color: var(--rojo); font-size: 20px; cursor: pointer;
+}
+.lista-local { list-style: none; padding: 0; margin: 8px 0 0; }
+.lista-local li {
+  padding: 10px; border: 1px solid var(--borde); border-radius: 8px;
+  margin-bottom: 8px; font-size: 15px; background: #f8fafc;
+}
+.lista-local .pend { color: var(--amarillo); font-weight: bold; }
+.lista-local .env { color: var(--verde); font-weight: bold; }
+.lista-local button { margin-top: 6px; font-size: 14px; padding: 6px 10px; }
+#mensajeEstado { font-weight: bold; color: var(--azul); }
