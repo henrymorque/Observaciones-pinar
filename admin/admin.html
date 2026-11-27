@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f2a4a">
+<title>Administrador · Observaciones SYNOP Pinar del Río</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header class="cintillo">
+  <h1>Observaciones SYNOP · Pinar del Río</h1>
+  <p class="sub">Página del administrador</p>
+  <div class="barra-fecha">
+    <label>Fecha <input type="date" id="fecha"></label>
+    <span id="indConexion" class="ind sin-conexion">● Sin conexión</span>
+    <span id="ultimaSync" class="sync"></span>
+  </div>
+</header>
+
+<nav class="panel" id="panel">
+  <button data-vista="ultimas" class="activo">Último dato por estación</button>
+  <button data-vista="atrasadas">Estaciones atrasadas</button>
+  <button data-vista="mapa-estaciones">Mapa de estaciones</button>
+  <button data-vista="descargas">Descargas</button>
+  <button data-vista="resumen-dia">Resumen del día</button>
+  <button data-vista="buscar">Buscar / filtrar</button>
+  <button data-vista="ver-codigo">Código y decodificado</button>
+  <button data-vista="lluvia24">Lluvia en 24 h</button>
+  <button data-vista="graficas">Gráficas</button>
+  <button data-vista="sin-conexion">Sin conexión</button>
+  <button data-vista="comparar">Comparar estaciones</button>
+  <button data-vista="alertas">Alertas de tiempo significativo</button>
+  <button data-vista="pronostico">Resumen para el pronóstico</button>
+  <button data-vista="archivo">Archivo histórico</button>
+  <button data-vista="sospechosos">Revisión de datos sospechosos</button>
+  <button data-vista="mapa-lluvia">Mapa de lluvia</button>
+  <button data-vista="mapa-temp">Mapa de temperatura</button>
+  <button data-vista="viento">Flechas de viento</button>
+  <button data-vista="linea-tiempo">Línea de tiempo del día</button>
+  <button data-vista="notas">Notas de los observadores</button>
+</nav>
+
+<main>
+  <p id="avisoCache" class="aviso-cache" hidden>Sin conexión: estás viendo datos guardados.</p>
+
+  <section class="vista" id="vista-ultimas">
+    <h2>Último dato de cada estación</h2>
+    <div id="tabla-ultimas"></div>
+  </section>
+
+  <section class="vista" id="vista-atrasadas" hidden>
+    <h2>Estaciones atrasadas</h2>
+    <p class="ayuda">Una estación sale en rojo cuando pasó su hora sinóptica y no llegó su observación.</p>
+    <div id="tabla-atrasadas"></div>
+  </section>
+
+  <section class="vista" id="vista-mapa-estaciones" hidden>
+    <h2>Mapa de estaciones (último dato)</h2>
+    <div id="svg-estaciones"></div>
+    <div id="detalle-estacion" class="detalle"></div>
+  </section>
+
+  <section class="vista" id="vista-descargas" hidden>
+    <h2>Descargas</h2>
+    <div class="fila-form">
+      <label>Estación <select id="dl-estacion"></select></label>
+      <label>Desde <input type="date" id="dl-desde"></label>
+      <label>Hasta <input type="date" id="dl-hasta"></label>
+    </div>
+    <div class="botones">
+      <button id="btn-csv">Descargar CSV</button>
+      <button id="btn-xlsx">Descargar Excel</button>
+      <button id="btn-synop">Descargar texto SYNOP</button>
+    </div>
+    <h3>Mapas del día</h3>
+    <div class="botones">
+      <button id="btn-actualizar-mapas">Actualizar los mapas de este día</button>
+    </div>
+    <p id="msg-mapas" class="ayuda"></p>
+  </section>
+
+  <section class="vista" id="vista-resumen-dia" hidden>
+    <h2>Resumen del día</h2>
+    <div id="tabla-resumen"></div>
+  </section>
+
+  <section class="vista" id="vista-buscar" hidden>
+    <h2>Buscar / filtrar</h2>
+    <div class="fila-form">
+      <label>Estación <select id="f-estacion"></select></label>
+      <label>Desde <input type="date" id="f-desde"></label>
+      <label>Hasta <input type="date" id="f-hasta"></label>
+      <label>Tiempo presente <select id="f-ww"></select></label>
+      <label>Lluvia 6 h mínima (mm) <input type="number" id="f-lluvia" min="0" step="0.1" placeholder="0"></label>
+    </div>
+    <div class="botones"><button id="btn-buscar">Buscar</button></div>
+    <div id="tabla-buscar"></div>
+  </section>
+
+  <section class="vista" id="vista-ver-codigo" hidden>
+    <h2>Código SYNOP y lo decodificado</h2>
+    <label>Observación <select id="sel-obs"></select></label>
+    <pre id="codigo-ver" class="codigo"></pre>
+    <div id="decodificado-ver" class="decodificado"></div>
+  </section>
+
+  <section class="vista" id="vista-lluvia24" hidden>
+    <h2>Totales de lluvia en 24 horas</h2>
+    <div id="tabla-lluvia24"></div>
+  </section>
+
+  <section class="vista" id="vista-graficas" hidden>
+    <h2>Gráficas por estación</h2>
+    <label>Estación <select id="g-estacion"></select></label>
+    <h3>Temperatura (°C)</h3>
+    <canvas id="graf-temp" width="900" height="320"></canvas>
+    <h3>Presión al nivel del mar (hPa)</h3>
+    <canvas id="graf-pres" width="900" height="320"></canvas>
+  </section>
+
+  <section class="vista" id="vista-sin-conexion" hidden>
+    <h2>Funciona sin conexión</h2>
+    <p>Esta página guarda una copia de los últimos datos que vio. Sin conexión, se muestran esos datos guardados y se avisa con el letrero de arriba.</p>
+    <div id="estado-cache"></div>
+    <div class="botones"><button id="btn-limpiar-cache">Borrar los datos guardados</button></div>
+  </section>
+
+  <section class="vista" id="vista-comparar" hidden>
+    <h2>Comparar estaciones a la misma hora</h2>
+    <label>Hora (UTC) <select id="c-hora"></select></label>
+    <div id="tabla-comparar"></div>
+  </section>
+
+  <section class="vista" id="vista-alertas" hidden>
+    <h2>Alertas de tiempo significativo</h2>
+    <p class="ayuda">Tormenta, lluvia fuerte, niebla densa o viento fuerte en las observaciones del día.</p>
+    <div id="lista-alertas"></div>
+  </section>
+
+  <section class="vista" id="vista-pronostico" hidden>
+    <h2>Resumen listo para el pronóstico</h2>
+    <p class="ayuda">Tabla con lo esencial del día, lista para copiar al documento del pronóstico.</p>
+    <div class="botones"><button id="btn-copiar-pronostico">Copiar la tabla</button></div>
+    <div id="tabla-pronostico"></div>
+    <pre id="texto-pronostico" class="codigo"></pre>
+  </section>
+
+  <section class="vista" id="vista-archivo" hidden>
+    <h2>Archivo histórico</h2>
+    <p class="ayuda">Días con observaciones guardadas. Toca un día para ver su resumen.</p>
+    <div id="lista-archivo"></div>
+  </section>
+
+  <section class="vista" id="vista-sospechosos" hidden>
+    <h2>Revisión de datos sospechosos</h2>
+    <p class="ayuda">Observaciones que no cuadran con las vecinas o con la hora anterior. Revísalas antes de usarlas.</p>
+    <div id="lista-sospechosos"></div>
+  </section>
+
+  <section class="vista" id="vista-mapa-lluvia" hidden>
+    <h2>Mapa de lluvia en 24 horas (datos observados)</h2>
+    <div class="botones"><button id="btn-regen-lluvia">Regenerar este mapa</button></div>
+    <img id="img-mapa-lluvia" class="mapa-img" alt="Mapa de lluvia en 24 horas con datos observados">
+    <p id="msg-mapa-lluvia" class="ayuda"></p>
+  </section>
+
+  <section class="vista" id="vista-mapa-temp" hidden>
+    <h2>Mapa de temperatura (datos observados)</h2>
+    <label>Hora (UTC) <select id="mt-hora"></select></label>
+    <div class="botones"><button id="btn-regen-temp">Regenerar este mapa</button></div>
+    <img id="img-mapa-temp" class="mapa-img" alt="Mapa de temperatura con datos observados">
+    <p id="msg-mapa-temp" class="ayuda"></p>
+  </section>
+
+  <section class="vista" id="vista-viento" hidden>
+    <h2>Flechas de viento en el mapa</h2>
+    <label>Hora (UTC) <select id="v-hora"></select></label>
+    <div id="svg-viento"></div>
+    <p class="ayuda">La flecha apunta hacia donde va el viento. El número es la velocidad en m/s.</p>
+  </section>
+
+  <section class="vista" id="vista-linea-tiempo" hidden>
+    <h2>Línea de tiempo del día</h2>
+    <div id="lista-timeline" class="timeline"></div>
+  </section>
+
+  <section class="vista" id="vista-notas" hidden>
+    <h2>Notas de los observadores</h2>
+    <div id="lista-notas"></div>
+  </section>
+</main>
+
+<script src="synop.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
