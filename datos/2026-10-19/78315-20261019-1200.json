@@ -1,0 +1,73 @@
+{
+  "id": "obs-78315-2026-10-19-12",
+  "estacion": "78315",
+  "fecha": "2026-10-19",
+  "hora_utc": 12,
+  "synop": "AAXX 19121 78315 12470 50000 10242 20231 30073 40138 53007 60001 83942 333 06999 10320 20234 31/// 57961 59004 79999 82819 83076 819// =",
+  "datos": {
+    "estacion": "78315",
+    "fecha": "2026-10-19",
+    "hora": 12,
+    "vientoDir": 0,
+    "vientoVel": 0,
+    "vientoCalma": true,
+    "vientoFalta": false,
+    "temp": 24.2,
+    "rocio": 23.1,
+    "pEst": 1007.3,
+    "pMar": 1013.8,
+    "tendA": "3",
+    "tendCambio": 0.7,
+    "visKm": 20,
+    "h": "4",
+    "nubTotal": "5",
+    "ww": null,
+    "w1": null,
+    "w2": null,
+    "nh": "3",
+    "cl": "9",
+    "cm": "4",
+    "ch": "2",
+    "lluvia6h": 0,
+    "lluvia6hTraza": false,
+    "lluviaTR": "1",
+    "tMax": 32,
+    "tMin": 23.4,
+    "cambio24h": -0.4,
+    "lluvia24h": 0,
+    "lluvia24hTraza": true,
+    "lluvia3h": null,
+    "lluvia3hTraza": false,
+    "evap": null,
+    "cs": "6",
+    "dl": "9",
+    "dm": "9",
+    "dh": "9",
+    "sueloE": "1",
+    "g57": true,
+    "g57C": "9",
+    "g57Da": "6",
+    "g57Ec": "1",
+    "capas": [
+      {
+        "n": "2",
+        "tipo": "8",
+        "baseM": 570
+      },
+      {
+        "n": "3",
+        "tipo": "0",
+        "baseM": 7800
+      },
+      {
+        "n": "1",
+        "tipo": "9",
+        "baseM": null
+      }
+    ]
+  },
+  "nota": "Importado del chat Reportes redmet · Yunieski · 19/10/2026 09:33",
+  "creado": "2026-10-19T13:33:00.000Z",
+  "estacionFuente": "código",
+  "fechaFuente": "código"
+}
