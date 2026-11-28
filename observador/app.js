@@ -43,6 +43,7 @@ const DB_NOMBRE = "observaciones-pinar";
 const DB_TIENDA = "observaciones";
 const CLAVE_BORRADOR = "synop_borrador";
 const CLAVE_ESTACION = "synop_estacion";
+const CLAVE_ULTIMA = "synop_ultima_obs"; // última observación enviada (para "Copiar la anterior")
 
 /* Cs: estado del cielo en los trópicos (Tabla 19 del documento FM-12).
    Textos acortados del documento oficial; el código es el que vale. */
@@ -180,7 +181,9 @@ function agregarCapa(valores) {
 /* ---------------- Leer el formulario ---------------- */
 function num(id) {
   const v = $(id).value;
-  return v === "" ? null : Number(v);
+  if (v === "") return null;
+  const n = Number(v);
+  return isFinite(n) ? n : null; // un "-" solo, sin dígitos, es vacío
 }
 function leerFormulario() {
   const dirViento = $("vientoDir").value;
@@ -260,9 +263,9 @@ function leerFormulario() {
 /* ---------------- Vista según la hora ---------------- */
 function actualizarSecciones() {
   const hora = Number($("hora").value);
-  const principal = esPrincipal(hora);
-  $("campos-sec3").style.display = principal ? "" : "none";
-  $("aviso-sec3").style.display = principal ? "none" : "";
+  // La Sección 3 se llena en TODAS las horas (Henry, 27 nov 2026):
+  // ya no se esconde en las intermedias. La evaporación sí sigue
+  // solo a las 00/06/12, que es cuando se mide.
   $("fila-evap").style.display = [0, 6, 12].includes(hora) ? "" : "none";
   const mes = $("fecha").value ? Number($("fecha").value.slice(5, 7)) : new Date().getUTCMonth() + 1;
   const temporada = enTemporadaCiclonica(mes);
@@ -374,6 +377,7 @@ const dbGuardar = (rec) => dbTx("readwrite", (t) => t.put(rec));
 const dbTodos = () => dbTx("readonly", (t) => t.getAll());
 const dbPendientes = () => dbTx("readonly", (t) => t.index("estado").getAll("pendiente"));
 const dbUno = (id) => dbTx("readonly", (t) => t.get(id));
+const dbEliminar = (id) => dbTx("readwrite", (t) => t.delete(id));
 
 /* ---------------- Guardar y sincronizar ---------------- */
 function idObservacion(obs) {
@@ -493,8 +497,11 @@ async function sincronizar() {
     for (const rec of pendientes) {
       try {
         const r = await subirObservacion(rec);
-        rec.estado = "enviada";
-        await dbGuardar(rec);
+        // Enviada: se guarda como "última" (para "Copiar la anterior")
+        // y se BORRA del teléfono (Henry, 27 nov 2026: las enviadas
+        // no se quedan en la lista). Si el envío falla, queda pendiente.
+        try { localStorage.setItem(CLAVE_ULTIMA, JSON.stringify(rec.datos)); } catch (e) {}
+        await dbEliminar(rec.id);
         if (r === "ya") ya++; else enviadas++;
       } catch (e) {
         if (/401|403/.test(e.message)) errorToken = true;
@@ -541,12 +548,23 @@ async function respaldoWhatsApp() {
 /* ---------------- Copiar la anterior ---------------- */
 async function copiarAnterior() {
   const todas = await dbTodos();
-  if (!todas.length) {
+  let d = null, etiqueta = "";
+  if (todas.length) {
+    todas.sort((a, b) => (a.fecha + String(a.hora_utc).padStart(2, "0")) < (b.fecha + String(b.hora_utc).padStart(2, "0")) ? 1 : -1);
+    d = todas[0].datos;
+    etiqueta = todas[0].fecha + " " + String(todas[0].hora_utc).padStart(2, "0") + ":00 UTC";
+  } else {
+    // Las enviadas se borran del teléfono: se usa la última enviada,
+    // guardada aparte solo para copiar sus valores.
+    try {
+      const u = JSON.parse(localStorage.getItem(CLAVE_ULTIMA) || "null");
+      if (u) { d = u; etiqueta = "la última enviada"; }
+    } catch (e) {}
+  }
+  if (!d) {
     $("mensajeEstado").textContent = "Todavía no hay ninguna observación guardada en este teléfono.";
     return;
   }
-  todas.sort((a, b) => (a.fecha + String(a.hora_utc).padStart(2, "0")) < (b.fecha + String(b.hora_utc).padStart(2, "0")) ? 1 : -1);
-  const d = todas[0].datos;
   // Rellenar el formulario con los valores de la anterior
   const poner = (id, v) => { if (v != null && $(id)) $(id).value = v; };
   poner("vientoVel", d.vientoVel);
@@ -580,7 +598,7 @@ async function copiarAnterior() {
   // Fecha y hora nuevas (la más cercana a ahora), nota vacía
   proponerFechaHora();
   $("nota").value = "";
-  $("mensajeEstado").textContent = "✓ Copiados los valores de la observación anterior (" + todas[0].fecha + " " + String(todas[0].hora_utc).padStart(2, "0") + ":00 UTC). Revisa y cambia lo que haya cambiado.";
+  $("mensajeEstado").textContent = "✓ Copiados los valores de la observación anterior (" + etiqueta + "). Revisa y cambia lo que haya cambiado.";
   actualizarVista();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -663,6 +681,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnCopiarAnterior").addEventListener("click", copiarAnterior);
   $("btnSincronizar").addEventListener("click", sincronizar);
   $("btnRespaldo").addEventListener("click", respaldoWhatsApp);
+  // Botones +/− : el teclado numérico del teléfono no tiene signo
+  // negativo (Henry, 27 nov 2026). El botón cambia el signo del número
+  // del campo que tiene al lado (temperatura, rocío, cambios de presión).
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".btn-signo");
+    if (!b) return;
+    const inp = $(b.dataset.para);
+    if (!inp) return;
+    const v = inp.value.trim();
+    if (v === "") inp.value = "-";
+    else if (v === "-") inp.value = "";
+    else if (v.startsWith("-")) inp.value = v.slice(1);
+    else inp.value = "-" + v;
+    inp.focus();
+    actualizarVista();
+  });
   // Clave de GitHub: se escribe una vez y queda SOLO en este teléfono.
   // Si ya hay clave guardada, la sección se esconde y solo se ve un aviso
   // con "Cambiar clave" (la sección no debe estorbar siempre).

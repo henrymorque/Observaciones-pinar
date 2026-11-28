@@ -11,9 +11,11 @@
    - Grupo 0 (0CsDlDmDH) solo en temporada ciclónica (1 jun - 30 nov);
      fuera de temporada se usa 56DLDMDH.
    - Horas principales: 00/06/12/18 UTC. Intermedias: 03/09/15/21 UTC.
-     Máx/mín (grupos 1 y 2 de la Sección 3), evaporación (5EEEiE, solo
-     00/06/12) y cambio de presión 24 h (58/59) y lluvia 24 h (grupo 7)
-     solo en horas principales.
+     La Sección 3 está en TODAS las horas (Henry, 27 nov 2026: la
+     versión anterior la limitaba a las principales y estaba mal):
+     máx/mín (grupos 1 y 2), cambio de presión 24 h (58/59) y lluvia
+     24 h (grupo 7) se reportan siempre que se tenga el dato.
+     La evaporación (5EEEiE) solo se mide a las 00/06/12.
    - Sección 5 nacional (Cuba): grupo 1 (1dLdLvLvL) y grupo 2 (2dMdMdHdH).
    - EL CMP DE PINAR DEL RÍO NO ES ESTACIÓN (solo pluviómetro): no está
      en la lista de estaciones.
@@ -302,6 +304,11 @@ function validar(obs) {
   req("cm", "tipo de nube media (CM)");
   req("ch", "tipo de nube alta (CH)");
   req("sueloE", "estado del suelo (E)");
+  // Máx/mín y cambio 24 h: obligatorios solo en las principales. En las
+  // intermedias los campos están visibles (la Sección 3 está en todas
+  // las horas) y si se llenan, los grupos salen en el código; pero las
+  // observaciones reales del día 01 (Santa Lucía 03 UTC, San Juan 09 UTC)
+  // NO traen 1/2/58/59/7, así que exigirlos bloquearía el guardado.
   if (esPrincipal(obs.hora)) {
     req("tMax", "temperatura máxima (hora principal)");
     req("tMin", "temperatura mínima (hora principal)");
@@ -427,23 +434,22 @@ function generarSynop(obs) {
     const d = (g) => pad(Math.round(Number(g) / 10) % 36, 2);
     sec3.push("56" + d(obs.dirBajas) + d(obs.dirMedias) + d(obs.dirAltas));
   }
-  if (esPrincipal(obs.hora)) {
-    sec3.push("1" + tempCod(obs.tMax));
-    sec3.push("2" + tempCod(obs.tMin));
-  }
+  // Grupos 1 y 2 (máx/mín): en todas las horas, si se tiene el dato.
+  if (obs.tMax != null && obs.tMax !== "") sec3.push("1" + tempCod(obs.tMax));
+  if (obs.tMin != null && obs.tMin !== "") sec3.push("2" + tempCod(obs.tMin));
   // 3EsnTsTs: E + temperatura mínima del suelo (siempre /// en Cuba)
   let tsTs = "///";
   if (obs.sueloTmin != null && obs.sueloTmin !== "") tsTs = tempCod(obs.sueloTmin);
   sec3.push("3" + obs.sueloE + tsTs);
-  // 5EEEiE: evaporación, solo en 00/06/12 GMT
-  if (esPrincipal(obs.hora) && [0, 6, 12].includes(Number(obs.hora)) &&
+  // 5EEEiE: evaporación, solo se mide a las 00/06/12 GMT
+  if ([0, 6, 12].includes(Number(obs.hora)) &&
       obs.evap != null && obs.evap !== "") {
     sec3.push("5" + pad(Math.round(Number(obs.evap) * 10), 3) + (obs.evapInstr || "0"));
   }
   // 57CDaeC (opcional)
   if (obs.g57) sec3.push("57" + obs.g57C + obs.g57Da + obs.g57Ec);
-  // 58/59: cambio de presión en 24 h (solo principales)
-  if (esPrincipal(obs.hora) && obs.cambio24h != null && obs.cambio24h !== "") {
+  // 58/59: cambio de presión en 24 h (todas las horas)
+  if (obs.cambio24h != null && obs.cambio24h !== "") {
     const c = Number(obs.cambio24h);
     sec3.push((c >= 0 ? "58" : "59") + pad(Math.round(Math.abs(c) * 10), 3));
   }
@@ -451,8 +457,8 @@ function generarSynop(obs) {
   if (tieneLluviaSec3) {
     sec3.push("6" + rrrDeMm(obs.lluvia3h, obs.lluvia3hTraza) + "7"); // tR=7 -> 3 horas
   }
-  // 7R24 (lluvia 24 h, décimas de mm; solo principales)
-  if (esPrincipal(obs.hora) && obs.lluvia24h != null && obs.lluvia24h !== "") {
+  // 7R24 (lluvia 24 h, décimas de mm; todas las horas)
+  if (obs.lluvia24h != null && obs.lluvia24h !== "") {
     if (obs.lluvia24hTraza) sec3.push("79999");
     else sec3.push("7" + pad(Math.round(Number(obs.lluvia24h) * 10), 4));
   }

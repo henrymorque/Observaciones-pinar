@@ -68,10 +68,10 @@
 
     <div class="fila">
       <label>Temperatura del aire (°C)
-        <input type="number" id="temp" min="-10" max="45" step="0.1" inputmode="decimal" placeholder="Ej.: 24.5">
+        <span class="campo-signo"><input type="number" id="temp" min="-10" max="45" step="0.1" inputmode="decimal" placeholder="Ej.: 24.5"><button type="button" class="btn-signo" data-para="temp" aria-label="Cambiar signo">+/−</button></span>
       </label>
       <label>Punto de rocío (°C)
-        <input type="number" id="rocio" min="-10" max="45" step="0.1" inputmode="decimal" placeholder="Ej.: 22.0">
+        <span class="campo-signo"><input type="number" id="rocio" min="-10" max="45" step="0.1" inputmode="decimal" placeholder="Ej.: 22.0"><button type="button" class="btn-signo" data-para="rocio" aria-label="Cambiar signo">+/−</button></span>
       </label>
     </div>
 
@@ -89,7 +89,7 @@
         <select id="tendA"></select>
       </label>
       <label>Cambio en 3 horas (hPa)
-        <input type="number" id="tendCambio" min="-20" max="20" step="0.1" inputmode="decimal" placeholder="Ej.: -0.8 si bajó, +0.8 si subió">
+        <span class="campo-signo"><input type="number" id="tendCambio" min="-20" max="20" step="0.1" inputmode="decimal" placeholder="Ej.: 0.8"><button type="button" class="btn-signo" data-para="tendCambio" aria-label="Cambiar signo">+/−</button></span>
       </label>
     </div>
     <p class="ayuda">El signo debe ir con la tendencia: si la presión sube, el cambio es positivo; si baja, negativo; si está estable, 0.</p>
@@ -138,19 +138,19 @@
 
   <!-- ============ SECCIÓN 3 (solo principales) ============ -->
   <section class="tarjeta" id="sec-3">
-    <h2>3 · Valores del día (Sección 3) — solo en horas principales</h2>
-    <p class="ayuda" id="aviso-sec3">Esta sección solo se llena a las 00, 06, 12 y 18 UTC.</p>
+    <h2>3 · Valores del día (Sección 3)</h2>
+    <p class="ayuda">Se llena en todas las horas, principales e intermedias.</p>
     <div id="campos-sec3">
       <div class="fila">
         <label>Temperatura máxima (°C)
-          <input type="number" id="tMax" min="-10" max="45" step="0.1" inputmode="decimal">
+          <span class="campo-signo"><input type="number" id="tMax" min="-10" max="45" step="0.1" inputmode="decimal"><button type="button" class="btn-signo" data-para="tMax" aria-label="Cambiar signo">+/−</button></span>
         </label>
         <label>Temperatura mínima (°C)
-          <input type="number" id="tMin" min="-10" max="45" step="0.1" inputmode="decimal">
+          <span class="campo-signo"><input type="number" id="tMin" min="-10" max="45" step="0.1" inputmode="decimal"><button type="button" class="btn-signo" data-para="tMin" aria-label="Cambiar signo">+/−</button></span>
         </label>
       </div>
       <label>Cambio de presión en 24 horas (hPa)
-        <input type="number" id="cambio24h" min="-20" max="20" step="0.1" inputmode="decimal" placeholder="Con signo: -1.2 si bajó, +1.2 si subió">
+        <span class="campo-signo"><input type="number" id="cambio24h" min="-20" max="20" step="0.1" inputmode="decimal" placeholder="Ej.: 1.2"><button type="button" class="btn-signo" data-para="cambio24h" aria-label="Cambiar signo">+/−</button></span>
       </label>
       <label>Lluvia en 24 horas (mm)
         <input type="number" id="lluvia24h" min="0" max="999.9" step="0.1" inputmode="decimal">
