@@ -8,7 +8,7 @@
    - NO se confía en Background Sync: el envío se reintenta al abrir
      la página, cuando vuelve la conexión (evento online) y con el
      botón "Sincronizar ahora". */
-const CACHE = "synop-pinar-gh-v2";
+const CACHE = "synop-pinar-gh-v3";
 const ARCHIVOS = [
   "./",
   "./index.html",

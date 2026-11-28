@@ -17,15 +17,26 @@
 
 /* ---------- CONFIGURACIÓN: GITHUB ----------
    Las observaciones se guardan en el repositorio
-   henrymorque/observaciones-pinar, una por archivo, con la API
+   henrymorque/Observaciones-pinar, una por archivo, con la API
    de GitHub (https://api.github.com). El token es una llave fina
    (fine-grained) con permiso Contents de lectura y escritura,
-   SOLO para ese repositorio. Pega el token entre las comillas
-   (sin espacios) y guarda el archivo. SIN TOKEN LA PÁGINA NO
-   PUEDE ENVIAR NADA: las observaciones quedan en el teléfono. */
-const GITHUB_TOKEN = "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";
+   SOLO para ese repositorio.
+   IMPORTANTE (27 nov 2026): el token NUNCA va escrito en este
+   archivo. GitHub lo detecta en los repositorios públicos y lo
+   revoca en minutos. El token se escribe UNA VEZ en la propia
+   página (sección "Clave de GitHub" abajo) y queda guardado SOLO
+   en este teléfono (localStorage). Nunca sale del teléfono ni se
+   sube al repositorio. */
+const CLAVE_TOKEN = "synop_github_token";
+function obtenerToken() {
+  try { return (localStorage.getItem(CLAVE_TOKEN) || "").trim(); }
+  catch (e) { return ""; }
+}
+function guardarToken(v) {
+  try { localStorage.setItem(CLAVE_TOKEN, (v || "").trim()); } catch (e) {}
+}
 const GH_OWNER = "henrymorque";
-const GH_REPO = "observaciones-pinar";
+const GH_REPO = "Observaciones-pinar";
 const GH_API = "https://api.github.com";
 
 const DB_NOMBRE = "observaciones-pinar";
@@ -421,14 +432,16 @@ function contenidoArchivo(rec) {
   }, null, 2);
 }
 function ghCabeceras() {
-  return {
+  const h = {
     "Accept": "application/vnd.github+json",
-    "Authorization": "token " + GITHUB_TOKEN,
     "Content-Type": "application/json",
   };
+  const t = obtenerToken();
+  if (t) h["Authorization"] = "token " + t;
+  return h;
 }
 function tokenPuesto() {
-  return GITHUB_TOKEN && GITHUB_TOKEN !== "PON_AQUI_EL_TOKEN";
+  return !!obtenerToken();
 }
 async function subirObservacion(rec) {
   // Devuelve "enviada" (archivo nuevo), "ya" (ya estaba igual)
@@ -473,7 +486,7 @@ async function sincronizar() {
     const pendientes = await dbPendientes();
     if (!pendientes.length) { actualizarContador(); return; }
     if (!tokenPuesto()) {
-      $("mensajeEstado").textContent = "Falta poner el token de GitHub en app.js (constante GITHUB_TOKEN). Las observaciones quedan guardadas en el teléfono.";
+      $("mensajeEstado").textContent = "Falta la clave de GitHub: escríbela abajo en 'Clave de GitHub' y toca Guardar clave. Las observaciones quedan guardadas en el teléfono.";
       return;
     }
     let enviadas = 0, ya = 0, fallos = 0, errorToken = false;
@@ -492,7 +505,7 @@ async function sincronizar() {
     if (enviadas) partes.push("✓ " + enviadas + " observación(es) enviada(s) a GitHub.");
     if (ya) partes.push(ya + " ya estaba(n) en GitHub.");
     if (fallos) {
-      if (errorToken) partes.push("El token de GitHub no vale o no tiene permiso. Revisa GITHUB_TOKEN en app.js.");
+      if (errorToken) partes.push("La clave de GitHub no vale o no tiene permiso. Revisa la clave en 'Clave de GitHub' abajo (debe ser una llave fina, solo repo Observaciones-pinar, Contents en lectura y escritura).");
       else partes.push("Sin conexión o GitHub no responde: las pendientes quedan guardadas en el teléfono.");
     }
     if (partes.length) $("mensajeEstado").textContent = partes.join(" ");
@@ -650,6 +663,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnCopiarAnterior").addEventListener("click", copiarAnterior);
   $("btnSincronizar").addEventListener("click", sincronizar);
   $("btnRespaldo").addEventListener("click", respaldoWhatsApp);
+  // Clave de GitHub: se escribe una vez y queda SOLO en este teléfono.
+  const campoClave = $("claveGithub");
+  if (campoClave) {
+    if (obtenerToken()) campoClave.value = "•".repeat(12) + " (guardada)";
+    campoClave.addEventListener("focus", () => { if (obtenerToken() && campoClave.value.indexOf("•") === 0) campoClave.value = ""; });
+  }
+  const btnClave = $("btnGuardarClave");
+  if (btnClave) btnClave.addEventListener("click", () => {
+    const v = ($("claveGithub").value || "").trim();
+    if (!v || v.indexOf("•") === 0) { $("mensajeClave").textContent = "Escribe la clave completa (empieza por github_pat_)."; return; }
+    if (v.indexOf("github_pat_") !== 0) { $("mensajeClave").textContent = "Esa clave no parece válida: debe empezar por github_pat_."; return; }
+    guardarToken(v);
+    $("claveGithub").value = "•".repeat(12) + " (guardada)";
+    $("mensajeClave").textContent = "✓ Clave guardada en este teléfono. Ya puedes sincronizar.";
+    sincronizar();
+  });
 
   window.addEventListener("online", () => { actualizarConexion(); sincronizar(); });
   window.addEventListener("offline", actualizarConexion);
