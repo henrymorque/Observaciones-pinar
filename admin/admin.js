@@ -33,7 +33,7 @@ let enLinea = true;
    Se leen con la API de GitHub. La lista de archivos (árbol) y cada
    archivo se guardan en este navegador por su número de versión
    (sha): sin conexión se muestran los últimos datos guardados. */
-const GITHUB_TOKEN = ""; // la misma llave que en observador/app.js
+const GITHUB_TOKEN = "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"; // la misma llave que en observador/app.js
 const GH_OWNER = "henrymorque";
 const GH_REPO = "observaciones-pinar";
 const GH_API = "https://api.github.com";
@@ -44,7 +44,7 @@ let arbolCache = null; // lista de archivos del repositorio
 
 function ghCabeceras() {
   const h = { "Accept": "application/vnd.github+json" };
-  if (GITHUB_TOKEN && GITHUB_TOKEN !== "") h["Authorization"] = "token " + GITHUB_TOKEN;
+  if (GITHUB_TOKEN && GITHUB_TOKEN !== "PON_AQUI_EL_TOKEN") h["Authorization"] = "token " + GITHUB_TOKEN;
   return h;
 }
 function deBase64(b64) {
