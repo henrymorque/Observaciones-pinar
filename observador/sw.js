@@ -8,7 +8,7 @@
    - NO se confía en Background Sync: el envío se reintenta al abrir
      la página, cuando vuelve la conexión (evento online) y con el
      botón "Sincronizar ahora". */
-const CACHE = "synop-pinar-gh-v3";
+const CACHE = "synop-pinar-gh-v3"; // v3 (27 nov 2026): la sección de clave se esconde cuando ya hay clave guardada
 const ARCHIVOS = [
   "./",
   "./index.html",
