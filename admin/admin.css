@@ -41,6 +41,12 @@ html[data-tema="oscuro"] {
   --sombra-grande: 0 4px 16px rgba(0, 0, 0, .45);
 }
 * { box-sizing: border-box; }
+/* El atributo hidden tiene que ganar SIEMPRE: cualquier regla CSS con
+   display (flex, inline-block...) anula el hidden y el elemento se queda
+   visible aunque JS ponga hidden=true. Eso dejó el spinner "Cargando
+   observaciones..." pegado en la pantalla de Henry (28 nov 2026) y las
+   insignias de conteo no se escondían cuando eran 0. */
+[hidden] { display: none !important; }
 body {
   margin: 0;
   font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
