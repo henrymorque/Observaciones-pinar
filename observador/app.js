@@ -61,7 +61,6 @@ const CS = {
   "/": "Se desconoce o no corresponde a ninguna descripción",
 };
 const ROSA = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"];
-const VIS_KM = [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70];
 const HORA_CUBA = { 0: "8:00 p. m.", 3: "11:00 p. m.", 6: "2:00 a. m.", 9: "5:00 a. m.", 12: "8:00 a. m.", 15: "11:00 a. m.", 18: "2:00 p. m.", 21: "5:00 p. m." };
 
 const $ = (id) => document.getElementById(id);
@@ -101,12 +100,12 @@ function llenarMenus() {
   const selVis = $("visKm");
   opcion(selVis, "", "Elige…");
   opcion(selVis, "FALTA", "Sin dato");
-  Object.keys(VV_ESPECIAL).forEach((k) => {
-    const kmAprox = { "90": 0.05, "91": 0.05, "92": 0.2, "93": 0.5, "94": 1, "95": 2, "96": 4, "97": 10, "98": 20, "99": 50 }[k];
-    opcion(selVis, "VV" + k, "Niebla: " + VV_ESPECIAL[k] + " (código " + k + ")");
-    selVis.lastChild.dataset.km = kmAprox;
-  });
-  VIS_KM.forEach((km) => opcion(selVis, String(km), km + " km"));
+  // Tabla 6 COMPLETA (95 cifras): cada opción lleva su cifra de clave.
+  // La visibilidad es un valor, no un fenómeno: la niebla va en el
+  // tiempo presente (ww 40-49), nunca en esta casilla (colega de
+  // Henry, 28 nov 2026). El valor guardado es la CIFRA (ej. "70"),
+  // no los km, para que el código sea exactamente el elegido.
+  VV_TABLA.forEach((e) => opcion(selVis, e.c, e.c + " — " + e.txt));
   llenarSelect($("hNube"), H_BASE_NUBE, true);
   const selNub = $("nubTotal");
   opcion(selNub, "", "Elige…");
@@ -151,7 +150,9 @@ function llenarMenus() {
     opcion(s, "", "Elige…");
     if (id === "dirBajas" || id === "dirMedias" || id === "dirAltas")
       opcion(s, "FALTA", "Sin dato");
-    for (let g = 0; g <= 350; g += 10) opcion(s, String(g), g + "°");
+    // Cada rumbo lleva su punto cardinal (antes solo el 360° decía
+    // que era el norte): 0°/360° N, 30° NNE, 90° E, 180° S, 270° O…
+    for (let g = 0; g <= 350; g += 10) opcion(s, String(g), g + "° (" + ROSA[Math.round(g / 22.5) % 16] + ")");
     opcion(s, "360", "360° (N)");
   });
   $("cs").value = "/";
@@ -207,12 +208,10 @@ function num(id) {
 function leerFormulario() {
   const dirViento = $("vientoDir").value;
   const visSel = $("visKm");
-  let visKm = null, vvEspecial = null;
+  let visKm = null, vv = null;
   if (visSel.value && visSel.value !== "FALTA") {
-    if (visSel.value.startsWith("VV")) {
-      vvEspecial = visSel.value.slice(2);
-      visKm = Number(visSel.selectedOptions[0].dataset.km);
-    } else visKm = Number(visSel.value);
+    vv = visSel.value; // la cifra de clave elegida (ej. "70")
+    visKm = vvAKm(vv); // km aproximados, para mostrar y compatibilidad
   }
   const capas = [];
   document.querySelectorAll("#lista-capas .capa").forEach((c) => {
@@ -232,7 +231,7 @@ function leerFormulario() {
     vientoCalma: dirViento === "calma",
     vientoDir: dirViento === "calma" || dirViento === "" ? null : Number(dirViento),
     vientoVel: num("vientoVel"),
-    visKm, vvEspecial,
+    visKm, vv,
     h: $("hNube").value || null,
     nubTotal: ($("nubTotal").value === "" || $("nubTotal").value === "FALTA") ? null : $("nubTotal").value,
     temp: num("temp"),
@@ -337,8 +336,8 @@ function actualizarSecciones() {
   const hora = Number($("hora").value);
   // La Sección 3 se llena en TODAS las horas (Henry, 27 nov 2026):
   // ya no se esconde en las intermedias. La evaporación sí sigue
-  // solo a las 00/06/12, que es cuando se mide.
-  $("fila-evap").style.display = [0, 6, 12].includes(hora) ? "" : "none";
+  // solo a las 12 UTC, por decisión nacional (28 nov 2026).
+  $("fila-evap").style.display = hora === 12 ? "" : "none";
   const mes = $("fecha").value ? Number($("fecha").value.slice(5, 7)) : new Date().getUTCMonth() + 1;
   const temporada = enTemporadaCiclonica(mes);
   $("bloque-grupo0").style.display = temporada ? "" : "none";
@@ -399,7 +398,7 @@ function camposProgreso(obs) {
     { id: "pMar", listo: obs.pMar != null, falta: !!obs.faltaPMar },
     { id: "tendA", listo: obs.tendA != null && obs.tendA !== "", falta: obs.tendA === "/" },
     { id: "tendCambio", listo: obs.tendCambio != null, falta: !!obs.faltaTendCambio },
-    { id: "visKm", listo: obs.visKm != null || obs.vvEspecial != null, falta: !!obs.faltaVis },
+    { id: "visKm", listo: obs.vv != null || obs.visKm != null || obs.vvEspecial != null, falta: !!obs.faltaVis },
     { id: "hNube", listo: obs.h != null && obs.h !== "", falta: obs.h === "/" },
     { id: "nubTotal", listo: obs.nubTotal != null && obs.nubTotal !== "", falta: !!obs.faltaNub },
     { id: "vientoDir", listo: obs.vientoCalma || obs.vientoDir != null, falta: !!obs.faltaVientoDir },
@@ -829,8 +828,11 @@ async function copiarAnterior() {
   const poner = (id, v) => { if (v != null && $(id)) $(id).value = v; };
   poner("vientoVel", d.vientoVel);
   $("vientoDir").value = d.vientoCalma ? "calma" : (d.vientoDir != null ? String(d.vientoDir) : "");
-  if (d.vvEspecial) $("visKm").value = "VV" + d.vvEspecial;
-  else poner("visKm", d.visKm);
+  // La cifra de clave guardada (nuevo) o la de datos viejos
+  // (vvEspecial) o los km de datos viejos (se convierten a cifra).
+  if (d.vv) $("visKm").value = d.vv;
+  else if (d.vvEspecial) $("visKm").value = d.vvEspecial;
+  else if (d.visKm != null) $("visKm").value = vvDeKm(d.visKm);
   poner("hNube", d.h); poner("nubTotal", d.nubTotal);
   poner("temp", d.temp); poner("rocio", d.rocio);
   poner("pEst", d.pEst); poner("pMar", d.pMar);

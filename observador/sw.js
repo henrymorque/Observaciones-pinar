@@ -8,7 +8,7 @@
    - NO se confía en Background Sync: el envío se reintenta al abrir
      la página, cuando vuelve la conexión (evento online) y con el
      botón "Sincronizar ahora". */
-const CACHE = "synop-pinar-gh-v7"; // v7 (28 nov 2026): dato faltante SIN dependencias
+const CACHE = "synop-pinar-gh-v9"; // v9 (28 nov 2026): visibilidad Tabla 6 completa con cifra, Nh, suelo 1/2, evaporación solo 12 UTC, rumbos en direcciones de nubes
 const ARCHIVOS = [
   "./",
   "./index.html",

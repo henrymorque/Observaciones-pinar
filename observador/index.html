@@ -94,6 +94,10 @@
   <section class="tarjeta" id="sec-1">
     <h2>2 · 🌡️ Lo que se ve y se mide ahora (Sección 1)</h2>
 
+    <label>Visibilidad
+      <select id="visKm"></select>
+    </label>
+
     <div class="fila">
       <div class="campo">
         <label>Viento: dirección
@@ -108,10 +112,6 @@
         <label class="check falta"><input type="checkbox" id="faltaVientoVel"> Falta el dato</label>
       </div>
     </div>
-
-    <label>Visibilidad
-      <select id="visKm"></select>
-    </label>
 
     <label>Nubosidad total (octas)
       <select id="nubTotal"></select>
@@ -166,25 +166,7 @@
     <label class="check"><input type="checkbox" id="lluvia6hTraza"> Traza (llovió apenas unas gotas, menos de 0,1 mm)</label>
     <label class="check falta"><input type="checkbox" id="faltaLluvia6h"> Falta el dato</label>
 
-    <h3>☁️ Nubes (grupo 8)</h3>
-    <div class="fila">
-      <label>Cantidad de la nube más baja (octas)
-        <select id="nh"></select>
-      </label>
-      <label>Altura de la nube más baja
-        <select id="hNube"></select>
-      </label>
-    </div>
-    <label>Nube baja: tipo (CL)
-      <select id="cl"></select>
-    </label>
-    <label>Nube media: tipo (CM)
-      <select id="cm"></select>
-    </label>
-    <label>Nube alta: tipo (CH)
-      <select id="ch"></select>
-    </label>
-
+    <h3>🌧️ Tiempo presente y pasado (grupo 7)</h3>
     <label class="check"><input type="checkbox" id="sinFenomeno"> Sin fenómenos significativos en esta hora</label>
     <div id="bloque-ww">
       <label>Tiempo presente (qué tiempo hace ahora)
@@ -204,49 +186,32 @@
       </div>
       <p class="ayuda">El tiempo pasado cubre 6 horas en las horas principales y 3 horas en las intermedias.</p>
     </div>
+
+    <h3>☁️ Nubes (grupo 8)</h3>
+    <div class="fila">
+      <label>Cantidad de cielo cubierto por todas las nubes bajas o medias (Nh, octas)
+        <select id="nh"></select>
+      </label>
+      <label>Altura de la nube más baja
+        <select id="hNube"></select>
+      </label>
+    </div>
+    <label>Nube baja: tipo (CL)
+      <select id="cl"></select>
+    </label>
+    <label>Nube media: tipo (CM)
+      <select id="cm"></select>
+    </label>
+    <label>Nube alta: tipo (CH)
+      <select id="ch"></select>
+    </label>
   </section>
 
-  <!-- ============ SECCIÓN 3 (solo principales) ============ -->
+  <!-- ============ SECCIÓN 3 (todas las horas, en el orden de los grupos) ============ -->
   <section class="tarjeta" id="sec-3">
     <h2>3 · 📊 Valores del día (Sección 3)</h2>
     <p class="ayuda">Se llena en todas las horas, principales e intermedias.</p>
     <div id="campos-sec3">
-      <div class="fila">
-        <div class="campo">
-          <label>Temperatura máxima (°C)
-            <span class="campo-signo"><input type="number" id="tMax" min="-10" max="45" step="0.1" inputmode="decimal"><button type="button" class="btn-signo" data-para="tMax" aria-label="Cambiar signo">+/−</button></span>
-          </label>
-          <label class="check falta"><input type="checkbox" id="faltaTMax"> Falta el dato</label>
-        </div>
-        <div class="campo">
-          <label>Temperatura mínima (°C)
-            <span class="campo-signo"><input type="number" id="tMin" min="-10" max="45" step="0.1" inputmode="decimal"><button type="button" class="btn-signo" data-para="tMin" aria-label="Cambiar signo">+/−</button></span>
-          </label>
-          <label class="check falta"><input type="checkbox" id="faltaTMin"> Falta el dato</label>
-        </div>
-      </div>
-      <div class="campo">
-        <label>Cambio de presión en 24 horas (hPa)
-          <span class="campo-signo"><input type="number" id="cambio24h" min="-20" max="20" step="0.1" inputmode="decimal" placeholder="Ej.: 1.2"><button type="button" class="btn-signo" data-para="cambio24h" aria-label="Cambiar signo">+/−</button></span>
-        </label>
-        <label class="check falta"><input type="checkbox" id="faltaCambio24h"> Falta el dato</label>
-      </div>
-      <label>Lluvia en las últimas 3 horas (mm)
-        <input type="number" id="lluvia3h" min="0" max="999" step="0.1" inputmode="decimal">
-      </label>
-      <label class="check"><input type="checkbox" id="lluvia3hTraza"> Traza en 3 horas (menos de 0,1 mm)</label>
-      <label class="check falta"><input type="checkbox" id="faltaLluvia3h"> Falta el dato</label>
-      <label>Lluvia en 24 horas (mm)
-        <input type="number" id="lluvia24h" min="0" max="999.9" step="0.1" inputmode="decimal">
-      </label>
-      <label class="check"><input type="checkbox" id="lluvia24hTraza"> Traza en 24 horas (menos de 0,1 mm)</label>
-      <label class="check falta"><input type="checkbox" id="faltaLluvia24h"> Falta el dato</label>
-      <p class="ayuda" id="ayudaPluviometro" hidden>Cada lluvia que se marque como faltante va con "///" en el código.</p>
-      <label id="fila-evap">Evaporación en 24 horas (mm)
-        <input type="number" id="evap" min="0" max="99.9" step="0.1" inputmode="decimal">
-      </label>
-      <p class="ayuda">La evaporación solo se reporta a las 00, 06 y 12 UTC.</p>
-
       <h3>Estado del cielo en el trópico (grupo 0)</h3>
       <div id="bloque-grupo0">
         <label>Estado del cielo
@@ -280,9 +245,28 @@
         </div>
       </div>
 
+      <div class="fila">
+        <div class="campo">
+          <label>Temperatura máxima (°C)
+            <span class="campo-signo"><input type="number" id="tMax" min="-10" max="45" step="0.1" inputmode="decimal"><button type="button" class="btn-signo" data-para="tMax" aria-label="Cambiar signo">+/−</button></span>
+          </label>
+          <label class="check falta"><input type="checkbox" id="faltaTMax"> Falta el dato</label>
+        </div>
+        <div class="campo">
+          <label>Temperatura mínima (°C)
+            <span class="campo-signo"><input type="number" id="tMin" min="-10" max="45" step="0.1" inputmode="decimal"><button type="button" class="btn-signo" data-para="tMin" aria-label="Cambiar signo">+/−</button></span>
+          </label>
+          <label class="check falta"><input type="checkbox" id="faltaTMin"> Falta el dato</label>
+        </div>
+      </div>
       <label>Estado del suelo
         <select id="sueloE"></select>
       </label>
+
+      <label id="fila-evap">Evaporación en 24 horas (mm)
+        <input type="number" id="evap" min="0" max="99.9" step="0.1" inputmode="decimal">
+      </label>
+      <p class="ayuda">La evaporación solo se reporta a las 12:00 UTC (decisión nacional).</p>
 
       <label class="check"><input type="checkbox" id="tieneG57"> Hay una nube que se ve en una dirección (grupo 57)</label>
       <div id="bloque-g57" class="subbloque" hidden>
@@ -299,6 +283,23 @@
         </div>
       </div>
 
+      <div class="campo">
+        <label>Cambio de presión en 24 horas (hPa)
+          <span class="campo-signo"><input type="number" id="cambio24h" min="-20" max="20" step="0.1" inputmode="decimal" placeholder="Ej.: 1.2"><button type="button" class="btn-signo" data-para="cambio24h" aria-label="Cambiar signo">+/−</button></span>
+        </label>
+        <label class="check falta"><input type="checkbox" id="faltaCambio24h"> Falta el dato</label>
+      </div>
+      <label>Lluvia en las últimas 3 horas (mm)
+        <input type="number" id="lluvia3h" min="0" max="999" step="0.1" inputmode="decimal">
+      </label>
+      <label class="check"><input type="checkbox" id="lluvia3hTraza"> Traza en 3 horas (menos de 0,1 mm)</label>
+      <label class="check falta"><input type="checkbox" id="faltaLluvia3h"> Falta el dato</label>
+      <label>Lluvia en 24 horas (mm)
+        <input type="number" id="lluvia24h" min="0" max="999.9" step="0.1" inputmode="decimal">
+      </label>
+      <label class="check"><input type="checkbox" id="lluvia24hTraza"> Traza en 24 horas (menos de 0,1 mm)</label>
+      <label class="check falta"><input type="checkbox" id="faltaLluvia24h"> Falta el dato</label>
+      <p class="ayuda" id="ayudaPluviometro" hidden>Cada lluvia que se marque como faltante va con "///" en el código.</p>
       <h3>Capas de nubes (se puede agregar más de una)</h3>
       <div id="lista-capas"></div>
       <button type="button" class="btn-sec" id="btnAgregarCapa">+ Agregar capa de nubes</button>
