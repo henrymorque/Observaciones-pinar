@@ -874,18 +874,32 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderCache();
   });
   // Clave de GitHub: se escribe una vez y queda SOLO en este navegador.
+  // Si ya hay clave guardada, la sección se esconde y solo se ve un aviso
+  // con "Cambiar clave" (la sección no debe estorbar siempre).
+  function actualizarSeccionClave() {
+    const hay = !!obtenerToken();
+    const sec = $("sec-clave"), aviso = $("claveGuardada");
+    if (sec) sec.hidden = hay;
+    if (aviso) aviso.hidden = !hay;
+  }
   const campoClave = $("claveGithub");
-  if (campoClave && obtenerToken()) campoClave.value = "•".repeat(12) + " (guardada)";
-  if (campoClave) campoClave.addEventListener("focus", () => { if (obtenerToken() && campoClave.value.indexOf("•") === 0) campoClave.value = ""; });
+  if (campoClave) campoClave.addEventListener("focus", () => { campoClave.value = ""; });
   $("btnGuardarClave").addEventListener("click", async () => {
     const v = ($("claveGithub").value || "").trim();
-    if (!v || v.indexOf("•") === 0) { $("mensajeClave").textContent = "Escribe la clave completa (empieza por github_pat_)."; return; }
+    if (!v) { $("mensajeClave").textContent = "Escribe la clave completa (empieza por github_pat_)."; return; }
     if (v.indexOf("github_pat_") !== 0) { $("mensajeClave").textContent = "Esa clave no parece válida: debe empezar por github_pat_."; return; }
     guardarToken(v);
-    $("claveGithub").value = "•".repeat(12) + " (guardada)";
-    $("mensajeClave").textContent = "✓ Clave guardada en este navegador.";
+    $("mensajeClave").textContent = "";
+    actualizarSeccionClave();
     await cargarTodo();
   });
+  $("btnCambiarClave").addEventListener("click", () => {
+    const sec = $("sec-clave"), aviso = $("claveGuardada");
+    if (sec) sec.hidden = false;
+    if (aviso) aviso.hidden = true;
+    if (campoClave) { campoClave.value = ""; campoClave.focus(); }
+  });
+  actualizarSeccionClave();
   window.addEventListener("online", () => { cargarTodo().then(() => mostrarVista(document.querySelector("#panel button.activo").dataset.vista)); });
   window.addEventListener("offline", () => mostrarAvisoCache(true));
 
