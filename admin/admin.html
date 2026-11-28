@@ -44,6 +44,18 @@
 <main>
   <p id="avisoCache" class="aviso-cache" hidden>Sin conexión: estás viendo datos guardados.</p>
 
+  <section class="panel" id="sec-clave">
+    <h2>Clave de GitHub (una sola vez)</h2>
+    <p class="ayuda">Para leer las observaciones hace falta la clave fina de GitHub (solo repo Observaciones-pinar, Contents en lectura y escritura). Se escribe aquí una sola vez y queda guardada SOLO en este navegador. Nunca se sube al repositorio: si la clave estuviera en los archivos públicos, GitHub la revocaría.</p>
+    <div class="fila-form">
+      <label>Clave (empieza por github_pat_)
+        <input type="password" id="claveGithub" autocomplete="off" placeholder="github_pat_...">
+      </label>
+      <button id="btnGuardarClave">Guardar clave</button>
+    </div>
+    <p class="ayuda" id="mensajeClave"></p>
+  </section>
+
   <section class="vista" id="vista-ultimas">
     <h2>Último dato de cada estación</h2>
     <div id="tabla-ultimas"></div>

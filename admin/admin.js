@@ -28,14 +28,26 @@ let enLinea = true;
 
 /* ---------------- Datos: repositorio GitHub ----------------
    No hay servidor: las observaciones viven como archivos JSON en el
-   repositorio henrymorque/observaciones-pinar, en la carpeta
+   repositorio henrymorque/Observaciones-pinar, en la carpeta
    datos/<fecha>/, con el nombre <estación>-<AAAAMMDD>-<HHMM>.json.
    Se leen con la API de GitHub. La lista de archivos (árbol) y cada
    archivo se guardan en este navegador por su número de versión
-   (sha): sin conexión se muestran los últimos datos guardados. */
-const GITHUB_TOKEN = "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"; // la misma llave que en observador/app.js
+   (sha): sin conexión se muestran los últimos datos guardados.
+   IMPORTANTE (27 nov 2026): la clave de GitHub NUNCA va escrita en
+   este archivo. GitHub la detecta en los repositorios públicos y la
+   revoca en minutos. La clave se escribe UNA VEZ en la propia página
+   (sección "Clave de GitHub") y queda guardada SOLO en este navegador
+   (localStorage). Nunca se sube al repositorio. */
+const CLAVE_TOKEN = "synop_github_token";
+function obtenerToken() {
+  try { return (localStorage.getItem(CLAVE_TOKEN) || "").trim(); }
+  catch (e) { return ""; }
+}
+function guardarToken(v) {
+  try { localStorage.setItem(CLAVE_TOKEN, (v || "").trim()); } catch (e) {}
+}
 const GH_OWNER = "henrymorque";
-const GH_REPO = "observaciones-pinar";
+const GH_REPO = "Observaciones-pinar";
 const GH_API = "https://api.github.com";
 const GH_RAMA = "main";
 const DIAS_ATRAS_ULTIMAS = 30; // hasta cuántos días atrás se busca el último dato de cada estación
@@ -44,7 +56,8 @@ let arbolCache = null; // lista de archivos del repositorio
 
 function ghCabeceras() {
   const h = { "Accept": "application/vnd.github+json" };
-  if (GITHUB_TOKEN && GITHUB_TOKEN !== "PON_AQUI_EL_TOKEN") h["Authorization"] = "token " + GITHUB_TOKEN;
+  const t = obtenerToken();
+  if (t) h["Authorization"] = "token " + t;
   return h;
 }
 function deBase64(b64) {
@@ -859,6 +872,19 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btn-limpiar-cache").addEventListener("click", () => {
     Object.keys(localStorage).filter((k) => k.indexOf("gh_") === 0).forEach((k) => localStorage.removeItem(k));
     renderCache();
+  });
+  // Clave de GitHub: se escribe una vez y queda SOLO en este navegador.
+  const campoClave = $("claveGithub");
+  if (campoClave && obtenerToken()) campoClave.value = "•".repeat(12) + " (guardada)";
+  if (campoClave) campoClave.addEventListener("focus", () => { if (obtenerToken() && campoClave.value.indexOf("•") === 0) campoClave.value = ""; });
+  $("btnGuardarClave").addEventListener("click", async () => {
+    const v = ($("claveGithub").value || "").trim();
+    if (!v || v.indexOf("•") === 0) { $("mensajeClave").textContent = "Escribe la clave completa (empieza por github_pat_)."; return; }
+    if (v.indexOf("github_pat_") !== 0) { $("mensajeClave").textContent = "Esa clave no parece válida: debe empezar por github_pat_."; return; }
+    guardarToken(v);
+    $("claveGithub").value = "•".repeat(12) + " (guardada)";
+    $("mensajeClave").textContent = "✓ Clave guardada en este navegador.";
+    await cargarTodo();
   });
   window.addEventListener("online", () => { cargarTodo().then(() => mostrarVista(document.querySelector("#panel button.activo").dataset.vista)); });
   window.addEventListener("offline", () => mostrarAvisoCache(true));
