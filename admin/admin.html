@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-tema="claro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,63 +8,110 @@
 <link rel="stylesheet" href="admin.css">
 </head>
 <body>
+<div class="sticky-top">
 <header class="cintillo">
-  <h1>Observaciones SYNOP · Pinar del Río</h1>
-  <p class="sub">Página del administrador</p>
+  <div class="fila-titulo">
+    <img src="logo-insmet.png" alt="INSMET Pinar del Río" class="logo-insmet" id="logoInsmet">
+    <div class="titulo-texto">
+      <h1>Observaciones SYNOP · Pinar del Río</h1>
+      <p class="sub">Página del administrador</p>
+    </div>
+    <div class="acciones-titulo">
+      <a class="btn-enlace" href="../observador/" target="_blank" rel="noopener" title="Abrir la página del observador">👁️ Observador</a>
+      <button id="btnClaveEngranaje" class="btn-icono" title="Clave de GitHub">⚙️</button>
+      <button id="btnTema" class="btn-icono" title="Cambiar entre modo claro y oscuro">🌙</button>
+    </div>
+  </div>
   <div class="barra-fecha">
     <label>Fecha <input type="date" id="fecha"></label>
+    <button id="btnHoy" class="btn-mini">Hoy</button>
+    <button id="btnAyer" class="btn-mini">Ayer</button>
+    <button id="btnActualizar">↻ Actualizar</button>
     <span id="indConexion" class="ind sin-conexion">● Sin conexión</span>
     <span id="ultimaSync" class="sync"></span>
+    <span id="vistaActual" class="vista-actual">Último dato por estación</span>
   </div>
 </header>
 
-<nav class="panel" id="panel">
-  <button data-vista="ultimas" class="activo">Último dato por estación</button>
-  <button data-vista="atrasadas">Estaciones atrasadas</button>
-  <button data-vista="mapa-estaciones">Mapa de estaciones</button>
-  <button data-vista="descargas">Descargas</button>
-  <button data-vista="resumen-dia">Resumen del día</button>
-  <button data-vista="buscar">Buscar / filtrar</button>
-  <button data-vista="ver-codigo">Código y decodificado</button>
-  <button data-vista="lluvia24">Lluvia en 24 h</button>
-  <button data-vista="graficas">Gráficas</button>
-  <button data-vista="sin-conexion">Sin conexión</button>
-  <button data-vista="comparar">Comparar estaciones</button>
-  <button data-vista="alertas">Alertas de tiempo significativo</button>
-  <button data-vista="pronostico">Resumen para el pronóstico</button>
-  <button data-vista="archivo">Archivo histórico</button>
-  <button data-vista="sospechosos">Revisión de datos sospechosos</button>
-  <button data-vista="mapa-lluvia">Mapa de lluvia</button>
-  <button data-vista="mapa-temp">Mapa de temperatura</button>
-  <button data-vista="viento">Flechas de viento</button>
-  <button data-vista="linea-tiempo">Línea de tiempo del día</button>
-  <button data-vista="notas">Notas de los observadores</button>
+<nav class="panel" id="panel" aria-label="Vistas del administrador">
+  <span class="grupo-nav">Hoy</span>
+  <button data-vista="ultimas" class="activo">📋 Último dato</button>
+  <button data-vista="atrasadas">⏰ Atrasadas <span class="insignia" id="insignia-atrasadas" hidden>0</span></button>
+  <button data-vista="resumen-dia">📊 Resumen del día</button>
+  <button data-vista="alertas">⚠️ Alertas <span class="insignia" id="insignia-alertas" hidden>0</span></button>
+  <button data-vista="linea-tiempo">⏱️ Línea de tiempo</button>
+  <span class="grupo-nav">Datos</span>
+  <button data-vista="buscar">🔍 Buscar / filtrar</button>
+  <button data-vista="ver-codigo">🔢 Código y decodificado</button>
+  <button data-vista="lluvia24">🌧️ Lluvia 24 h</button>
+  <button data-vista="descargas">📥 Descargas</button>
+  <button data-vista="archivo">🗄️ Archivo histórico</button>
+  <button data-vista="calendario">📅 Calendario del mes</button>
+  <button data-vista="estadistica-mes">📆 Estadística del mes</button>
+  <span class="grupo-nav">Mapas</span>
+  <button data-vista="mapa-estaciones">🗺️ Mapa de estaciones</button>
+  <button data-vista="mapas">🗺️ Todos los mapas</button>
+  <button data-vista="mapa-lluvia">🌧️ Mapa de lluvia</button>
+  <button data-vista="mapa-temp">🌡️ Mapa de temperatura</button>
+  <button data-vista="viento">💨 Flechas de viento</button>
+  <button data-vista="graficas">📈 Gráficas por estación</button>
+  <button data-vista="grafica-conjunta">📉 Temperatura conjunta</button>
+  <span class="grupo-nav">Revisión</span>
+  <button data-vista="sospechosos">🔎 Datos sospechosos</button>
+  <button data-vista="comparar">⚖️ Comparar estaciones</button>
+  <button data-vista="pronostico">📝 Resumen para el pronóstico</button>
+  <button data-vista="comparar-pronostico">🌦️ Observado vs pronóstico</button>
+  <button data-vista="notas">🗒️ Notas de los observadores</button>
+  <span class="grupo-nav">Sistema</span>
+  <button data-vista="sin-conexion">📶 Sin conexión</button>
+  <button data-vista="turno">🕐 Turno</button>
 </nav>
+</div>
+
+<div id="ptr-indicador" class="ptr-indicador" hidden>↓ Suelta para actualizar</div>
+<div id="cargando" class="cargando" hidden><span class="spinner" aria-hidden="true"></span> Cargando observaciones…</div>
 
 <main>
   <p id="avisoCache" class="aviso-cache" hidden>Sin conexión: estás viendo datos guardados.</p>
 
-  <section class="panel" id="sec-clave">
+  <section class="panel-clave" id="sec-clave">
     <h2>Clave de GitHub (una sola vez)</h2>
     <p class="ayuda">Para leer las observaciones hace falta la clave fina de GitHub (solo repo Observaciones-pinar, Contents en lectura y escritura). Se escribe aquí una sola vez y queda guardada SOLO en este navegador. Nunca se sube al repositorio: si la clave estuviera en los archivos públicos, GitHub la revocaría.</p>
     <div class="fila-form">
       <label>Clave (empieza por github_pat_)
-        <input type="password" id="claveGithub" autocomplete="off" placeholder="github_pat_...">
+        <input type="password" id="claveGithub" autocomplete="off" placeholder="Pega aquí la clave de GitHub">
       </label>
       <button id="btnGuardarClave">Guardar clave</button>
     </div>
     <p class="ayuda" id="mensajeClave"></p>
   </section>
-  <p class="ayuda" id="claveGuardada">✓ Clave de GitHub guardada en este navegador. <button id="btnCambiarClave">Cambiar clave</button></p>
+  <p class="clave-guardada" id="claveGuardada">⚙️ Clave de GitHub guardada ✓ <button id="btnCambiarClave">Cambiar clave</button></p>
 
   <section class="vista" id="vista-ultimas">
     <h2>Último dato de cada estación</h2>
-    <div id="tabla-ultimas"></div>
+    <div id="franja-resumen" class="franja-resumen"></div>
+    <div class="barra-herramientas">
+      <input type="search" id="buscador-ultimas" placeholder="🔍 Buscar estación…" aria-label="Buscar estación">
+      <label>Ordenar por
+        <select id="orden-ultimas">
+          <option value="nombre">Nombre</option>
+          <option value="temp-desc">Temperatura (mayor a menor)</option>
+          <option value="temp-asc">Temperatura (menor a mayor)</option>
+          <option value="hora-desc">Hora (más reciente)</option>
+          <option value="lluvia-desc">Lluvia 6 h (mayor a menor)</option>
+        </select>
+      </label>
+    </div>
+    <div id="tarjetas-ultimas" class="tarjetas-estaciones"></div>
   </section>
 
   <section class="vista" id="vista-atrasadas" hidden>
     <h2>Estaciones atrasadas</h2>
-    <p class="ayuda">Una estación sale en rojo cuando pasó su hora sinóptica y no llegó su observación.</p>
+    <div id="aviso-atrasadas" class="aviso-atrasadas" hidden></div>
+    <p class="ayuda">Una estación sale en rojo cuando pasó su hora sinóptica y no llegó su observación. Atrasada más de 2 horas es alerta.</p>
+    <div class="barra-herramientas">
+      <input type="search" id="buscador-atrasadas" placeholder="🔍 Buscar estación…" aria-label="Buscar estación">
+    </div>
     <div id="tabla-atrasadas"></div>
   </section>
 
@@ -74,10 +121,34 @@
     <div id="detalle-estacion" class="detalle"></div>
   </section>
 
+  <section class="vista" id="vista-mapas" hidden>
+    <h2>Todos los mapas</h2>
+    <p class="ayuda">Elige qué mapa ver. Los mapas se hacen con los datos observados de las estaciones.</p>
+    <div class="fila-form">
+      <label>Mapa
+        <select id="sel-mapa">
+          <option value="estaciones">Estaciones (último dato)</option>
+          <option value="lluvia">Lluvia en 24 horas</option>
+          <option value="temperatura">Temperatura</option>
+          <option value="viento">Flechas de viento</option>
+        </select>
+      </label>
+      <label>Hora (UTC)
+        <select id="mapas-hora"></select>
+      </label>
+    </div>
+    <div id="mapas-contenido"></div>
+    <p id="msg-mapas-unificado" class="ayuda"></p>
+  </section>
+
   <section class="vista" id="vista-descargas" hidden>
     <h2>Descargas</h2>
     <div class="fila-form">
-      <label>Estación <select id="dl-estacion"></select></label>
+      <label>Estación</label>
+      <div class="chips" id="chips-dl-estacion"></div>
+      <select id="dl-estacion" class="select-oculto" aria-label="Estación para descargar"></select>
+    </div>
+    <div class="fila-form">
       <label>Desde <input type="date" id="dl-desde"></label>
       <label>Hasta <input type="date" id="dl-hasta"></label>
     </div>
@@ -85,27 +156,46 @@
       <button id="btn-csv">Descargar CSV</button>
       <button id="btn-xlsx">Descargar Excel</button>
       <button id="btn-synop">Descargar texto SYNOP</button>
+      <button id="btn-mes-xlsx">Descargar el mes en Excel</button>
+    </div>
+    <p id="msg-mapas" class="ayuda"></p>
+    <h3>Copia de seguridad de todo el repositorio</h3>
+    <p class="ayuda">Descarga TODOS los datos y las páginas en un solo archivo, directo de GitHub (el repositorio completo en formato .tar.gz). No hace falta clave.</p>
+    <div class="botones">
+      <a class="btn-enlace-grande" href="https://codeload.github.com/henrymorque/Observaciones-pinar/tar.gz/refs/heads/main" target="_blank" rel="noopener">⬇️ Descargar copia de seguridad (.tar.gz)</a>
     </div>
     <h3>Mapas del día</h3>
     <div class="botones">
       <button id="btn-actualizar-mapas">Actualizar los mapas de este día</button>
     </div>
-    <p id="msg-mapas" class="ayuda"></p>
   </section>
 
   <section class="vista" id="vista-resumen-dia" hidden>
     <h2>Resumen del día</h2>
+    <div class="barra-herramientas">
+      <input type="search" id="buscador-resumen" placeholder="🔍 Buscar estación…" aria-label="Buscar estación">
+      <button id="btn-imprimir-resumen" class="btn-sec">🖨️ Imprimir / PDF</button>
+      <button id="btn-wa-resumen" class="btn-sec">💬 WhatsApp</button>
+      <button id="btn-mail-resumen" class="btn-sec">✉️ Correo</button>
+    </div>
     <div id="tabla-resumen"></div>
   </section>
 
   <section class="vista" id="vista-buscar" hidden>
     <h2>Buscar / filtrar</h2>
     <div class="fila-form">
-      <label>Estación <select id="f-estacion"></select></label>
+      <label>Estación</label>
+      <div class="chips" id="chips-f-estacion"></div>
+      <select id="f-estacion" class="select-oculto" aria-label="Estación para buscar"></select>
       <label>Desde <input type="date" id="f-desde"></label>
       <label>Hasta <input type="date" id="f-hasta"></label>
       <label>Tiempo presente <select id="f-ww"></select></label>
+    </div>
+    <div class="fila-form">
       <label>Lluvia 6 h mínima (mm) <input type="number" id="f-lluvia" min="0" step="0.1" placeholder="0"></label>
+      <label>Lluvia 24 h mínima (mm) <input type="number" id="f-lluvia24" min="0" step="0.1" placeholder="0"></label>
+      <label>Temperatura entre (°C) <input type="number" id="f-temp-min" step="0.1" placeholder="mín."></label>
+      <label>y (°C) <input type="number" id="f-temp-max" step="0.1" placeholder="máx."></label>
     </div>
     <div class="botones"><button id="btn-buscar">Buscar</button></div>
     <div id="tabla-buscar"></div>
@@ -114,22 +204,93 @@
   <section class="vista" id="vista-ver-codigo" hidden>
     <h2>Código SYNOP y lo decodificado</h2>
     <label>Observación <select id="sel-obs"></select></label>
-    <pre id="codigo-ver" class="codigo"></pre>
+    <div id="codigo-ver" class="codigo" aria-label="Código SYNOP"></div>
+    <div class="botones">
+      <button id="btn-copiar-codigo" class="btn-sec">📋 Copiar código</button>
+      <button id="btn-editar-obs" class="btn-sec">✏️ Corregir esta observación</button>
+      <button id="btn-marcar-sospechosa" class="btn-sec">⚑ Marcar como sospechosa</button>
+    </div>
     <div id="decodificado-ver" class="decodificado"></div>
+
+    <div id="form-editar" class="tarjeta-editar" hidden>
+      <h3>Corregir la observación</h3>
+      <p class="ayuda">Cambia solo lo que está mal. El código SYNOP se vuelve a armar solo y se guarda en GitHub (hace falta la clave). La observación original queda reemplazada por la corregida.</p>
+      <div class="fila-form">
+        <label>Temperatura (°C) <input type="number" id="ed-temp" step="0.1"></label>
+        <label>Punto de rocío (°C) <input type="number" id="ed-rocio" step="0.1"></label>
+        <label>Presión estación (hPa) <input type="number" id="ed-pest" step="0.1"></label>
+        <label>Presión mar (hPa) <input type="number" id="ed-pmar" step="0.1"></label>
+      </div>
+      <div class="fila-form">
+        <label>Tendencia <input type="text" id="ed-tenda" maxlength="1" placeholder="0-8"></label>
+        <label>Cambio 3 h (hPa) <input type="number" id="ed-tendcambio" step="0.1"></label>
+        <label>Viento dir. (°) <input type="number" id="ed-vientodir" min="0" max="360" step="10"></label>
+        <label>Viento vel. (m/s) <input type="number" id="ed-vientovel" min="0" step="1"></label>
+      </div>
+      <div class="fila-form">
+        <label>Lluvia 6 h (mm) <input type="number" id="ed-lluvia6" min="0" step="0.1"></label>
+        <label>Lluvia 24 h (mm) <input type="number" id="ed-lluvia24" min="0" step="0.1"></label>
+        <label>T. máxima (°C) <input type="number" id="ed-tmax" step="0.1"></label>
+        <label>T. mínima (°C) <input type="number" id="ed-tmin" step="0.1"></label>
+      </div>
+      <div class="fila-form">
+        <label>Cambio 24 h (hPa) <input type="number" id="ed-cambio24" step="0.1"></label>
+        <label>Nota <input type="text" id="ed-nota" maxlength="120"></label>
+      </div>
+      <p class="ayuda">Código nuevo (vista previa):</p>
+      <div id="vista-previa-edicion" class="codigo"></div>
+      <p id="msg-edicion" class="ayuda"></p>
+      <div class="botones">
+        <button id="btn-guardar-edicion">💾 Guardar corrección en GitHub</button>
+        <button id="btn-cancelar-edicion" class="btn-sec">Cancelar</button>
+      </div>
+    </div>
+
+    <div id="form-marcar" class="tarjeta-editar" hidden>
+      <h3>Marcar como sospechosa</h3>
+      <p class="ayuda">La marca queda guardada en este navegador y la observación sale en "Datos sospechosos". (Que le salga al observador en su página está pendiente: esa página no se toca por ahora.)</p>
+      <div class="fila-form">
+        <label>Motivo <input type="text" id="input-motivo-marca" maxlength="200" placeholder="Ej.: temperatura no cuadra con las vecinas"></label>
+      </div>
+      <div class="botones">
+        <button id="btn-confirmar-marca">⚑ Guardar marca</button>
+        <button id="btn-quitar-marca" class="btn-sec">Quitar la marca</button>
+        <button id="btn-cancelar-marca" class="btn-sec">Cancelar</button>
+      </div>
+      <p id="msg-marca" class="ayuda"></p>
+    </div>
+
+    <h3>Decodificar un código pegado a mano</h3>
+    <p class="ayuda">Pega un código AAXX cualquiera (por ejemplo, uno que te pasen por WhatsApp) y te lo decodifica y explica.</p>
+    <textarea id="txt-pegar-synop" rows="4" placeholder="AAXX 28001 78312 …" spellcheck="false"></textarea>
+    <div class="botones"><button id="btn-decodificar-pegado">Decodificar este código</button></div>
+    <div id="decodificado-pegado" class="decodificado"></div>
   </section>
 
   <section class="vista" id="vista-lluvia24" hidden>
     <h2>Totales de lluvia en 24 horas</h2>
+    <div class="barra-herramientas">
+      <input type="search" id="buscador-lluvia24" placeholder="🔍 Buscar estación…" aria-label="Buscar estación">
+    </div>
     <div id="tabla-lluvia24"></div>
   </section>
 
   <section class="vista" id="vista-graficas" hidden>
     <h2>Gráficas por estación</h2>
-    <label>Estación <select id="g-estacion"></select></label>
+    <label>Estación</label>
+    <div class="chips" id="chips-g-estacion"></div>
+    <select id="g-estacion" class="select-oculto" aria-label="Estación para graficar"></select>
     <h3>Temperatura (°C)</h3>
     <canvas id="graf-temp" width="900" height="320"></canvas>
     <h3>Presión al nivel del mar (hPa)</h3>
     <canvas id="graf-pres" width="900" height="320"></canvas>
+  </section>
+
+  <section class="vista" id="vista-grafica-conjunta" hidden>
+    <h2>Temperatura del día: las 7 estaciones juntas</h2>
+    <p class="ayuda">Cada curva es una estación. Toca un nombre de la leyenda para ver solo esa estación.</p>
+    <canvas id="graf-conjunta" width="900" height="380"></canvas>
+    <div id="leyenda-conjunta" class="leyenda"></div>
   </section>
 
   <section class="vista" id="vista-sin-conexion" hidden>
@@ -142,19 +303,29 @@
   <section class="vista" id="vista-comparar" hidden>
     <h2>Comparar estaciones a la misma hora</h2>
     <label>Hora (UTC) <select id="c-hora"></select></label>
+    <div class="barra-herramientas">
+      <input type="search" id="buscador-comparar" placeholder="🔍 Buscar estación…" aria-label="Buscar estación">
+    </div>
     <div id="tabla-comparar"></div>
   </section>
 
   <section class="vista" id="vista-alertas" hidden>
     <h2>Alertas de tiempo significativo</h2>
     <p class="ayuda">Tormenta, lluvia fuerte, niebla densa o viento fuerte en las observaciones del día.</p>
+    <div class="barra-herramientas">
+      <input type="search" id="buscador-alertas" placeholder="🔍 Buscar en las alertas…" aria-label="Buscar en las alertas">
+    </div>
     <div id="lista-alertas"></div>
   </section>
 
   <section class="vista" id="vista-pronostico" hidden>
     <h2>Resumen listo para el pronóstico</h2>
     <p class="ayuda">Tabla con lo esencial del día, lista para copiar al documento del pronóstico.</p>
-    <div class="botones"><button id="btn-copiar-pronostico">Copiar la tabla</button></div>
+    <div class="botones">
+      <button id="btn-copiar-pronostico">Copiar la tabla</button>
+      <button id="btn-wa-pronostico" class="btn-sec">💬 Enviar por WhatsApp</button>
+      <button id="btn-mail-pronostico" class="btn-sec">✉️ Enviar por correo</button>
+    </div>
     <div id="tabla-pronostico"></div>
     <pre id="texto-pronostico" class="codigo"></pre>
   </section>
@@ -162,13 +333,60 @@
   <section class="vista" id="vista-archivo" hidden>
     <h2>Archivo histórico</h2>
     <p class="ayuda">Días con observaciones guardadas. Toca un día para ver su resumen.</p>
+    <div class="barra-herramientas">
+      <input type="search" id="buscador-archivo" placeholder="🔍 Buscar fecha (AAAA-MM-DD)…" aria-label="Buscar fecha">
+    </div>
     <div id="lista-archivo"></div>
+  </section>
+
+  <section class="vista" id="vista-calendario" hidden>
+    <h2>Calendario del mes</h2>
+    <p class="ayuda">Verde: las 7 estaciones reportaron ese día. Ámbar: reportaron entre 4 y 6. Rojo: 3 o menos, o sin datos. Toca un día para ver su resumen.</p>
+    <div class="botones">
+      <button id="btn-cal-ant" class="btn-sec">← Mes anterior</button>
+      <span id="cal-titulo" class="cal-titulo"></span>
+      <button id="btn-cal-sig" class="btn-sec">Mes siguiente →</button>
+      <button id="btn-cal-hoy" class="btn-sec">Hoy</button>
+    </div>
+    <div id="cal-grid" class="cal-grid"></div>
+  </section>
+
+  <section class="vista" id="vista-estadistica-mes" hidden>
+    <h2>Estadística del mes por estación</h2>
+    <p class="ayuda">Día completo = las 8 horas sinópticas. Parcial = entre 1 y 7 observaciones. Los datos salen de los archivos del repositorio.</p>
+    <div class="fila-form">
+      <label>Mes <input type="month" id="est-mes"></label>
+    </div>
+    <div id="tabla-est-mes"></div>
   </section>
 
   <section class="vista" id="vista-sospechosos" hidden>
     <h2>Revisión de datos sospechosos</h2>
-    <p class="ayuda">Observaciones que no cuadran con las vecinas o con la hora anterior. Revísalas antes de usarlas.</p>
+    <p class="ayuda">Observaciones que no cuadran con las vecinas o con la hora anterior. Revísalas antes de usarlas. También salen aquí las que marcaste a mano con ⚑.</p>
+    <div class="barra-herramientas">
+      <input type="search" id="buscador-sospechosos" placeholder="🔍 Buscar…" aria-label="Buscar en sospechosos">
+    </div>
     <div id="lista-sospechosos"></div>
+  </section>
+
+  <section class="vista" id="vista-comparar-pronostico" hidden>
+    <h2>Observado vs pronóstico</h2>
+    <p class="ayuda">¿Llovió lo previsto? Escribe aquí los valores del pronóstico del día y se comparan con lo observado. Si no hay pronóstico cargado, se muestra como pendiente: no se inventa ningún dato.</p>
+    <div class="fila-form">
+      <label>Temp. máxima prevista (°C) <input type="number" id="pr-temp-max" step="0.1"></label>
+      <label>Temp. mínima prevista (°C) <input type="number" id="pr-temp-min" step="0.1"></label>
+      <label>Lluvia prevista (mm) <input type="number" id="pr-lluvia" min="0" step="0.1" placeholder="0 si no se esperaba lluvia"></label>
+      <label>Viento previsto <input type="text" id="pr-viento" maxlength="60" placeholder="Ej.: NE 10-20 km/h"></label>
+    </div>
+    <div class="fila-form">
+      <label>Texto del pronóstico (opcional) <input type="text" id="pr-texto" maxlength="200" placeholder="Ej.: algunas lluvias en la tarde"></label>
+    </div>
+    <div class="botones">
+      <button id="btn-guardar-pronostico">💾 Guardar pronóstico del día</button>
+      <button id="btn-borrar-pronostico" class="btn-sec">Borrar pronóstico del día</button>
+    </div>
+    <p id="msg-pronostico" class="ayuda"></p>
+    <div id="tabla-pronostico-comp"></div>
   </section>
 
   <section class="vista" id="vista-mapa-lluvia" hidden>
@@ -195,14 +413,50 @@
 
   <section class="vista" id="vista-linea-tiempo" hidden>
     <h2>Línea de tiempo del día</h2>
-    <div id="lista-timeline" class="timeline"></div>
+    <p class="ayuda">Cada punto es una observación. Toca un punto para verla.</p>
+    <div id="lista-timeline" class="timeline-franja"></div>
+    <div id="detalle-timeline" class="detalle"></div>
   </section>
 
   <section class="vista" id="vista-notas" hidden>
     <h2>Notas de los observadores</h2>
+    <div class="barra-herramientas">
+      <input type="search" id="buscador-notas" placeholder="🔍 Buscar en las notas…" aria-label="Buscar en las notas">
+    </div>
     <div id="lista-notas"></div>
   </section>
+
+  <section class="vista" id="vista-turno" hidden>
+    <h2>Turno</h2>
+    <p class="ayuda">Ver solo las estaciones y las horas del turno que está trabajando. Las horas son UTC (entre paréntesis, hora de Cuba).</p>
+    <div class="fila-form">
+      <label>Turno
+        <select id="sel-turno">
+          <option value="0">Madrugada · 00, 03 y 06 UTC (20:00–02:00 Cuba)</option>
+          <option value="1">Mañana · 09 y 12 UTC (05:00–08:00 Cuba)</option>
+          <option value="2">Tarde · 15 y 18 UTC (11:00–14:00 Cuba)</option>
+          <option value="3">Noche · 21 UTC (17:00 Cuba)</option>
+          <option value="todos">Turno completo · todas las horas</option>
+        </select>
+      </label>
+    </div>
+    <div class="fila-form">
+      <label>Estaciones</label>
+      <div class="chips" id="chips-turno-est"></div>
+    </div>
+    <p id="resumen-turno" class="ayuda"></p>
+    <div id="tabla-turno"></div>
+  </section>
 </main>
+
+<nav class="barra-inferior" id="barra-inferior" aria-label="Acciones rápidas">
+  <button id="bi-actualizar" class="bi-principal">↻ Actualizar</button>
+  <button id="bi-csv">📥 CSV</button>
+  <button id="bi-ultimas">📋 Último dato</button>
+  <button id="bi-buscar">🔍 Buscar</button>
+</nav>
+
+<div id="aviso-toast" class="aviso-toast" hidden></div>
 
 <script src="synop.js"></script>
 <script src="admin.js"></script>
