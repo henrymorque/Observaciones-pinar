@@ -23,7 +23,7 @@
    SOLO para ese repositorio. Pega el token entre las comillas
    (sin espacios) y guarda el archivo. SIN TOKEN LA PÁGINA NO
    PUEDE ENVIAR NADA: las observaciones quedan en el teléfono. */
-const GITHUB_TOKEN = "";
+const GITHUB_TOKEN = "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";
 const GH_OWNER = "henrymorque";
 const GH_REPO = "observaciones-pinar";
 const GH_API = "https://api.github.com";
@@ -428,7 +428,7 @@ function ghCabeceras() {
   };
 }
 function tokenPuesto() {
-  return GITHUB_TOKEN && GITHUB_TOKEN !== "";
+  return GITHUB_TOKEN && GITHUB_TOKEN !== "PON_AQUI_EL_TOKEN";
 }
 async function subirObservacion(rec) {
   // Devuelve "enviada" (archivo nuevo), "ya" (ya estaba igual)
