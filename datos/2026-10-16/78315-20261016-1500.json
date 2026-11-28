@@ -1,0 +1,67 @@
+{
+  "id": "obs-78315-2026-10-16-15",
+  "estacion": "78315",
+  "fecha": "2026-10-16",
+  "hora_utc": 15,
+  "synop": "AAXX 16151 78315 31468 60907 10304 20259 30084 40148 51007 70522 84242 333 01999 31/// 84819 83074 =",
+  "datos": {
+    "estacion": "78315",
+    "fecha": "2026-10-16",
+    "hora": 15,
+    "vientoDir": 90,
+    "vientoVel": 7,
+    "vientoCalma": false,
+    "vientoFalta": false,
+    "temp": 30.4,
+    "rocio": 25.9,
+    "pEst": 1008.4,
+    "pMar": 1014.8,
+    "tendA": "1",
+    "tendCambio": 0.7,
+    "visKm": 18,
+    "h": "4",
+    "nubTotal": "6",
+    "ww": "05",
+    "w1": "2",
+    "w2": "2",
+    "nh": "4",
+    "cl": "2",
+    "cm": "4",
+    "ch": "2",
+    "lluvia6h": null,
+    "lluvia6hTraza": false,
+    "lluviaTR": null,
+    "tMax": null,
+    "tMin": null,
+    "cambio24h": null,
+    "lluvia24h": null,
+    "lluvia24hTraza": false,
+    "lluvia3h": null,
+    "lluvia3hTraza": false,
+    "evap": null,
+    "cs": "1",
+    "dl": "9",
+    "dm": "9",
+    "dh": "9",
+    "sueloE": "1",
+    "capas": [
+      {
+        "n": "4",
+        "tipo": "8",
+        "baseM": 570
+      },
+      {
+        "n": "3",
+        "tipo": "0",
+        "baseM": 7200
+      }
+    ]
+  },
+  "nota": "Importado del chat Reportes redmet · Zaid Books · 16/10/2026 12:07 · Correcciones: orden fecha/estación corregido · Original: AXX 78315 16151 31468 60907 10304 20259 30084 40148 51007 70522 84242 333 01999 31/// 84819 83074",
+  "creado": "2026-10-16T16:07:00.000Z",
+  "estacionFuente": "código (orden corregido)",
+  "fechaFuente": "código",
+  "correcciones": [
+    "orden fecha/estación corregido"
+  ]
+}
