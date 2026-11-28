@@ -1,0 +1,63 @@
+{
+  "id": "obs-78314-2026-11-16-15",
+  "estacion": "78314",
+  "fecha": "2026-11-16",
+  "hora_utc": 15,
+  "synop": "AAXX 16151 78314 31/68 10506 10255 20196 30159 40193 52005 70500 81140 333 00900 31/// 818// =",
+  "datos": {
+    "estacion": "78314",
+    "fecha": "2026-11-16",
+    "hora": 15,
+    "vientoDir": 50,
+    "vientoVel": 6,
+    "vientoCalma": false,
+    "vientoFalta": false,
+    "temp": 25.5,
+    "rocio": 19.6,
+    "pEst": 1015.9,
+    "pMar": 1019.3,
+    "tendA": "2",
+    "tendCambio": 0.5,
+    "visKm": 18,
+    "h": "/",
+    "nubTotal": "1",
+    "ww": "05",
+    "w1": "0",
+    "w2": "0",
+    "nh": "1",
+    "cl": "1",
+    "cm": "4",
+    "ch": "0",
+    "lluvia6h": null,
+    "lluvia6hTraza": false,
+    "lluviaTR": null,
+    "tMax": null,
+    "tMin": null,
+    "cambio24h": null,
+    "lluvia24h": null,
+    "lluvia24hTraza": false,
+    "lluvia3h": null,
+    "lluvia3hTraza": false,
+    "evap": null,
+    "cs": "0",
+    "dl": "9",
+    "dm": "0",
+    "dh": "0",
+    "sueloE": "1",
+    "capas": [
+      {
+        "n": "1",
+        "tipo": "8",
+        "baseM": null
+      }
+    ]
+  },
+  "nota": "Importado del chat Reportes redmet · +53 5 8744987 · 16/11/2026 11:24 · Correcciones: fecha/hora inferida del mensaje (2026-11-16 15:00 UTC); estación inferida por remitente · Original: AXX 31/68 10506 10255 20196 30159 40193 52005 70500 81140 333 00900 31/// 818//",
+  "creado": "2026-11-16T16:24:00.000Z",
+  "estacionFuente": "remitente",
+  "fechaFuente": "hora del mensaje",
+  "correcciones": [
+    "fecha/hora inferida del mensaje (2026-11-16 15:00 UTC)",
+    "estación inferida por remitente"
+  ]
+}
