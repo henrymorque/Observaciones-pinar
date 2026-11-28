@@ -1,0 +1,73 @@
+{
+  "id": "obs-78315-2026-11-24-00",
+  "estacion": "78315",
+  "fecha": "2026-11-24",
+  "hora_utc": 0,
+  "synop": "AAXX 24001 78315 01430 73601 10219 20211 30067 40133 53013 60201 76198 8597/ 333 06999 10319 20214 31/// 57912 59003 60207 70206 84817 84459 819// =",
+  "datos": {
+    "estacion": "78315",
+    "fecha": "2026-11-24",
+    "hora": 0,
+    "vientoDir": 360,
+    "vientoVel": 1,
+    "vientoCalma": false,
+    "vientoFalta": false,
+    "temp": 21.9,
+    "rocio": 21.1,
+    "pEst": 1006.7,
+    "pMar": 1013.3,
+    "tendA": "3",
+    "tendCambio": 1.3,
+    "visKm": 3,
+    "h": "4",
+    "nubTotal": "7",
+    "ww": "61",
+    "w1": "9",
+    "w2": "8",
+    "nh": "5",
+    "cl": "9",
+    "cm": "7",
+    "ch": "/",
+    "lluvia6h": 20,
+    "lluvia6hTraza": false,
+    "lluviaTR": "1",
+    "tMax": 31.9,
+    "tMin": 21.4,
+    "cambio24h": -0.3,
+    "lluvia24h": 20.6,
+    "lluvia24hTraza": false,
+    "lluvia3h": 20,
+    "lluvia3hTraza": false,
+    "evap": null,
+    "cs": "6",
+    "dl": "9",
+    "dm": "9",
+    "dh": "9",
+    "sueloE": "1",
+    "g57": true,
+    "g57C": "9",
+    "g57Da": "1",
+    "g57Ec": "2",
+    "capas": [
+      {
+        "n": "4",
+        "tipo": "8",
+        "baseM": 510
+      },
+      {
+        "n": "4",
+        "tipo": "4",
+        "baseM": 2700
+      },
+      {
+        "n": "1",
+        "tipo": "9",
+        "baseM": null
+      }
+    ]
+  },
+  "nota": "Importado del chat Reportes redmet · Yunieski · 23/11/2026 20:06",
+  "creado": "2026-11-24T01:06:00.000Z",
+  "estacionFuente": "código",
+  "fechaFuente": "código"
+}
