@@ -879,8 +879,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   function actualizarSeccionClave() {
     const hay = !!obtenerToken();
     const sec = $("sec-clave"), aviso = $("claveGuardada");
-    if (sec) sec.hidden = hay;
-    if (aviso) aviso.hidden = !hay;
+  // OJO: se usa style.display y NO hidden, porque .panel { display:flex }
+  // en el CSS anula el atributo hidden y la sección seguiría visible.
+    if (sec) sec.style.display = hay ? "none" : "";
+    if (aviso) aviso.style.display = hay ? "" : "none";
   }
   const campoClave = $("claveGithub");
   if (campoClave) campoClave.addEventListener("focus", () => { campoClave.value = ""; });
@@ -895,8 +897,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   $("btnCambiarClave").addEventListener("click", () => {
     const sec = $("sec-clave"), aviso = $("claveGuardada");
-    if (sec) sec.hidden = false;
-    if (aviso) aviso.hidden = true;
+    if (sec) sec.style.display = "";
+    if (aviso) aviso.style.display = "none";
     if (campoClave) { campoClave.value = ""; campoClave.focus(); }
   });
   actualizarSeccionClave();
