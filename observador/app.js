@@ -100,6 +100,7 @@ function llenarMenus() {
   }
   const selVis = $("visKm");
   opcion(selVis, "", "Elige…");
+  opcion(selVis, "FALTA", "Sin dato");
   Object.keys(VV_ESPECIAL).forEach((k) => {
     const kmAprox = { "90": 0.05, "91": 0.05, "92": 0.2, "93": 0.5, "94": 1, "95": 2, "96": 4, "97": 10, "98": 20, "99": 50 }[k];
     opcion(selVis, "VV" + k, "Niebla: " + VV_ESPECIAL[k] + " (código " + k + ")");
@@ -109,12 +110,21 @@ function llenarMenus() {
   llenarSelect($("hNube"), H_BASE_NUBE, true);
   const selNub = $("nubTotal");
   opcion(selNub, "", "Elige…");
+  opcion(selNub, "FALTA", "Sin dato");
   for (let n = 0; n <= 8; n++) opcion(selNub, String(n), n + (n === 0 ? " – Despejado" : n === 8 ? " – Cubierto" : " octas"));
   opcion(selNub, "9", "9 – Cielo invisible (niebla, etc.)");
   llenarSelect($("tendA"), TENDENCIA, true);
+  opcion($("tendA"), "/", "/ – Sin dato");
   llenarSelect($("ww"), WW, true);
   llenarSelect($("w1"), W1W2, true);
   llenarSelect($("w2"), W1W2, true);
+  // "Sin dato" arriba en los tiempos (Henry, 28 nov 2026)
+  ["ww", "w1", "w2"].forEach((id) => {
+    const s = $(id);
+    const o = document.createElement("option");
+    o.value = "FALTA"; o.textContent = "Sin dato";
+    s.insertBefore(o, s.options[1]);
+  });
   const selNh = $("nh");
   opcion(selNh, "", "Elige…");
   for (let n = 0; n <= 8; n++) opcion(selNh, String(n), n + " octas");
@@ -122,6 +132,13 @@ function llenarMenus() {
   llenarSelect($("cl"), CL, true);
   llenarSelect($("cm"), CM, true);
   llenarSelect($("ch"), CH, true);
+  // La opción "Sin dato" ("/") arriba en las nubes, que es lo que más
+  // se usa cuando no se ve una capa (Henry, 28 nov 2026)
+  ["nh", "cl", "cm", "ch"].forEach((id) => {
+    const s = $(id);
+    const o = s.querySelector('option[value="/"]');
+    if (o) s.insertBefore(o, s.options[1]);
+  });
   llenarSelect($("sueloE"), ESTADO_SUELO, true);
   llenarSelect($("cs"), CS, false);
   ["dl", "dm", "dh"].forEach((id) => llenarSelect($(id), COMPAS_0, false));
@@ -132,6 +149,8 @@ function llenarMenus() {
   ["g1Dir", "g2DirM", "g2DirH", "dirBajas", "dirMedias", "dirAltas"].forEach((id) => {
     const s = $(id);
     opcion(s, "", "Elige…");
+    if (id === "dirBajas" || id === "dirMedias" || id === "dirAltas")
+      opcion(s, "FALTA", "Sin dato");
     for (let g = 0; g <= 350; g += 10) opcion(s, String(g), g + "°");
     opcion(s, "360", "360° (N)");
   });
@@ -189,7 +208,7 @@ function leerFormulario() {
   const dirViento = $("vientoDir").value;
   const visSel = $("visKm");
   let visKm = null, vvEspecial = null;
-  if (visSel.value) {
+  if (visSel.value && visSel.value !== "FALTA") {
     if (visSel.value.startsWith("VV")) {
       vvEspecial = visSel.value.slice(2);
       visKm = Number(visSel.selectedOptions[0].dataset.km);
@@ -215,19 +234,21 @@ function leerFormulario() {
     vientoVel: num("vientoVel"),
     visKm, vvEspecial,
     h: $("hNube").value || null,
-    nubTotal: $("nubTotal").value === "" ? null : $("nubTotal").value,
+    nubTotal: ($("nubTotal").value === "" || $("nubTotal").value === "FALTA") ? null : $("nubTotal").value,
     temp: num("temp"),
     rocio: num("rocio"),
     pEst: num("pEst"),
     pMar: num("pMar"),
     tendA: $("tendA").value || null,
     tendCambio: num("tendCambio"),
-    lluvia6h: $("sinDatoLluvia").checked ? null : num("lluvia6h"),
+    lluvia6h: num("lluvia6h"),
     lluvia6hTraza: $("lluvia6hTraza").checked,
+    lluvia3h: num("lluvia3h"),
+    lluvia3hTraza: $("lluvia3hTraza").checked,
     sinTiempo: $("sinFenomeno").checked,
-    ww: $("ww").value || null,
-    w1: $("w1").value || null,
-    w2: $("w2").value || null,
+    ww: ($("ww").value === "" || $("ww").value === "FALTA") ? null : $("ww").value,
+    w1: ($("w1").value === "" || $("w1").value === "FALTA") ? null : $("w1").value,
+    w2: ($("w2").value === "" || $("w2").value === "FALTA") ? null : $("w2").value,
     nh: $("nh").value || null,
     cl: $("cl").value || null,
     cm: $("cm").value || null,
@@ -241,9 +262,9 @@ function leerFormulario() {
     evapInstr: "0",
     cs: $("cs").value,
     dl: $("dl").value, dm: $("dm").value, dh: $("dh").value,
-    dirBajas: $("dirBajas").value === "" ? null : Number($("dirBajas").value),
-    dirMedias: $("dirMedias").value === "" ? null : Number($("dirMedias").value),
-    dirAltas: $("dirAltas").value === "" ? null : Number($("dirAltas").value),
+    dirBajas: ($("dirBajas").value === "" || $("dirBajas").value === "FALTA") ? null : Number($("dirBajas").value),
+    dirMedias: ($("dirMedias").value === "" || $("dirMedias").value === "FALTA") ? null : Number($("dirMedias").value),
+    dirAltas: ($("dirAltas").value === "" || $("dirAltas").value === "FALTA") ? null : Number($("dirAltas").value),
     sueloE: $("sueloE").value || null,
     g57: $("tieneG57").checked,
     g57C: $("g57C").value || null,
@@ -255,8 +276,59 @@ function leerFormulario() {
     sec5g2: $("tieneG2").checked,
     sec5DirMedias: $("g2DirM").value === "" ? null : Number($("g2DirM").value),
     sec5DirAltas: $("g2DirH").value === "" ? null : Number($("g2DirH").value),
+    // Dato faltante (Henry, 28 nov 2026): "sin instrumento" o "no se
+    // puede medir". El dato se codifica con barritas en el AAXX y
+    // la observación se puede completar igual.
+    faltaTemp: $("faltaTemp").checked,
+    faltaRocio: $("faltaRocio").checked,
+    faltaPEst: $("faltaPEst").checked,
+    faltaPMar: $("faltaPMar").checked,
+    faltaTendCambio: $("faltaTendCambio").checked,
+    faltaVis: $("visKm").value === "FALTA",
+    faltaNub: $("nubTotal").value === "FALTA",
+    faltaVientoDir: $("faltaVientoDir").checked,
+    faltaVientoVel: $("faltaVientoVel").checked,
+    faltaLluvia6h: $("faltaLluvia6h").checked,
+    faltaLluvia3h: $("faltaLluvia3h").checked,
+    faltaLluvia24h: $("faltaLluvia24h").checked,
+    faltaTMax: $("faltaTMax").checked,
+    faltaTMin: $("faltaTMin").checked,
+    faltaCambio24h: $("faltaCambio24h").checked,
+    faltaWw: $("ww").value === "FALTA",
+    faltaW1: $("w1").value === "FALTA",
+    faltaW2: $("w2").value === "FALTA",
+    faltaDirBajas: $("dirBajas").value === "FALTA",
+    faltaDirMedias: $("dirMedias").value === "FALTA",
+    faltaDirAltas: $("dirAltas").value === "FALTA",
     capas,
   };
+  // Si falta la dirección o la velocidad, no puede ser calma: el
+  // faltante manda (no es una dependencia entre variables, es que
+  // "calma" y "falta el dato" no pueden ser las dos a la vez).
+  if (obs.faltaVientoDir || obs.faltaVientoVel) obs.vientoCalma = false;
+  // Si la casilla dice que el dato falta, el valor no vale aunque el
+  // observador lo haya escrito (no puede ser las dos cosas a la vez).
+  if (obs.faltaTemp) obs.temp = null;
+  if (obs.faltaRocio) obs.rocio = null;
+  if (obs.faltaPEst) obs.pEst = null;
+  if (obs.faltaPMar) obs.pMar = null;
+  if (obs.faltaTendCambio) obs.tendCambio = null;
+  if (obs.faltaVientoDir) obs.vientoDir = null;
+  if (obs.faltaVientoVel) obs.vientoVel = null;
+  if (obs.faltaLluvia6h) { obs.lluvia6h = null; obs.lluvia6hTraza = false; }
+  if (obs.faltaLluvia3h) { obs.lluvia3h = null; obs.lluvia3hTraza = false; }
+  if (obs.faltaLluvia24h) { obs.lluvia24h = null; obs.lluvia24hTraza = false; }
+  if (obs.faltaTMax) obs.tMax = null;
+  if (obs.faltaTMin) obs.tMin = null;
+  if (obs.faltaCambio24h) obs.cambio24h = null;
+  if (obs.faltaVis) obs.visKm = null;
+  if (obs.faltaNub) obs.nubTotal = null;
+  if (obs.faltaWw) obs.ww = null;
+  if (obs.faltaW1) obs.w1 = null;
+  if (obs.faltaW2) obs.w2 = null;
+  if (obs.faltaDirBajas) obs.dirBajas = null;
+  if (obs.faltaDirMedias) obs.dirMedias = null;
+  if (obs.faltaDirAltas) obs.dirAltas = null;
   return obs;
 }
 
@@ -277,18 +349,163 @@ function actualizarSecciones() {
   $("bloque-g2").hidden = !$("tieneG2").checked;
 }
 
+/* ---------------- Dato faltante: cada casilla desactiva SU campo -------
+   Henry, 28 nov 2026 (corrección): NO hay dependencias entre variables.
+   Cada casilla "Falta el dato" solo desactiva su propio campo: falta
+   la temperatura NO marca el rocío, falta la presión en la estación
+   NO marca la del nivel del mar, y la dirección y la velocidad del
+   viento (y cada lluvia) se marcan por separado. La única excepción
+   es "Calma": si falta la dirección o la velocidad, "Calma" no vale
+   (el faltante manda) y su opción se desactiva. */
+function aplicarFaltaDato() {
+  $("temp").disabled = $("faltaTemp").checked;
+  $("rocio").disabled = $("faltaRocio").checked;
+  $("pEst").disabled = $("faltaPEst").checked;
+  $("pMar").disabled = $("faltaPMar").checked;
+  $("tendCambio").disabled = $("faltaTendCambio").checked;
+  $("vientoDir").disabled = $("faltaVientoDir").checked;
+  $("vientoVel").disabled = $("faltaVientoVel").checked;
+  const faltaViento = $("faltaVientoDir").checked || $("faltaVientoVel").checked;
+  const optCalma = $("vientoDir").querySelector('option[value="calma"]');
+  if (optCalma) optCalma.disabled = faltaViento;
+  $("lluvia6h").disabled = $("faltaLluvia6h").checked;
+  $("lluvia6hTraza").disabled = $("faltaLluvia6h").checked;
+  $("lluvia3h").disabled = $("faltaLluvia3h").checked;
+  $("lluvia3hTraza").disabled = $("faltaLluvia3h").checked;
+  $("lluvia24h").disabled = $("faltaLluvia24h").checked;
+  $("lluvia24hTraza").disabled = $("faltaLluvia24h").checked;
+  $("ayudaPluviometro").style.display =
+    ($("faltaLluvia6h").checked || $("faltaLluvia3h").checked || $("faltaLluvia24h").checked) ? "" : "none";
+  $("tMax").disabled = $("faltaTMax").checked;
+  $("tMin").disabled = $("faltaTMin").checked;
+  $("cambio24h").disabled = $("faltaCambio24h").checked;
+}
+
+/* ---------------- Progreso, resumen y colores ----------------
+   Campos que cuentan para la barra "X de Y datos listos": los que
+   la validación exige (según la hora y la temporada ciclónica).
+   Un campo cuenta como listo si tiene valor O si se marcó como
+   dato faltante (el observador decidió algo: no se queda en blanco
+   por descuido). La lluvia y la evaporación no cuentan: son
+   opcionales y la validación no las exige. */
+function camposProgreso(obs) {
+  const principal = esPrincipal(obs.hora);
+  const mes = obs.fecha ? Number(obs.fecha.slice(5, 7)) : 0;
+  const fueraTemp = !enTemporadaCiclonica(mes);
+  const lista = [
+    { id: "temp", listo: obs.temp != null, falta: !!obs.faltaTemp },
+    { id: "rocio", listo: obs.rocio != null, falta: !!obs.faltaRocio },
+    { id: "pEst", listo: obs.pEst != null, falta: !!obs.faltaPEst },
+    { id: "pMar", listo: obs.pMar != null, falta: !!obs.faltaPMar },
+    { id: "tendA", listo: obs.tendA != null && obs.tendA !== "", falta: obs.tendA === "/" },
+    { id: "tendCambio", listo: obs.tendCambio != null, falta: !!obs.faltaTendCambio },
+    { id: "visKm", listo: obs.visKm != null || obs.vvEspecial != null, falta: !!obs.faltaVis },
+    { id: "hNube", listo: obs.h != null && obs.h !== "", falta: obs.h === "/" },
+    { id: "nubTotal", listo: obs.nubTotal != null && obs.nubTotal !== "", falta: !!obs.faltaNub },
+    { id: "vientoDir", listo: obs.vientoCalma || obs.vientoDir != null, falta: !!obs.faltaVientoDir },
+    { id: "vientoVel", listo: obs.vientoCalma || obs.vientoVel != null, falta: !!obs.faltaVientoVel },
+    { id: "ww", listo: obs.sinTiempo || obs.ww != null, falta: !!obs.faltaWw || !!obs.sinTiempo },
+    { id: "w1", listo: obs.sinTiempo || obs.w1 != null, falta: !!obs.faltaW1 || !!obs.sinTiempo },
+    { id: "w2", listo: obs.sinTiempo || obs.w2 != null, falta: !!obs.faltaW2 || !!obs.sinTiempo },
+    { id: "nh", listo: obs.nh != null && obs.nh !== "", falta: obs.nh === "/" },
+    { id: "cl", listo: obs.cl != null && obs.cl !== "", falta: obs.cl === "/" },
+    { id: "cm", listo: obs.cm != null && obs.cm !== "", falta: obs.cm === "/" },
+    { id: "ch", listo: obs.ch != null && obs.ch !== "", falta: obs.ch === "/" },
+    { id: "sueloE", listo: obs.sueloE != null && obs.sueloE !== "", falta: false },
+  ];
+  if (principal) {
+    lista.push(
+      { id: "tMax", listo: obs.tMax != null, falta: !!obs.faltaTMax },
+      { id: "tMin", listo: obs.tMin != null, falta: !!obs.faltaTMin },
+      { id: "cambio24h", listo: obs.cambio24h != null, falta: !!obs.faltaCambio24h },
+    );
+  }
+  if (fueraTemp) {
+    lista.push(
+      { id: "dirBajas", listo: obs.dirBajas != null, falta: !!obs.faltaDirBajas },
+      { id: "dirMedias", listo: obs.dirMedias != null, falta: !!obs.faltaDirMedias },
+      { id: "dirAltas", listo: obs.dirAltas != null, falta: !!obs.faltaDirAltas },
+    );
+  }
+  return lista;
+}
+// Resumen en una línea antes de guardar ("24,1 °C · viento NE
+// 12 km/h · sin lluvia") para revisar de un vistazo.
+function actualizarResumen(obs) {
+  const coma = (v, d) => String(d == null ? v : v.toFixed(d)).replace(".", ",");
+  const partes = [];
+  if (obs.faltaTemp) partes.push("temperatura sin dato");
+  else if (obs.temp != null) partes.push(coma(obs.temp, 1) + " °C");
+  if (obs.faltaVientoDir && obs.faltaVientoVel) partes.push("viento sin dato");
+  else if (obs.faltaVientoDir) partes.push("dirección del viento sin dato");
+  else if (obs.faltaVientoVel) partes.push("velocidad del viento sin dato");
+  else if (obs.vientoCalma) partes.push("viento en calma");
+  else if (obs.vientoDir != null && obs.vientoVel != null) {
+    const rosa = ROSA[Math.round(Number(obs.vientoDir) / 22.5) % 16];
+    partes.push("viento " + rosa + " " + Math.round(Number(obs.vientoVel) * 3.6) + " km/h");
+  }
+  else if (obs.vientoDir != null) {
+    const rosa = ROSA[Math.round(Number(obs.vientoDir) / 22.5) % 16];
+    partes.push("viento " + rosa + " (velocidad sin dato)");
+  }
+  else if (obs.vientoVel != null) {
+    partes.push("viento " + Math.round(Number(obs.vientoVel) * 3.6) + " km/h (dirección sin dato)");
+  }
+  if (obs.faltaLluvia6h) partes.push("lluvia sin dato");
+  else if (obs.lluvia6hTraza) partes.push("lluvia traza");
+  else if (obs.lluvia6h != null) partes.push(obs.lluvia6h === 0 ? "sin lluvia" : "lluvia " + coma(obs.lluvia6h) + " mm");
+  if (obs.faltaPEst) partes.push("presión sin dato");
+  else if (obs.pEst != null) partes.push(coma(obs.pEst, 1) + " hPa");
+  $("resumenPrevio").textContent = partes.length ? partes.join(" · ") : "—";
+}
+function actualizarHoraGrande() {
+  const h = Number($("hora").value) || 0;
+  const hh = String(h).padStart(2, "0");
+  $("horaGrande").textContent = "🕐 " + hh + ":00 UTC · " + HORA_CUBA[h] + " en Cuba";
+}
+function actualizarEstacionGrande() {
+  const cod = $("estacion").value;
+  const est = ESTACIONES.find((e) => e.codigo === cod);
+  $("estacionGrande").textContent = est
+    ? "📍 " + est.nombre + (est.municipio && est.municipio !== "—" ? " · " + est.municipio : "")
+    : "📍 Elige la estación";
+}
+// Temperatura y rocío con número grande y color según el valor
+// absoluto (frío azul, cálido naranja, muy cálido rojo); los
+// negativos (cambios de presión) se ven en naranja.
+function colorearTemps() {
+  const pintar = (id) => {
+    const el = $(id);
+    if (!el) return;
+    const v = Number(el.value);
+    el.classList.remove("temp-frio", "temp-calido", "temp-caliente", "negativo");
+    if (el.value === "" || el.value === "-" || isNaN(v)) return;
+    if (v < 18) el.classList.add("temp-frio");
+    else if (v > 32) el.classList.add("temp-caliente");
+    else if (v > 26) el.classList.add("temp-calido");
+    if (v < 0) el.classList.add("negativo");
+  };
+  ["temp", "rocio", "tMax", "tMin"].forEach(pintar);
+  ["tendCambio", "cambio24h"].forEach((id) => {
+    const el = $(id);
+    if (!el) return;
+    el.classList.toggle("negativo", el.value !== "" && el.value !== "-" && Number(el.value) < 0);
+  });
+}
 /* ---------------- Código en vivo + validación ---------------- */
 let ultimoCodigoValido = "";
 function actualizarVista() {
   actualizarSecciones();
+  aplicarFaltaDato();
   const obs = leerFormulario();
   const errores = validar(obs);
-  // Grupo 56 (fuera de temporada): las 3 direcciones son obligatorias
+  // Grupo 56 (fuera de temporada): las 3 direcciones son obligatorias,
+  // salvo que se marque "Sin dato" en la que no se pudo medir.
   const mes = obs.fecha ? Number(obs.fecha.slice(5, 7)) : 0;
   if (!enTemporadaCiclonica(mes)) {
-    if (obs.dirBajas == null) errores.push("Falta: dirección de las nubes bajas (grupo 56).");
-    if (obs.dirMedias == null) errores.push("Falta: dirección de las nubes medias (grupo 56).");
-    if (obs.dirAltas == null) errores.push("Falta: dirección de las nubes altas (grupo 56).");
+    if (obs.dirBajas == null && !obs.faltaDirBajas) errores.push("Falta: dirección de las nubes bajas (grupo 56).");
+    if (obs.dirMedias == null && !obs.faltaDirMedias) errores.push("Falta: dirección de las nubes medias (grupo 56).");
+    if (obs.dirAltas == null && !obs.faltaDirAltas) errores.push("Falta: dirección de las nubes altas (grupo 56).");
   }
   if (obs.g57 && (!obs.g57C || !obs.g57Da || !obs.g57Ec))
     errores.push("Falta: completa el tipo, la dirección y la altura de la nube (grupo 57).");
@@ -296,6 +513,25 @@ function actualizarVista() {
     errores.push("Falta: dirección y velocidad de las nubes bajas (grupo 1 de la Sección 5).");
   if (obs.sec5g2 && (obs.sec5DirMedias == null || obs.sec5DirAltas == null))
     errores.push("Falta: dirección de las nubes medias y altas (grupo 2 de la Sección 5).");
+  // Barra de progreso y marcado en ámbar de los campos vacíos
+  const campos = camposProgreso(obs);
+  const listos = campos.filter((c) => c.listo || c.falta).length;
+  const total = campos.length;
+  const txtProgreso = $("progresoTexto");
+  txtProgreso.textContent = listos === total
+    ? "✓ Lista para guardar (" + total + " de " + total + " datos)"
+    : listos + " de " + total + " datos listos";
+  txtProgreso.classList.toggle("completo", listos === total);
+  $("progresoRelleno").style.width = (total ? Math.round(listos / total * 100) : 0) + "%";
+  campos.forEach((c) => {
+    const el = $(c.id);
+    if (el) el.classList.toggle("campo-vacio", !c.listo && !c.falta);
+  });
+  // Resumen en una línea, hora grande, estación grande y colores
+  actualizarResumen(obs);
+  actualizarHoraGrande();
+  actualizarEstacionGrande();
+  colorearTemps();
   const divErr = $("errores");
   if (errores.length === 0) {
     try {
@@ -309,7 +545,10 @@ function actualizarVista() {
     }
   } else {
     $("codigoAAXX").value = "";
-    divErr.innerHTML = errores.map((e) => "<p>• " + e + "</p>").join("");
+    // Lista larga fuera: solo un contador discreto y la lista plegada
+    divErr.innerHTML =
+      '<details><summary>⚠️ Faltan ' + errores.length + ' dato(s) — toca para ver cuáles</summary>' +
+      errores.map((e) => "<p>• " + e + "</p>").join("") + "</details>";
   }
   guardarBorrador();
 }
@@ -405,7 +644,15 @@ async function guardarObservacion() {
   };
   await dbGuardar(rec);
   try { localStorage.removeItem(CLAVE_BORRADOR); } catch (e) {}
-  $("mensajeEstado").textContent = "✓ Guardada en el teléfono (pendiente de envío).";
+  // Confirmación grande (Henry, 28 nov 2026): en vez de una línea chica
+  const est = ESTACIONES.find((e) => e.codigo === obs.estacion);
+  $("confirmacionTitulo").textContent = "✓ Guardada · " + String(obs.hora).padStart(2, "0") + ":00 UTC";
+  $("confirmacionDetalle").innerHTML = (est ? est.nombre : obs.estacion) + " · " + obs.fecha +
+    " · pendiente de envío<br><code>" + r.synop.split("\n").join(" ") + "</code>";
+  $("confirmacion").hidden = false;
+  $("confirmacion").scrollIntoView({ behavior: "smooth", block: "center" });
+  $("btnSincronizar").textContent = "Sincronizar ahora";
+  $("mensajeEstado").textContent = "";
   await refrescarLista();
   sincronizar();
 }
@@ -517,6 +764,19 @@ async function sincronizar() {
     }
     if (partes.length) $("mensajeEstado").textContent = partes.join(" ");
     await refrescarLista();
+    // Al sincronizar, el botón dice la hora del envío (Henry, 28 nov 2026),
+    // solo si no queda ninguna pendiente. Si quedan, vuelve a decir
+    // "Sincronizar ahora". La hora es la real de Cuba (UTC-4): la VM va
+    // una hora por detrás, así que se calcula desde UTC, no desde el
+    // reloj local de la VM.
+    const quedan = await dbPendientes();
+    if (!quedan.length && (enviadas || ya)) {
+      const cuba = new Date(Date.now() - 4 * 3600000);
+      const hhmm = String(cuba.getUTCHours()).padStart(2, "0") + ":" + String(cuba.getUTCMinutes()).padStart(2, "0");
+      $("btnSincronizar").textContent = "✓ Enviada a las " + hhmm;
+    } else if (quedan.length) {
+      $("btnSincronizar").textContent = "Sincronizar ahora";
+    }
   } finally {
     sincronizando = false;
     actualizarContador();
@@ -577,7 +837,32 @@ async function copiarAnterior() {
   poner("tendA", d.tendA); poner("tendCambio", d.tendCambio);
   poner("lluvia6h", d.lluvia6h);
   $("lluvia6hTraza").checked = !!d.lluvia6hTraza;
-  $("sinDatoLluvia").checked = d.lluvia6h == null;
+  poner("lluvia3h", d.lluvia3h);
+  $("lluvia3hTraza").checked = !!d.lluvia3hTraza;
+  $("faltaLluvia6h").checked = !!d.faltaLluvia6h;
+  $("faltaLluvia3h").checked = !!d.faltaLluvia3h;
+  $("faltaLluvia24h").checked = !!d.faltaLluvia24h;
+  // Casillas de dato faltante (Henry, 28 nov 2026): también se copian
+  $("faltaTemp").checked = !!d.faltaTemp;
+  $("faltaRocio").checked = !!d.faltaRocio;
+  $("faltaPEst").checked = !!d.faltaPEst;
+  $("faltaPMar").checked = !!d.faltaPMar;
+  $("faltaTendCambio").checked = !!d.faltaTendCambio;
+  $("faltaVientoDir").checked = !!d.faltaVientoDir;
+  $("faltaVientoVel").checked = !!d.faltaVientoVel;
+  $("faltaTMax").checked = !!d.faltaTMax;
+  $("faltaTMin").checked = !!d.faltaTMin;
+  $("faltaCambio24h").checked = !!d.faltaCambio24h;
+  // Los "Sin dato" de los menús
+  if (d.faltaVis) $("visKm").value = "FALTA";
+  if (d.faltaNub) $("nubTotal").value = "FALTA";
+  if (d.faltaWw) $("ww").value = "FALTA";
+  if (d.faltaW1) $("w1").value = "FALTA";
+  if (d.faltaW2) $("w2").value = "FALTA";
+  if (d.faltaDirBajas) $("dirBajas").value = "FALTA";
+  if (d.faltaDirMedias) $("dirMedias").value = "FALTA";
+  if (d.faltaDirAltas) $("dirAltas").value = "FALTA";
+  poner("dirBajas", d.dirBajas); poner("dirMedias", d.dirMedias); poner("dirAltas", d.dirAltas);
   $("sinFenomeno").checked = !!d.sinTiempo;
   poner("ww", d.ww); poner("w1", d.w1); poner("w2", d.w2);
   poner("nh", d.nh); poner("cl", d.cl); poner("cm", d.cm); poner("ch", d.ch);
@@ -654,6 +939,17 @@ async function refrescarLista() {
     ul.appendChild(li);
   });
   if (!todas.length) ul.innerHTML = "<li>Sin observaciones todavía.</li>";
+  // El botón "Copiar la anterior" dice de qué hora son los datos
+  const btnCopiar = $("btnCopiarAnterior");
+  if (todas.length) {
+    btnCopiar.textContent = "↩ Usar los datos de las " + String(todas[0].hora_utc).padStart(2, "0") + ":00 UTC";
+  } else {
+    let ult = null;
+    try { ult = JSON.parse(localStorage.getItem(CLAVE_ULTIMA) || "null"); } catch (e) {}
+    btnCopiar.textContent = ult && ult.hora != null
+      ? "↩ Usar los datos de las " + String(ult.hora).padStart(2, "0") + ":00 UTC"
+      : "↩ Copiar la anterior";
+  }
   actualizarContador();
 }
 
@@ -668,6 +964,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     $("estacion").value = estGuardada;
   $("estacion").addEventListener("change", () => {
     try { localStorage.setItem(CLAVE_ESTACION, $("estacion").value); } catch (e) {}
+    actualizarEstacionGrande();
   });
   if (!teniaBorrador) proponerFechaHora();
   else if (!$("fecha").value) proponerFechaHora();
@@ -681,6 +978,60 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnCopiarAnterior").addEventListener("click", copiarAnterior);
   $("btnSincronizar").addEventListener("click", sincronizar);
   $("btnRespaldo").addEventListener("click", respaldoWhatsApp);
+  // Modo noche (Henry, 28 nov 2026): para las observaciones de la
+  // madrugada; la preferencia se guarda en este teléfono.
+  const CLAVE_TEMA = "synop_tema";
+  function aplicarTema() {
+    let tema = "claro";
+    try { tema = localStorage.getItem(CLAVE_TEMA) || "claro"; } catch (e) {}
+    document.documentElement.setAttribute("data-tema", tema === "oscuro" ? "oscuro" : "claro");
+    const b = $("btnTema");
+    if (b) b.textContent = tema === "oscuro" ? "☀️" : "🌙";
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", tema === "oscuro" ? "#101820" : "#0f2a4a");
+  }
+  aplicarTema();
+  $("btnTema").addEventListener("click", () => {
+    let tema = "claro";
+    try { tema = localStorage.getItem(CLAVE_TEMA) || "claro"; } catch (e) {}
+    try { localStorage.setItem(CLAVE_TEMA, tema === "oscuro" ? "claro" : "oscuro"); } catch (e) {}
+    aplicarTema();
+  });
+  // Copiar el código AAXX
+  $("btnCopiarCodigo").addEventListener("click", async () => {
+    const txt = $("codigoAAXX").value;
+    if (!txt) { $("mensajeEstado").textContent = "Todavía no hay código para copiar (completa los datos)."; return; }
+    try {
+      await navigator.clipboard.writeText(txt);
+      $("btnCopiarCodigo").textContent = "✓ Copiado";
+    } catch (e) {
+      const ta = $("codigoAAXX");
+      ta.select();
+      try { document.execCommand("copy"); $("btnCopiarCodigo").textContent = "✓ Copiado"; }
+      catch (e2) { $("btnCopiarCodigo").textContent = "No se pudo copiar"; }
+    }
+    setTimeout(() => { $("btnCopiarCodigo").textContent = "📋 Copiar código"; }, 2000);
+  });
+  // Nueva observación: limpiar el formulario (la estación se queda)
+  // y proponer fecha y hora nuevas.
+  function nuevaObservacion() {
+    document.querySelectorAll("main input, main select").forEach((el) => {
+      if (["estacion", "fecha", "hora", "horaReal"].includes(el.id)) return;
+      if (el.type === "checkbox") el.checked = false;
+      else el.value = "";
+    });
+    $("cs").value = "/";
+    ["dl", "dm", "dh"].forEach((id) => { $(id).value = "9"; });
+    $("lista-capas").innerHTML = "";
+    try { localStorage.removeItem(CLAVE_BORRADOR); } catch (e) {}
+    proponerFechaHora();
+    $("confirmacion").hidden = true;
+    $("mensajeEstado").textContent = "";
+    actualizarVista();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  $("btnNuevaObs").addEventListener("click", nuevaObservacion);
+  $("btnCerrarConfirmacion").addEventListener("click", () => { $("confirmacion").hidden = true; });
   // Botones +/− : el teclado numérico del teléfono no tiene signo
   // negativo (Henry, 27 nov 2026). El botón cambia el signo del número
   // del campo que tiene al lado (temperatura, rocío, cambios de presión).
@@ -698,15 +1049,26 @@ document.addEventListener("DOMContentLoaded", async () => {
     actualizarVista();
   });
   // Clave de GitHub: se escribe una vez y queda SOLO en este teléfono.
-  // Si ya hay clave guardada, la sección se esconde y solo se ve un aviso
-  // con "Cambiar clave" (la sección no debe estorbar siempre).
-  // Se usa style.display (no hidden) para que ningún CSS lo anule.
-  function actualizarSeccionClave() {
+  // Vive en un panel que se abre con el engranaje ⚙️ de arriba (Henry,
+  // 28 nov 2026): no estorba en medio del formulario. Si ya hay clave
+  // guardada, el panel se esconde y solo se ve un aviso con "Cambiar
+  // clave". Se usa style.display (no hidden) para que ningún CSS lo anule.
+  let zonaClaveAbierta = !obtenerToken(); // abierta si aún no hay clave
+  let claveEditando = false;
+  function actualizarZonaClave() {
     const hay = !!obtenerToken();
+    const zona = $("zona-clave");
     const sec = $("sec-clave"), aviso = $("claveGuardada");
-    if (sec) sec.style.display = hay ? "none" : "";
-    if (aviso) aviso.style.display = hay ? "" : "none";
+    if (zona) zona.style.display = zonaClaveAbierta ? "" : "none";
+    if (sec) sec.style.display = (!hay || claveEditando) ? "" : "none";
+    if (aviso) aviso.style.display = (hay && !claveEditando) ? "" : "none";
   }
+  $("btnAjustes").addEventListener("click", () => {
+    zonaClaveAbierta = !zonaClaveAbierta;
+    if (zonaClaveAbierta) claveEditando = false;
+    actualizarZonaClave();
+    if (zonaClaveAbierta) $("zona-clave").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
   const campoClave = $("claveGithub");
   if (campoClave) campoClave.addEventListener("focus", () => { campoClave.value = ""; });
   const btnClave = $("btnGuardarClave");
@@ -716,18 +1078,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (v.indexOf("github_pat_") !== 0) { $("mensajeClave").textContent = "Esa clave no parece válida: debe empezar por github_pat_."; return; }
     guardarToken(v);
     $("mensajeClave").textContent = "";
-    actualizarSeccionClave();
+    claveEditando = false;
+    zonaClaveAbierta = false;
+    actualizarZonaClave();
     $("mensajeEstado").textContent = "✓ Clave guardada en este teléfono. Ya puedes sincronizar.";
     sincronizar();
   });
   const btnCambiar = $("btnCambiarClave");
   if (btnCambiar) btnCambiar.addEventListener("click", () => {
-    const sec = $("sec-clave"), aviso = $("claveGuardada");
-    if (sec) sec.style.display = "";
-    if (aviso) aviso.style.display = "none";
+    claveEditando = true;
+    zonaClaveAbierta = true;
+    actualizarZonaClave();
     if (campoClave) { campoClave.value = ""; campoClave.focus(); }
   });
-  actualizarSeccionClave();
+  actualizarZonaClave();
 
   window.addEventListener("online", () => { actualizarConexion(); sincronizar(); });
   window.addEventListener("offline", actualizarConexion);

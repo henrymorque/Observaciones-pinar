@@ -10,24 +10,69 @@
 </head>
 <body>
 <header class="cintillo">
-  <h1>Observación SYNOP</h1>
-  <p class="sub">Pinar del Río · Estaciones meteorológicas</p>
+  <div class="fila-titulo">
+    <img src="logo-insmet.png" alt="INSMET" class="logo-insmet">
+    <div class="titulo-texto">
+      <h1>Observación SYNOP</h1>
+      <p class="sub">Pinar del Río · Estaciones meteorológicas</p>
+    </div>
+    <div class="acciones-titulo">
+      <button type="button" id="btnAjustes" class="btn-icono" title="Clave de GitHub" aria-label="Clave de GitHub">⚙️</button>
+      <button type="button" id="btnTema" class="btn-icono" title="Modo noche" aria-label="Modo noche">🌙</button>
+    </div>
+  </div>
+  <p class="estacion-grande" id="estacionGrande">📍 Elige la estación</p>
   <div class="estado-linea">
     <span id="indConexion" class="ind sin-conexion">● Sin conexión</span>
     <span id="contadorPendientes" class="contador">Pendientes: 0</span>
   </div>
 </header>
 
+<!-- Clave de GitHub: escondida en el menú ⚙️, no en medio del formulario -->
+<div id="zona-clave">
+  <section class="tarjeta" id="sec-clave">
+    <h2>🔑 Clave de GitHub (una sola vez)</h2>
+    <p class="ayuda">Para enviar las observaciones hace falta la clave fina de GitHub (solo repo Observaciones-pinar, Contents en lectura y escritura). Se escribe aquí una sola vez y queda guardada SOLO en este teléfono. Nunca se sube al repositorio: si la clave estuviera en los archivos públicos, GitHub la revocaría.</p>
+    <label>Clave (empieza por github_pat_)
+      <input type="password" id="claveGithub" autocomplete="off" placeholder="github_pat_...">
+    </label>
+    <div class="botones">
+      <button type="button" class="btn-grande" id="btnGuardarClave">Guardar clave</button>
+    </div>
+    <p class="ayuda" id="mensajeClave"></p>
+  </section>
+  <p class="ayuda" id="claveGuardada">✓ Clave de GitHub guardada en este teléfono. <button type="button" id="btnCambiarClave" class="btn-sec">Cambiar clave</button></p>
+</div>
+
 <main>
   <p class="aviso-conexion" id="avisoConexion">Sin conexión: la observación se guarda en el teléfono y se envía sola cuando vuelva la conexión.</p>
 
+  <!-- Barra de progreso: cuántos datos van listos -->
+  <div class="progreso" id="progreso">
+    <div class="progreso-texto" id="progresoTexto">0 de 0 datos listos</div>
+    <div class="progreso-barra"><div class="progreso-relleno" id="progresoRelleno"></div></div>
+  </div>
+
+  <!-- Confirmación grande al guardar -->
+  <div class="confirmacion" id="confirmacion" hidden>
+    <div class="confirmacion-titulo" id="confirmacionTitulo">✓ Guardada</div>
+    <div class="confirmacion-detalle" id="confirmacionDetalle"></div>
+    <div class="confirmacion-botones">
+      <button type="button" class="btn-sec" id="btnNuevaObs">Nueva observación</button>
+      <button type="button" class="btn-sec" id="btnCerrarConfirmacion">Cerrar</button>
+    </div>
+  </div>
+
+  <button type="button" class="btn-sec btn-copiar-arriba" id="btnCopiarAnterior">↩ Copiar la anterior</button>
+
   <!-- ============ ESTACIÓN Y HORA ============ -->
   <section class="tarjeta" id="sec-quien">
-    <h2>1 · Estación y hora</h2>
+    <h2>1 · 📍 Estación y hora</h2>
     <label>Estación
       <select id="estacion"></select>
     </label>
     <p class="ayuda">Se elige una vez y queda guardada en este teléfono.</p>
+    <p class="hora-grande" id="horaGrande">🕐 —</p>
     <div class="fila">
       <label>Fecha
         <input type="date" id="fecha">
@@ -36,10 +81,10 @@
         <select id="hora"></select>
       </label>
     </div>
-    <label>Hora real de la observación
+    <label>Hora real de la observación (UTC)
       <input type="time" id="horaReal">
     </label>
-    <p class="ayuda">Si la observación se hizo más de 10 minutos antes o después de la hora sinóptica, se agrega el grupo 9GGgg con la hora real.</p>
+    <p class="ayuda">La hora real es en UTC, como la hora sinóptica. Si la observación se hizo más de 10 minutos antes o después de la hora sinóptica, se agrega el grupo 9GGgg con la hora real.</p>
     <label>Nota del observador (opcional)
       <input type="text" id="nota" maxlength="120" placeholder="Ej.: pluviómetro roto, sin corriente, llovió fuerte a las 4">
     </label>
@@ -47,15 +92,21 @@
 
   <!-- ============ SECCIÓN 1 ============ -->
   <section class="tarjeta" id="sec-1">
-    <h2>2 · Lo que se ve y se mide ahora (Sección 1)</h2>
+    <h2>2 · 🌡️ Lo que se ve y se mide ahora (Sección 1)</h2>
 
     <div class="fila">
-      <label>Viento: dirección
-        <select id="vientoDir"></select>
-      </label>
-      <label>Viento: velocidad (m/s)
-        <input type="number" id="vientoVel" min="0" max="75" step="1" inputmode="numeric" placeholder="0">
-      </label>
+      <div class="campo">
+        <label>Viento: dirección
+          <select id="vientoDir"></select>
+        </label>
+        <label class="check falta"><input type="checkbox" id="faltaVientoDir"> Falta el dato</label>
+      </div>
+      <div class="campo">
+        <label>Viento: velocidad (m/s)
+          <input type="number" id="vientoVel" min="0" max="75" step="1" inputmode="numeric" placeholder="0">
+        </label>
+        <label class="check falta"><input type="checkbox" id="faltaVientoVel"> Falta el dato</label>
+      </div>
     </div>
 
     <label>Visibilidad
@@ -67,30 +118,45 @@
     </label>
 
     <div class="fila">
-      <label>Temperatura del aire (°C)
-        <span class="campo-signo"><input type="number" id="temp" min="-10" max="45" step="0.1" inputmode="decimal" placeholder="Ej.: 24.5"><button type="button" class="btn-signo" data-para="temp" aria-label="Cambiar signo">+/−</button></span>
-      </label>
-      <label>Punto de rocío (°C)
-        <span class="campo-signo"><input type="number" id="rocio" min="-10" max="45" step="0.1" inputmode="decimal" placeholder="Ej.: 22.0"><button type="button" class="btn-signo" data-para="rocio" aria-label="Cambiar signo">+/−</button></span>
-      </label>
+      <div class="campo">
+        <label>Temperatura del aire (°C)
+          <span class="campo-signo"><input type="number" id="temp" min="-10" max="45" step="0.1" inputmode="decimal" placeholder="Ej.: 24.5"><button type="button" class="btn-signo" data-para="temp" aria-label="Cambiar signo">+/−</button></span>
+        </label>
+        <label class="check falta"><input type="checkbox" id="faltaTemp"> Falta el dato</label>
+      </div>
+      <div class="campo">
+        <label>Punto de rocío (°C)
+          <span class="campo-signo"><input type="number" id="rocio" min="-10" max="45" step="0.1" inputmode="decimal" placeholder="Ej.: 22.0"><button type="button" class="btn-signo" data-para="rocio" aria-label="Cambiar signo">+/−</button></span>
+        </label>
+        <label class="check falta"><input type="checkbox" id="faltaRocio"> Falta el dato</label>
+      </div>
     </div>
 
     <div class="fila">
-      <label>Presión en la estación (hPa)
-        <input type="number" id="pEst" min="950" max="1050" step="0.1" inputmode="decimal" placeholder="Ej.: 1010.2">
-      </label>
-      <label>Presión al nivel del mar (hPa)
-        <input type="number" id="pMar" min="950" max="1050" step="0.1" inputmode="decimal" placeholder="Ej.: 1012.0">
-      </label>
+      <div class="campo">
+        <label>Presión en la estación (hPa)
+          <input type="number" id="pEst" min="950" max="1050" step="0.1" inputmode="decimal" placeholder="Ej.: 1010.2">
+        </label>
+        <label class="check falta"><input type="checkbox" id="faltaPEst"> Falta el dato</label>
+      </div>
+      <div class="campo">
+        <label>Presión al nivel del mar (hPa)
+          <input type="number" id="pMar" min="950" max="1050" step="0.1" inputmode="decimal" placeholder="Ej.: 1012.0">
+        </label>
+        <label class="check falta"><input type="checkbox" id="faltaPMar"> Falta el dato</label>
+      </div>
     </div>
 
     <div class="fila">
       <label>Tendencia de la presión
         <select id="tendA"></select>
       </label>
-      <label>Cambio en 3 horas (hPa)
-        <span class="campo-signo"><input type="number" id="tendCambio" min="-20" max="20" step="0.1" inputmode="decimal" placeholder="Ej.: 0.8"><button type="button" class="btn-signo" data-para="tendCambio" aria-label="Cambiar signo">+/−</button></span>
-      </label>
+      <div class="campo">
+        <label>Cambio en 3 horas (hPa)
+          <span class="campo-signo"><input type="number" id="tendCambio" min="-20" max="20" step="0.1" inputmode="decimal" placeholder="Ej.: 0.8"><button type="button" class="btn-signo" data-para="tendCambio" aria-label="Cambiar signo">+/−</button></span>
+        </label>
+        <label class="check falta"><input type="checkbox" id="faltaTendCambio"> Falta el dato</label>
+      </div>
     </div>
     <p class="ayuda">El signo debe ir con la tendencia: si la presión sube, el cambio es positivo; si baja, negativo; si está estable, 0.</p>
 
@@ -98,9 +164,9 @@
       <input type="number" id="lluvia6h" min="0" max="999" step="0.1" inputmode="decimal" placeholder="0 si no llovió">
     </label>
     <label class="check"><input type="checkbox" id="lluvia6hTraza"> Traza (llovió apenas unas gotas, menos de 0,1 mm)</label>
-    <label class="check"><input type="checkbox" id="sinDatoLluvia"> No tengo el dato de lluvia de 6 horas</label>
+    <label class="check falta"><input type="checkbox" id="faltaLluvia6h"> Falta el dato</label>
 
-    <h3>Nubes (grupo 8)</h3>
+    <h3>☁️ Nubes (grupo 8)</h3>
     <div class="fila">
       <label>Cantidad de la nube más baja (octas)
         <select id="nh"></select>
@@ -125,12 +191,16 @@
         <select id="ww"></select>
       </label>
       <div class="fila">
-        <label>Tiempo pasado (1)
-          <select id="w1"></select>
-        </label>
-        <label>Tiempo pasado (2)
-          <select id="w2"></select>
-        </label>
+        <div class="campo">
+          <label>Tiempo pasado (1)
+            <select id="w1"></select>
+          </label>
+        </div>
+        <div class="campo">
+          <label>Tiempo pasado (2)
+            <select id="w2"></select>
+          </label>
+        </div>
       </div>
       <p class="ayuda">El tiempo pasado cubre 6 horas en las horas principales y 3 horas en las intermedias.</p>
     </div>
@@ -138,24 +208,40 @@
 
   <!-- ============ SECCIÓN 3 (solo principales) ============ -->
   <section class="tarjeta" id="sec-3">
-    <h2>3 · Valores del día (Sección 3)</h2>
+    <h2>3 · 📊 Valores del día (Sección 3)</h2>
     <p class="ayuda">Se llena en todas las horas, principales e intermedias.</p>
     <div id="campos-sec3">
       <div class="fila">
-        <label>Temperatura máxima (°C)
-          <span class="campo-signo"><input type="number" id="tMax" min="-10" max="45" step="0.1" inputmode="decimal"><button type="button" class="btn-signo" data-para="tMax" aria-label="Cambiar signo">+/−</button></span>
-        </label>
-        <label>Temperatura mínima (°C)
-          <span class="campo-signo"><input type="number" id="tMin" min="-10" max="45" step="0.1" inputmode="decimal"><button type="button" class="btn-signo" data-para="tMin" aria-label="Cambiar signo">+/−</button></span>
-        </label>
+        <div class="campo">
+          <label>Temperatura máxima (°C)
+            <span class="campo-signo"><input type="number" id="tMax" min="-10" max="45" step="0.1" inputmode="decimal"><button type="button" class="btn-signo" data-para="tMax" aria-label="Cambiar signo">+/−</button></span>
+          </label>
+          <label class="check falta"><input type="checkbox" id="faltaTMax"> Falta el dato</label>
+        </div>
+        <div class="campo">
+          <label>Temperatura mínima (°C)
+            <span class="campo-signo"><input type="number" id="tMin" min="-10" max="45" step="0.1" inputmode="decimal"><button type="button" class="btn-signo" data-para="tMin" aria-label="Cambiar signo">+/−</button></span>
+          </label>
+          <label class="check falta"><input type="checkbox" id="faltaTMin"> Falta el dato</label>
+        </div>
       </div>
-      <label>Cambio de presión en 24 horas (hPa)
-        <span class="campo-signo"><input type="number" id="cambio24h" min="-20" max="20" step="0.1" inputmode="decimal" placeholder="Ej.: 1.2"><button type="button" class="btn-signo" data-para="cambio24h" aria-label="Cambiar signo">+/−</button></span>
+      <div class="campo">
+        <label>Cambio de presión en 24 horas (hPa)
+          <span class="campo-signo"><input type="number" id="cambio24h" min="-20" max="20" step="0.1" inputmode="decimal" placeholder="Ej.: 1.2"><button type="button" class="btn-signo" data-para="cambio24h" aria-label="Cambiar signo">+/−</button></span>
+        </label>
+        <label class="check falta"><input type="checkbox" id="faltaCambio24h"> Falta el dato</label>
+      </div>
+      <label>Lluvia en las últimas 3 horas (mm)
+        <input type="number" id="lluvia3h" min="0" max="999" step="0.1" inputmode="decimal">
       </label>
+      <label class="check"><input type="checkbox" id="lluvia3hTraza"> Traza en 3 horas (menos de 0,1 mm)</label>
+      <label class="check falta"><input type="checkbox" id="faltaLluvia3h"> Falta el dato</label>
       <label>Lluvia en 24 horas (mm)
         <input type="number" id="lluvia24h" min="0" max="999.9" step="0.1" inputmode="decimal">
       </label>
       <label class="check"><input type="checkbox" id="lluvia24hTraza"> Traza en 24 horas (menos de 0,1 mm)</label>
+      <label class="check falta"><input type="checkbox" id="faltaLluvia24h"> Falta el dato</label>
+      <p class="ayuda" id="ayudaPluviometro" hidden>Cada lluvia que se marque como faltante va con "///" en el código.</p>
       <label id="fila-evap">Evaporación en 24 horas (mm)
         <input type="number" id="evap" min="0" max="99.9" step="0.1" inputmode="decimal">
       </label>
@@ -221,7 +307,7 @@
 
   <!-- ============ SECCIÓN 5 NACIONAL ============ -->
   <section class="tarjeta" id="sec-5">
-    <h2>4 · Grupos nacionales (Sección 5)</h2>
+    <h2>4 · 🇨🇺 Grupos nacionales (Sección 5)</h2>
     <p class="ayuda">Solo si el observador conoce el dato. Si no, se deja en blanco.</p>
     <label class="check"><input type="checkbox" id="tieneG1"> Nubes bajas: dirección y velocidad (grupo 1)</label>
     <div id="bloque-g1" class="subbloque" hidden>
@@ -247,28 +333,14 @@
     </div>
   </section>
 
-  <!-- ============ CLAVE DE GITHUB ============ -->
-  <section class="tarjeta" id="sec-clave">
-    <h2>Clave de GitHub (una sola vez)</h2>
-    <p class="ayuda">Para enviar las observaciones hace falta la clave fina de GitHub (solo repo Observaciones-pinar, Contents en lectura y escritura). Se escribe aquí una sola vez y queda guardada SOLO en este teléfono. Nunca se sube al repositorio: si la clave estuviera en los archivos públicos, GitHub la revocaría.</p>
-    <label>Clave (empieza por github_pat_)
-      <input type="password" id="claveGithub" autocomplete="off" placeholder="github_pat_...">
-    </label>
-    <div class="botones">
-      <button type="button" class="btn-grande" id="btnGuardarClave">Guardar clave</button>
-    </div>
-    <p class="ayuda" id="mensajeClave"></p>
-  </section>
-  <p class="ayuda" id="claveGuardada">✓ Clave de GitHub guardada en este teléfono. <button type="button" id="btnCambiarClave" class="btn-sec">Cambiar clave</button></p>
-
   <!-- ============ CÓDIGO Y ACCIONES ============ -->
   <section class="tarjeta" id="sec-codigo">
-    <h2>5 · Código AAXX (se arma solo)</h2>
+    <h2>5 · 💻 Código AAXX (se arma solo)</h2>
+    <p class="resumen-previo" id="resumenPrevio">—</p>
     <textarea id="codigoAAXX" readonly rows="4" spellcheck="false"></textarea>
+    <button type="button" class="btn-sec" id="btnCopiarCodigo">📋 Copiar código</button>
     <div id="errores" class="errores"></div>
     <div class="botones">
-      <button type="button" class="btn-grande btn-primario" id="btnGuardar">Guardar observación</button>
-      <button type="button" class="btn-grande" id="btnCopiarAnterior">Copiar la anterior</button>
       <button type="button" class="btn-grande btn-enviar" id="btnSincronizar">Sincronizar ahora</button>
       <button type="button" class="btn-grande" id="btnRespaldo">Respaldo para WhatsApp</button>
     </div>
@@ -277,6 +349,11 @@
     <ul id="listaLocal" class="lista-local"></ul>
   </section>
 </main>
+
+<!-- Botón Guardar grande, verde y fijo abajo (siempre visible) -->
+<div class="barra-guardar">
+  <button type="button" class="btn-guardar-fijo" id="btnGuardar">✓ Guardar observación</button>
+</div>
 
 <script src="synop.js"></script>
 <script src="app.js"></script>

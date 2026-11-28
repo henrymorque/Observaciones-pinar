@@ -8,7 +8,7 @@
    - NO se confía en Background Sync: el envío se reintenta al abrir
      la página, cuando vuelve la conexión (evento online) y con el
      botón "Sincronizar ahora". */
-const CACHE = "synop-pinar-gh-v5"; // v5 (28 nov 2026): esconder la sección de clave con style.display (el CSS anulaba hidden)
+const CACHE = "synop-pinar-gh-v7"; // v7 (28 nov 2026): dato faltante SIN dependencias
 const ARCHIVOS = [
   "./",
   "./index.html",
@@ -16,6 +16,7 @@ const ARCHIVOS = [
   "./app.js",
   "./synop.js",
   "./manifest.json",
+  "./logo-insmet.png",
 ];
 
 self.addEventListener("install", (e) => {

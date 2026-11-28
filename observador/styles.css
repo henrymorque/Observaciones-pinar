@@ -1,6 +1,9 @@
 /* Observación SYNOP · Pinar del Río — estilos.
    Pantalla de teléfono primero: letra grande, botones grandes,
-   todo se lee sin agrandar. Colores: azul marino INSMET y blanco. */
+   todo se lee sin agrandar. Colores: azul marino INSMET y blanco.
+   Rediseño 28 nov 2026 (aprobado por Henry): sencillo pero no feo —
+   tarjetas con sombra suave, barra de progreso, modo noche, código
+   oscuro con letras verdes, botón Guardar fijo abajo. */
 :root {
   --azul: #0f2a4a;
   --azul-claro: #1d4a7a;
@@ -10,10 +13,38 @@
   --gris: #5a6b7d;
   --borde: #c9d4e0;
   --verde: #1a9850;
+  --verde-claro: #e8f5e9;
   --rojo: #c0392b;
   --amarillo: #f9a825;
+  --amarillo-claro: #fff8e1;
+  --naranja: #e67e22;
+  --azul-frio: #1a7fbf;
+  --sombra: 0 1px 4px rgba(15, 42, 74, .08);
+  --sombra-grande: 0 4px 16px rgba(15, 42, 74, .12);
+}
+html[data-tema="oscuro"] {
+  --azul: #16365c;
+  --azul-claro: #4a86c5;
+  --fondo: #101820;
+  --tarjeta: #1a2634;
+  --texto: #e8eef4;
+  --gris: #9fb0c3;
+  --borde: #2c3e52;
+  --verde: #34b06a;
+  --verde-claro: #14301f;
+  --rojo: #e57373;
+  --amarillo: #f9a825;
+  --amarillo-claro: #3a2f10;
+  --naranja: #f0a35e;
+  --azul-frio: #6cb8e8;
+  --sombra: 0 1px 4px rgba(0, 0, 0, .35);
+  --sombra-grande: 0 4px 16px rgba(0, 0, 0, .45);
 }
 * { box-sizing: border-box; }
+/* El atributo hidden tiene que ganar SIEMPRE: cualquier regla CSS con
+   display anula el hidden y el elemento se queda visible aunque JS
+   ponga hidden=true (le pasó al spinner del admin, 28 nov 2026). */
+[hidden] { display: none !important; }
 body {
   margin: 0;
   font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
@@ -21,7 +52,9 @@ body {
   color: var(--texto);
   font-size: 17px;
   line-height: 1.45;
+  padding-bottom: 92px; /* espacio para la barra fija de Guardar */
 }
+html[data-tema="oscuro"] body { color-scheme: dark; }
 .cintillo {
   background: var(--azul);
   color: #fff;
@@ -29,28 +62,73 @@ body {
   position: sticky;
   top: 0;
   z-index: 10;
+  box-shadow: 0 2px 8px rgba(15, 42, 74, .25);
 }
+.fila-titulo { display: flex; align-items: center; gap: 12px; }
+.logo-insmet { height: 44px; width: auto; flex: none; border-radius: 6px; background: #fff; padding: 2px; }
+.titulo-texto { flex: 1; min-width: 0; }
 .cintillo h1 { margin: 0; font-size: 20px; }
-.cintillo .sub { margin: 2px 0 8px; color: #cfe0f0; font-size: 13px; }
+.cintillo .sub { margin: 2px 0 0; color: #cfe0f0; font-size: 13px; }
+.acciones-titulo { display: flex; gap: 8px; flex: none; }
+.btn-icono {
+  width: 44px; height: 44px; font-size: 22px;
+  border: none; border-radius: 50%; background: rgba(255,255,255,.16);
+  color: #fff; cursor: pointer; flex: none;
+}
+.btn-icono:active { background: rgba(255,255,255,.32); }
+.estacion-grande {
+  margin: 10px 0 8px; font-size: 22px; font-weight: 800; color: #fff;
+}
 .estado-linea { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .ind { font-weight: bold; font-size: 15px; padding: 4px 10px; border-radius: 20px; }
 .ind.con-conexion { background: var(--verde); }
 .ind.sin-conexion { background: var(--amarillo); color: #3a2c00; }
 .contador { background: rgba(255,255,255,.18); padding: 4px 10px; border-radius: 20px; font-size: 15px; }
+#zona-clave { max-width: 720px; margin: 0 auto; padding: 12px 12px 0; }
+#zona-clave .tarjeta { margin-bottom: 0; }
+#zona-clave #claveGuardada { margin: 8px 4px 0; }
 main { padding: 12px 12px 40px; max-width: 720px; margin: 0 auto; }
 .aviso-conexion {
-  background: #fff8e1; border: 1px solid var(--amarillo);
+  background: var(--amarillo-claro); border: 1px solid var(--amarillo);
   padding: 10px 12px; border-radius: 8px; margin: 4px 0 12px; font-size: 15px;
 }
-.aviso-conexion.conectado { background: #e8f5e9; border-color: var(--verde); }
+.aviso-conexion.conectado { background: var(--verde-claro); border-color: var(--verde); }
+/* ---------- Barra de progreso ---------- */
+.progreso { margin: 4px 0 12px; }
+.progreso-texto { font-weight: 700; font-size: 15px; color: var(--azul); margin-bottom: 6px; }
+.progreso-texto.completo { color: var(--verde); }
+.progreso-barra { height: 10px; border-radius: 6px; background: #dbe4ee; overflow: hidden; }
+html[data-tema="oscuro"] .progreso-barra { background: #2c3e52; }
+.progreso-relleno { height: 100%; width: 0; border-radius: 6px; background: var(--verde); transition: width .3s ease; }
+/* ---------- Confirmación grande al guardar ---------- */
+.confirmacion {
+  background: var(--verde-claro); border: 2px solid var(--verde);
+  border-radius: 14px; padding: 18px 16px; margin-bottom: 12px; text-align: center;
+}
+.confirmacion-titulo { font-size: 24px; font-weight: 800; color: var(--verde); margin-bottom: 6px; }
+.confirmacion-detalle { font-size: 16px; margin-bottom: 12px; }
+.confirmacion-detalle code { font-family: ui-monospace, "Courier New", monospace; font-size: 13px; word-break: break-all; }
+.confirmacion-botones { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.confirmacion-botones .btn-sec { margin-bottom: 0; }
+/* ---------- Copiar la anterior (discreto, arriba) ---------- */
+.btn-copiar-arriba { width: 100%; margin-bottom: 12px; }
+/* ---------- Hora sinóptica grande ---------- */
+.hora-grande {
+  font-size: 24px; font-weight: 800; color: var(--azul); text-align: center;
+  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px;
+  padding: 12px; margin: 0 0 12px; box-shadow: var(--sombra);
+}
+#hora { font-size: 20px; font-weight: 700; padding: 14px 12px; }
+/* ---------- Tarjetas ---------- */
 .tarjeta {
   background: var(--tarjeta);
   border: 1px solid #dbe4ee;
   border-radius: 12px;
-  padding: 14px 16px;
-  margin-bottom: 12px;
-  box-shadow: 0 1px 3px rgba(15, 42, 74, .06);
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--sombra);
 }
+html[data-tema="oscuro"] .tarjeta { border-color: var(--borde); }
 .tarjeta h2 {
   margin: 0 0 12px; font-size: 18px; color: var(--azul);
   padding-bottom: 8px; border-bottom: 1px solid #e6edf5;
@@ -59,52 +137,96 @@ main { padding: 12px 12px 40px; max-width: 720px; margin: 0 auto; }
 label { display: block; margin-bottom: 10px; font-weight: 600; font-size: 15px; }
 label input, label select, textarea {
   display: block; width: 100%; margin-top: 4px;
-  font-size: 17px; padding: 11px 12px;
+  font-size: 18px; padding: 13px 12px;
   border: 1px solid var(--borde); border-radius: 8px;
-  background: #fff; color: var(--texto);
+  background: var(--tarjeta); color: var(--texto);
 }
+/* Campo vacío que falta por llenar: borde ámbar suave (no rojo alarma) */
+input.campo-vacio, select.campo-vacio { border-color: var(--amarillo); border-width: 2px; background: var(--amarillo-claro); }
+/* Campo con el dato faltante: desactivado y gris */
+input:disabled, select:disabled { background: #eef2f7; color: #9fb0c3; }
+html[data-tema="oscuro"] input:disabled, html[data-tema="oscuro"] select:disabled { background: #22303f; color: #6b7f95; }
 /* Campo con botón +/− para el signo (el teclado numérico no trae "-") */
 .campo-signo { display: flex; gap: 6px; margin-top: 4px; }
 .campo-signo input { flex: 1; min-width: 0; margin-top: 0; }
 .btn-signo {
-  flex: none; width: 52px; min-height: 46px;
-  font-size: 20px; font-weight: bold;
+  flex: none; width: 64px; min-height: 56px;
+  font-size: 24px; font-weight: bold;
   border: 1px solid var(--borde); border-radius: 8px;
   background: #f4f7fb; color: var(--azul); cursor: pointer;
 }
+html[data-tema="oscuro"] .btn-signo { background: #22303f; }
 .btn-signo:active { background: #dbe7f3; }
+/* Valor negativo: se nota bien (naranja) */
+input.negativo { color: var(--naranja); font-weight: 700; }
+/* Temperatura y rocío: número grande, color según el valor absoluto */
+input.temp-frio { color: var(--azul-frio); font-weight: 800; font-size: 22px; }
+input.temp-calido { color: var(--naranja); font-weight: 800; font-size: 22px; }
+input.temp-caliente { color: var(--rojo); font-weight: 800; font-size: 22px; }
 label input:focus, label select:focus { border-color: var(--azul-claro); outline: 2px solid #bcd3ea; }
 .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .fila3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.campo { min-width: 0; }
+.campo label { margin-bottom: 0; }
 @media (max-width: 520px) {
+  /* Una sola columna en el teléfono: cada dato en su fila */
+  .fila { grid-template-columns: 1fr; }
   .fila3 { grid-template-columns: 1fr; }
 }
 .ayuda { font-size: 13px; color: var(--gris); margin: -4px 0 10px; font-weight: normal; }
 .check { font-weight: normal; display: flex; align-items: center; gap: 8px; }
 .check input { width: 22px; height: 22px; margin: 0; flex: none; }
+/* Casilla "Falta el dato": chiquita, en ámbar, no estorba */
+.check.falta { font-size: 14px; color: var(--gris); margin: -2px 0 10px; }
+.check.falta input { width: 20px; height: 20px; accent-color: var(--amarillo); }
+.check.falta input:checked { accent-color: var(--naranja); }
 .subbloque { border-left: 4px solid var(--azul-claro); padding: 10px 0 2px 12px; margin-bottom: 12px; }
+/* ---------- Resumen antes de guardar ---------- */
+.resumen-previo {
+  background: var(--fondo); border: 1px solid var(--borde); border-radius: 10px;
+  padding: 12px; margin: 0 0 12px; font-size: 17px; font-weight: 700; color: var(--azul);
+  text-align: center;
+}
+/* ---------- Código AAXX: cajita oscura, letras verdes ---------- */
 #codigoAAXX {
   font-family: ui-monospace, "Courier New", monospace;
-  font-size: 15px; min-height: 96px; background: #f4f7fb;
+  font-size: 15px; min-height: 96px;
+  background: #0f2a4a; color: #7dff9b; border-color: #0f2a4a;
 }
+#codigoAAXX:empty { background: #0f2a4a; }
+#btnCopiarCodigo { margin: 8px 0 4px; }
 .errores { margin: 10px 0; }
+.errores .resumen-errores {
+  background: var(--amarillo-claro); color: #6b4e00; border: 1px solid var(--amarillo);
+  padding: 10px 12px; border-radius: 8px; font-size: 15px; font-weight: 700;
+  cursor: pointer; width: 100%; text-align: left;
+}
+html[data-tema="oscuro"] .errores .resumen-errores { color: #ffd54f; }
+.errores details { margin: 6px 0; }
+.errores summary {
+  background: var(--amarillo-claro); color: #6b4e00; border: 1px solid var(--amarillo);
+  padding: 10px 12px; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+html[data-tema="oscuro"] .errores summary { color: #ffd54f; }
 .errores p {
   background: #fdecea; color: var(--rojo); border: 1px solid #f5c6c0;
   padding: 8px 10px; border-radius: 8px; margin: 6px 0; font-size: 15px;
 }
-.errores p.ok { background: #e8f5e9; color: #1b5e20; border-color: #a5d6a7; }
+html[data-tema="oscuro"] .errores p { background: #3a1d1d; border-color: #5c2b2b; }
+.errores p.ok { background: var(--verde-claro); color: #1b5e20; border-color: #a5d6a7; }
+html[data-tema="oscuro"] .errores p.ok { color: #7ddb8f; }
 .botones { display: grid; gap: 10px; }
 .btn-grande {
   font-size: 18px; font-weight: bold; padding: 14px;
   border-radius: 10px; border: 1px solid var(--azul);
-  background: #fff; color: var(--azul); cursor: pointer;
+  background: var(--tarjeta); color: var(--azul); cursor: pointer;
 }
 .btn-grande:active { transform: scale(.98); }
 .btn-primario { background: var(--azul); color: #fff; box-shadow: 0 2px 6px rgba(15, 42, 74, .25); }
 .btn-enviar { background: var(--verde); border-color: var(--verde); color: #fff; box-shadow: 0 2px 6px rgba(26, 152, 80, .25); }
 .btn-sec {
   font-size: 16px; padding: 10px 14px; border-radius: 8px;
-  border: 1.5px solid var(--azul-claro); background: #fff; color: var(--azul-claro);
+  border: 1.5px solid var(--azul-claro); background: var(--tarjeta); color: var(--azul-claro);
   cursor: pointer; margin-bottom: 8px;
 }
 .capa { border: 1px solid var(--borde); border-radius: 8px; padding: 10px; margin-bottom: 8px; position: relative; }
@@ -117,7 +239,23 @@ label input:focus, label select:focus { border-color: var(--azul-claro); outline
   padding: 10px; border: 1px solid var(--borde); border-radius: 8px;
   margin-bottom: 8px; font-size: 15px; background: #f8fafc;
 }
+html[data-tema="oscuro"] .lista-local li { background: #22303f; }
 .lista-local .pend { color: var(--amarillo); font-weight: bold; }
 .lista-local .env { color: var(--verde); font-weight: bold; }
 .lista-local button { margin-top: 6px; font-size: 14px; padding: 6px 10px; }
 #mensajeEstado { font-weight: bold; color: var(--azul); }
+/* ---------- Botón Guardar fijo abajo ---------- */
+.barra-guardar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  background: var(--tarjeta); border-top: 1px solid var(--borde);
+  box-shadow: 0 -2px 12px rgba(15, 42, 74, .12);
+}
+.btn-guardar-fijo {
+  display: block; width: 100%; max-width: 720px; margin: 0 auto;
+  font-size: 20px; font-weight: 800; padding: 16px;
+  border-radius: 12px; border: none;
+  background: var(--verde); color: #fff; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(26, 152, 80, .35);
+}
+.btn-guardar-fijo:active { transform: scale(.98); }
