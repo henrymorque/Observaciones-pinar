@@ -1,0 +1,62 @@
+{
+  "id": "obs-78315-2026-11-01-03",
+  "estacion": "78315",
+  "fecha": "2026-11-01",
+  "hora_utc": 3,
+  "synop": "AAXX 01031 78315 21440 30000 10250 20231 30089 40153 51007 70186 83200 333 01900 31/// 60117 83819 =",
+  "datos": {
+    "estacion": "78315",
+    "fecha": "2026-11-01",
+    "hora": 3,
+    "vientoDir": 0,
+    "vientoVel": 0,
+    "vientoCalma": true,
+    "vientoFalta": false,
+    "temp": 25,
+    "rocio": 23.1,
+    "pEst": 1008.9,
+    "pMar": 1015.3,
+    "tendA": "1",
+    "tendCambio": 0.7,
+    "visKm": 4,
+    "h": "4",
+    "nubTotal": "3",
+    "ww": "01",
+    "w1": "8",
+    "w2": "6",
+    "nh": "3",
+    "cl": "2",
+    "cm": "0",
+    "ch": "0",
+    "lluvia6h": null,
+    "lluvia6hTraza": false,
+    "lluviaTR": null,
+    "tMax": null,
+    "tMin": null,
+    "cambio24h": null,
+    "lluvia24h": null,
+    "lluvia24hTraza": false,
+    "lluvia3h": 11,
+    "lluvia3hTraza": false,
+    "evap": null,
+    "cs": "1",
+    "dl": "9",
+    "dm": "0",
+    "dh": "0",
+    "sueloE": "1",
+    "capas": [
+      {
+        "n": "3",
+        "tipo": "8",
+        "baseM": 570
+      }
+    ]
+  },
+  "nota": "Importado del chat Reportes redmet · Zaid Books · 01/11/2026 03:07 · Correcciones: estación inferida por remitente · Original: AXX 01031 21440 30000 10250 20231 30089 40153 51007 70186 83200 333 01900 31/// 60117 83819",
+  "creado": "2026-11-01T08:07:00.000Z",
+  "estacionFuente": "remitente",
+  "fechaFuente": "código",
+  "correcciones": [
+    "estación inferida por remitente"
+  ]
+}
