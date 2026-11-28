@@ -1,0 +1,67 @@
+{
+  "id": "obs-78314-2026-11-13-18",
+  "estacion": "78314",
+  "fecha": "2026-11-13",
+  "hora_utc": 18,
+  "synop": "AAXX 13181 78314 12570 53502 10295 20215 30062 40096 58009 60001 81842 333 00999 10295 20225 31/// 59017 70104 81820 84362 =",
+  "datos": {
+    "estacion": "78314",
+    "fecha": "2026-11-13",
+    "hora": 18,
+    "vientoDir": 350,
+    "vientoVel": 2,
+    "vientoCalma": false,
+    "vientoFalta": false,
+    "temp": 29.5,
+    "rocio": 21.5,
+    "pEst": 1006.2,
+    "pMar": 1009.6,
+    "tendA": "8",
+    "tendCambio": 0.9,
+    "visKm": 20,
+    "h": "5",
+    "nubTotal": "5",
+    "ww": null,
+    "w1": null,
+    "w2": null,
+    "nh": "1",
+    "cl": "8",
+    "cm": "4",
+    "ch": "2",
+    "lluvia6h": 0,
+    "lluvia6hTraza": false,
+    "lluviaTR": "1",
+    "tMax": 29.5,
+    "tMin": 22.5,
+    "cambio24h": -1.7,
+    "lluvia24h": 10.4,
+    "lluvia24hTraza": false,
+    "lluvia3h": null,
+    "lluvia3hTraza": false,
+    "evap": null,
+    "cs": "0",
+    "dl": "9",
+    "dm": "9",
+    "dh": "9",
+    "sueloE": "1",
+    "capas": [
+      {
+        "n": "1",
+        "tipo": "8",
+        "baseM": 600
+      },
+      {
+        "n": "4",
+        "tipo": "3",
+        "baseM": 3600
+      }
+    ]
+  },
+  "nota": "Importado del chat Reportes redmet · Yunieski · 13/11/2026 14:13 · Correcciones: estación inferida por vecino (2.9 h) · Original: AXX 13181 12570 53502 10295 20215 30062 40096 58009 60001 81842 333 00999 10295 20225 31/// 59017 70104 81820 84362",
+  "creado": "2026-11-13T19:13:00.000Z",
+  "estacionFuente": "vecino (2.9 h)",
+  "fechaFuente": "código",
+  "correcciones": [
+    "estación inferida por vecino (2.9 h)"
+  ]
+}
