@@ -8,7 +8,7 @@
    - NO se confía en Background Sync: el envío se reintenta al abrir
      la página, cuando vuelve la conexión (evento online) y con el
      botón "Sincronizar ahora". */
-const CACHE = "synop-pinar-gh-v4"; // v4 (27 nov 2026): Sección 3 en todas las horas, botón +/−, borrado tras envío, limpieza de diseño
+const CACHE = "synop-pinar-gh-v5"; // v5 (28 nov 2026): esconder la sección de clave con style.display (el CSS anulaba hidden)
 const ARCHIVOS = [
   "./",
   "./index.html",

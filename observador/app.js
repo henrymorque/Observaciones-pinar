@@ -700,11 +700,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Clave de GitHub: se escribe una vez y queda SOLO en este teléfono.
   // Si ya hay clave guardada, la sección se esconde y solo se ve un aviso
   // con "Cambiar clave" (la sección no debe estorbar siempre).
+  // Se usa style.display (no hidden) para que ningún CSS lo anule.
   function actualizarSeccionClave() {
     const hay = !!obtenerToken();
     const sec = $("sec-clave"), aviso = $("claveGuardada");
-    if (sec) sec.hidden = hay;
-    if (aviso) aviso.hidden = !hay;
+    if (sec) sec.style.display = hay ? "none" : "";
+    if (aviso) aviso.style.display = hay ? "" : "none";
   }
   const campoClave = $("claveGithub");
   if (campoClave) campoClave.addEventListener("focus", () => { campoClave.value = ""; });
@@ -722,8 +723,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const btnCambiar = $("btnCambiarClave");
   if (btnCambiar) btnCambiar.addEventListener("click", () => {
     const sec = $("sec-clave"), aviso = $("claveGuardada");
-    if (sec) sec.hidden = false;
-    if (aviso) aviso.hidden = true;
+    if (sec) sec.style.display = "";
+    if (aviso) aviso.style.display = "none";
     if (campoClave) { campoClave.value = ""; campoClave.focus(); }
   });
   actualizarSeccionClave();
