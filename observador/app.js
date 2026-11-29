@@ -423,6 +423,36 @@ function leerFormulario() {
   return obs;
 }
 
+/* ---------------- Grupos que dependen del iR y el iX ----------------
+   Henry, 28 nov 2026: si el observador ELIGE el iR o el iX a mano y un
+   grupo queda omitido, sus casillas desaparecen del panel; si el grupo
+   va, aparecen. En "Automático" todo queda visible: la derivación
+   necesita los datos (esconder una casilla impediría llenarla y la
+   derivación no podría verla). Los valores de las casillas escondidas
+   NO se borran: si el observador vuelve a elegir otro valor, reaparecen
+   como estaban; el generador ya los excluye del código según el iR/iX
+   efectivo y avisa en ámbar si un dato lleno se queda fuera.
+   OJO (FM-12, §3.2.2.1 tabla 4): el iX solo manda en el grupo
+   7wwW1W2 (tiempo presente y pasado). La lluvia de 24 h (grupo 7 de
+   la Sección 3, §4.15) NO depende del iX: va siempre que llovió en
+   las últimas 24 h, aunque ahora no haya fenómeno; por eso su casilla
+   nunca se esconde. */
+function actualizarGruposIRIX() {
+  const ir = $("selIR") ? $("selIR").value : "auto";
+  const ix = $("selIX") ? $("selIX").value : "auto";
+  const manualIR = "01234".includes(ir) ? ir : null;
+  const manualIX = "123".includes(ix) ? ix : null;
+  const b6h = $("bloque-lluvia6h");
+  const b3h = $("bloque-lluvia3h");
+  const bT = $("bloque-tiempo");
+  // Lluvia 6 h (grupo 6 Sec1): va con iR 0 o 1 (tabla 3).
+  if (b6h) b6h.hidden = manualIR != null && ["2", "3", "4"].includes(manualIR);
+  // Lluvia 3 h (grupo 6 Sec3): va con iR 0 o 2 (tabla 3).
+  if (b3h) b3h.hidden = manualIR != null && ["1", "3", "4"].includes(manualIR);
+  // Tiempo presente/pasado (grupo 7wwW1W2): va solo con iX=1 (tabla 4).
+  if (bT) bT.hidden = manualIX != null && manualIX !== "1";
+}
+
 /* ---------------- Vista según la hora ---------------- */
 function actualizarSecciones() {
   const hora = Number($("hora").value);
@@ -441,6 +471,9 @@ function actualizarSecciones() {
   // Las opciones del iR dependen de la hora (en principales no van
   // el 2 ni el 3); si la hora cambió, se reconstruyen.
   actualizarOpcionesIR();
+  // Las casillas de los grupos omitidos por el iR/iX elegido a mano
+  // se esconden (Henry, 28 nov 2026).
+  actualizarGruposIRIX();
 }
 
 /* ---------------- Dato faltante: cada casilla desactiva SU campo -------
@@ -486,6 +519,9 @@ function camposProgreso(obs) {
   const principal = esPrincipal(obs.hora);
   const mes = obs.fecha ? Number(obs.fecha.slice(5, 7)) : 0;
   const fueraTemp = !enTemporadaCiclonica(mes);
+  // Con iX rellenado a mano en 2 o 3 el grupo 7 se omite y sus casillas
+  // se esconden: el tiempo cuenta como listo (no hay nada que llenar).
+  const grupo7Omitido = obs.iXModo === "manual" && obs.iX !== "1";
   const lista = [
     { id: "temp", listo: obs.temp != null, falta: !!obs.faltaTemp },
     { id: "rocio", listo: obs.rocio != null, falta: !!obs.faltaRocio },
@@ -498,9 +534,9 @@ function camposProgreso(obs) {
     { id: "nubTotal", listo: obs.nubTotal != null && obs.nubTotal !== "", falta: !!obs.faltaNub },
     { id: "vientoDir", listo: obs.vientoCalma || obs.vientoDir != null, falta: !!obs.faltaVientoDir },
     { id: "vientoVel", listo: obs.vientoCalma || obs.vientoVel != null, falta: !!obs.faltaVientoVel },
-    { id: "ww", listo: obs.sinTiempo || obs.ww != null, falta: !!obs.faltaWw || !!obs.sinTiempo },
-    { id: "w1", listo: obs.sinTiempo || obs.w1 != null, falta: !!obs.faltaW1 || !!obs.sinTiempo },
-    { id: "w2", listo: obs.sinTiempo || obs.w2 != null, falta: !!obs.faltaW2 || !!obs.sinTiempo },
+    { id: "ww", listo: obs.sinTiempo || obs.ww != null || grupo7Omitido, falta: !!obs.faltaWw || !!obs.sinTiempo },
+    { id: "w1", listo: obs.sinTiempo || obs.w1 != null || grupo7Omitido, falta: !!obs.faltaW1 || !!obs.sinTiempo },
+    { id: "w2", listo: obs.sinTiempo || obs.w2 != null || grupo7Omitido, falta: !!obs.faltaW2 || !!obs.sinTiempo },
     { id: "nh", listo: obs.nh != null && obs.nh !== "", falta: obs.nh === "/" },
     { id: "cl", listo: obs.cl != null && obs.cl !== "", falta: obs.cl === "/" },
     { id: "cm", listo: obs.cm != null && obs.cm !== "", falta: obs.cm === "/" },

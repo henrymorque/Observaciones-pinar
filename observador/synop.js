@@ -357,7 +357,13 @@ function validar(obs) {
     if (!faltaVientoDir) req("vientoDir", "dirección del viento");
     if (!faltaVientoVel) req("vientoVel", "velocidad del viento");
   }
-  if (obs.sinTiempo !== true) {
+  // El tiempo solo se exige si el grupo 7 va en el código: con iX
+  // rellenado a mano en 2 o 3 el grupo 7 se omite y las casillas de
+  // ww/w1/w2 se esconden (Henry, 28 nov 2026), así que no hay nada que
+  // llenar. En "Automático" el iX efectivo sale de los datos y la
+  // exigencia se mantiene como antes.
+  const grupo7Omitido = obs.iXModo === "manual" && obs.iX !== "1";
+  if (obs.sinTiempo !== true && !grupo7Omitido) {
     if (!obs.faltaWw) req("ww", "tiempo presente (ww)");
     if (!obs.faltaW1) req("w1", "tiempo pasado W1");
     if (!obs.faltaW2) req("w2", "tiempo pasado W2");

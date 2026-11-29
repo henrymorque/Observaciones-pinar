@@ -94,6 +94,18 @@
   <section class="tarjeta" id="sec-1">
     <h2>2 · 🌡️ Lo que se ve y se mide ahora (Sección 1)</h2>
 
+    <h3>🔑 Identificativos de clave (iR · iX)</h3>
+    <p class="ayuda">Primero se dice cómo va el código: el iR dice dónde va la lluvia (grupo 6) y el iX dice si va el tiempo (grupo 7). Normalmente la página los pone sola según los datos que llenaste; si necesitas cambiarlos, elígelos aquí y los grupos obedecen. Las casillas de los grupos que quedan fuera se esconden solas. En horas principales el grupo 6 de la Sección 1 siempre va, así que el iR solo puede ser 0, 1 o 4.</p>
+    <div class="fila">
+      <label>Lluvia en el código (iR)
+        <select id="selIR"></select>
+      </label>
+      <label>Tiempo en el código (iX)
+        <select id="selIX"></select>
+      </label>
+    </div>
+    <p class="ayuda" id="ayudaIRIX"></p>
+
     <label>Visibilidad
       <select id="visKm"></select>
     </label>
@@ -160,24 +172,15 @@
     </div>
     <p class="ayuda">El signo debe ir con la tendencia: si la presión sube, el cambio es positivo; si baja, negativo; si está estable, 0.</p>
 
-    <label>Lluvia en las últimas 6 horas (mm)
-      <input type="number" id="lluvia6h" min="0" max="999" step="0.1" inputmode="decimal" placeholder="0 si no llovió">
-    </label>
-    <label class="check"><input type="checkbox" id="lluvia6hTraza"> Traza (llovió apenas unas gotas, menos de 0,1 mm)</label>
-    <label class="check falta"><input type="checkbox" id="faltaLluvia6h"> Falta el dato</label>
-
-    <h3>🔑 Identificativos de clave (iR · iX)</h3>
-    <p class="ayuda">El iR dice dónde va la lluvia (grupo 6) y el iX dice si va el tiempo (grupo 7). Normalmente la página los pone sola según los datos que llenaste; si necesitas cambiarlos, elígelos aquí y los grupos obedecen. En horas principales el grupo 6 de la Sección 1 siempre va, así que el iR solo puede ser 0, 1 o 4.</p>
-    <div class="fila">
-      <label>Lluvia en el código (iR)
-        <select id="selIR"></select>
+    <div id="bloque-lluvia6h">
+      <label>Lluvia en las últimas 6 horas (mm)
+        <input type="number" id="lluvia6h" min="0" max="999" step="0.1" inputmode="decimal" placeholder="0 si no llovió">
       </label>
-      <label>Tiempo en el código (iX)
-        <select id="selIX"></select>
-      </label>
+      <label class="check"><input type="checkbox" id="lluvia6hTraza"> Traza (llovió apenas unas gotas, menos de 0,1 mm)</label>
+      <label class="check falta"><input type="checkbox" id="faltaLluvia6h"> Falta el dato</label>
     </div>
-    <p class="ayuda" id="ayudaIRIX"></p>
 
+    <div id="bloque-tiempo">
     <h3>🌧️ Tiempo presente y pasado (grupo 7)</h3>
     <label class="check"><input type="checkbox" id="sinFenomeno"> Sin fenómenos significativos en esta hora</label>
     <div id="bloque-ww">
@@ -197,6 +200,7 @@
         </div>
       </div>
       <p class="ayuda">El tiempo pasado cubre 6 horas en las horas principales y 3 horas en las intermedias.</p>
+    </div>
     </div>
 
     <h3>☁️ Nubes (grupo 8)</h3>
@@ -301,16 +305,20 @@
         </label>
         <label class="check falta"><input type="checkbox" id="faltaCambio24h"> Falta el dato</label>
       </div>
-      <label>Lluvia en las últimas 3 horas (mm)
-        <input type="number" id="lluvia3h" min="0" max="999" step="0.1" inputmode="decimal">
-      </label>
-      <label class="check"><input type="checkbox" id="lluvia3hTraza"> Traza en 3 horas (menos de 0,1 mm)</label>
-      <label class="check falta"><input type="checkbox" id="faltaLluvia3h"> Falta el dato</label>
-      <label>Lluvia en 24 horas (mm)
-        <input type="number" id="lluvia24h" min="0" max="999.9" step="0.1" inputmode="decimal">
-      </label>
-      <label class="check"><input type="checkbox" id="lluvia24hTraza"> Traza en 24 horas (menos de 0,1 mm)</label>
-      <label class="check falta"><input type="checkbox" id="faltaLluvia24h"> Falta el dato</label>
+      <div id="bloque-lluvia3h">
+        <label>Lluvia en las últimas 3 horas (mm)
+          <input type="number" id="lluvia3h" min="0" max="999" step="0.1" inputmode="decimal">
+        </label>
+        <label class="check"><input type="checkbox" id="lluvia3hTraza"> Traza en 3 horas (menos de 0,1 mm)</label>
+        <label class="check falta"><input type="checkbox" id="faltaLluvia3h"> Falta el dato</label>
+      </div>
+      <div id="bloque-lluvia24h">
+        <label>Lluvia en 24 horas (mm)
+          <input type="number" id="lluvia24h" min="0" max="999.9" step="0.1" inputmode="decimal">
+        </label>
+        <label class="check"><input type="checkbox" id="lluvia24hTraza"> Traza en 24 horas (menos de 0,1 mm)</label>
+        <label class="check falta"><input type="checkbox" id="faltaLluvia24h"> Falta el dato</label>
+      </div>
       <p class="ayuda" id="ayudaPluviometro" hidden>Cada lluvia que se marque como faltante va con "///" en el código.</p>
       <h3>Capas de nubes (se puede agregar más de una)</h3>
       <div id="lista-capas"></div>

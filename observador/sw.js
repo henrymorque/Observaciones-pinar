@@ -8,7 +8,7 @@
    - NO se confía en Background Sync: el envío se reintenta al abrir
      la página, cuando vuelve la conexión (evento online) y con el
      botón "Sincronizar ahora". */
-const CACHE = "synop-pinar-gh-v10"; // v10 (28 nov 2026): iR e iX rellenables por el observador (Automático o a mano), grupos 6 y 7 dependientes, avisos de coherencia; lluvia 6 h vacía en principal se codifica /// (no 0 mm)
+const CACHE = "synop-pinar-gh-v11"; // v11 (28 nov 2026): iR/iX lo primero en la Sección 1; las casillas de los grupos omitidos por el iR/iX manual se esconden (lluvia 6 h/3 h, tiempo ww/w1/w2); la lluvia 24 h nunca se esconde (FM-12 §4.15, no depende del iX)
 const ARCHIVOS = [
   "./",
   "./index.html",
