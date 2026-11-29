@@ -474,6 +474,11 @@ function derivarIRIX(obs) {
  */
 function generarSynop(obs) {
   const adv = [];
+  // Un campo vacío llega como null y en JS "8" + null da "8null": en
+  // SYNOP el dato que falta es "/" (Henry, 29 nov 2026: la barra en
+  // vivo mostraba "8nullnullnullnull" y "3null///" con el formulario
+  // vacío). c1() convierte null/"" en "/".
+  const c1 = (v) => (v == null || v === "" ? "/" : v);
   const dia = obs.fecha.slice(8, 10);
   const GG = pad(obs.hora, 2);
   const iw = "1"; // viento en m/s, medido con instrumento
@@ -595,7 +600,7 @@ function generarSynop(obs) {
     sec1.push("7" + ww + w1 + w2);
   }
   // --- grupo 8 (nubes) ---
-  sec1.push("8" + obs.nh + obs.cl + obs.cm + obs.ch);
+  sec1.push("8" + c1(obs.nh) + c1(obs.cl) + c1(obs.cm) + c1(obs.ch));
   // --- grupo 9 (hora real, solo si difiere más de 10 min de la hora estándar) ---
   if (obs.horaReal) {
     const [rh, rm] = obs.horaReal.split(":").map(Number);
@@ -628,7 +633,7 @@ function generarSynop(obs) {
   // 3EsnTsTs: E + temperatura mínima del suelo (siempre /// en Cuba)
   let tsTs = "///";
   if (obs.sueloTmin != null && obs.sueloTmin !== "") tsTs = tempCod(obs.sueloTmin);
-  sec3.push("3" + obs.sueloE + tsTs);
+  sec3.push("3" + c1(obs.sueloE) + tsTs);
   // 5EEEiE: evaporación, solo a las 12 UTC (decisión nacional, 28 nov
   // 2026). El FM-12 permite 00/06/12, pero en Cuba solo va a las 12.
   if (Number(obs.hora) === 12 &&
@@ -636,7 +641,7 @@ function generarSynop(obs) {
     sec3.push("5" + pad(Math.round(Number(obs.evap) * 10), 3) + (obs.evapInstr || "0"));
   }
   // 57CDaeC (opcional)
-  if (obs.g57) sec3.push("57" + obs.g57C + obs.g57Da + obs.g57Ec);
+  if (obs.g57) sec3.push("57" + c1(obs.g57C) + c1(obs.g57Da) + c1(obs.g57Ec));
   // 58/59: cambio de presión en 24 h (todas las horas). Si falta, se omite.
   if (!obs.faltaCambio24h && obs.cambio24h != null && obs.cambio24h !== "") {
     const c = Number(obs.cambio24h);
@@ -664,7 +669,7 @@ function generarSynop(obs) {
   // --- Sección 5 (nacional, Cuba) ---
   const sec5 = [];
   if (obs.sec5g1) {
-    sec5.push("1" + pad(Math.round(Number(obs.sec5DirBajas) / 10) % 36, 2) + obs.sec5VelBajas);
+    sec5.push("1" + pad(Math.round(Number(obs.sec5DirBajas) / 10) % 36, 2) + c1(obs.sec5VelBajas));
   }
   if (obs.sec5g2) {
     const d = (g) => pad(Math.round(Number(g) / 10) % 36, 2);
