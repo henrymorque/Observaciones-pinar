@@ -134,6 +134,26 @@ async function cargarArchivoContenido(path, sha) {
   guardarLocal(clave, obs);
   return obs;
 }
+
+// 28 nov 2026 (Minato): carga en paralelo con límite. Antes cada archivo se
+// pedía con await dentro del for, uno por uno: un mes (28 oct–28 nov = 328
+// archivos) tardaba un siglo desde el teléfono. Ahora van varios a la vez
+// (el navegador limita las conexiones por host a ~6, así que no se satura
+// ni la API ni el teléfono). Cada función decide sus propios errores: en
+// cargarDia cada archivo lleva su try/catch, como antes; en cargarRango un
+// día que falle rechaza el rango entero, como antes.
+async function enParalelo(items, limite, fn) {
+  const out = new Array(items.length);
+  let i = 0;
+  async function trabajador() {
+    while (i < items.length) {
+      const k = i++;
+      out[k] = await fn(items[k], k);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(limite, items.length)) }, () => trabajador()));
+  return out;
+}
 async function cargarDia(fecha) {
   const rutas = rutasDelDia(fecha);
   const claveDia = "gh_dia_" + fecha;
@@ -141,15 +161,14 @@ async function cargarDia(fecha) {
   if (!rutas.length) return c ? c.data.obs : [];
   const shas = rutas.map((p) => (arbolCache.find((e) => e.path === p) || {}).sha || "").join(",");
   if (c && c.data && c.data.shas === shas) return c.data.obs;
-  const lista = [];
-  for (const p of rutas) {
+  const lista = (await enParalelo(rutas, 6, async (p) => {
     try {
       const sha = (arbolCache.find((e) => e.path === p) || {}).sha || "";
       const obs = await cargarArchivoContenido(p, sha);
       const dec = decodificar(obs.synop);
-      if (dec) lista.push({ ...obs, dec });
-    } catch (e) { /* un archivo roto no tumba el día entero */ }
-  }
+      return dec ? { ...obs, dec } : null;
+    } catch (e) { return null; /* un archivo roto no tumba el día entero */ }
+  })).filter((o) => o);
   lista.sort((a, b) => (a.hora_utc - b.hora_utc) || (a.estacion < b.estacion ? -1 : 1));
   guardarLocal(claveDia, { shas, obs: lista });
   return lista;
@@ -1343,11 +1362,9 @@ function fechasEntre(desde, hasta) {
   return out;
 }
 async function cargarRango(desde, hasta, estacion) {
+  const dias = await enParalelo(fechasEntre(desde, hasta), 4, (f) => cargarDia(f));
   const lista = [];
-  for (const f of fechasEntre(desde, hasta)) {
-    const dia = await cargarDia(f);
-    dia.forEach((o) => { if (!estacion || o.estacion === estacion) lista.push(o); });
-  }
+  dias.forEach((dia) => { dia.forEach((o) => { if (!estacion || o.estacion === estacion) lista.push(o); }); });
   lista.sort((a, b) => (a.fecha + String(a.hora_utc).padStart(2, "0")) < (b.fecha + String(b.hora_utc).padStart(2, "0")) ? -1 : 1);
   return lista;
 }
