@@ -215,6 +215,8 @@ html[data-tema="oscuro"] .errores summary { color: #ffd54f; }
 html[data-tema="oscuro"] .errores p { background: #3a1d1d; border-color: #5c2b2b; }
 .errores p.ok { background: var(--verde-claro); color: #1b5e20; border-color: #a5d6a7; }
 html[data-tema="oscuro"] .errores p.ok { color: #7ddb8f; }
+.errores p.aviso { background: var(--amarillo-claro); color: #6d4c00; border-color: var(--amarillo); }
+html[data-tema="oscuro"] .errores p.aviso { color: #ffd54f; }
 .botones { display: grid; gap: 10px; }
 .btn-grande {
   font-size: 18px; font-weight: bold; padding: 14px;

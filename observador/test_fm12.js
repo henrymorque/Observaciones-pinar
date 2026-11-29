@@ -8,6 +8,13 @@
      0 = Sec1 y Sec3; 1 = solo Sec1; 2 = solo Sec3; 3 = en ninguna.
    - iX (tabla 4, estaciones con personal): 1 = grupo 7 incluido;
      2 = omitido (sin fenómeno significativo); 3 = omitido (sin datos).
+   - iR e iX RELLENABLES (Henry, 28 nov 2026): el observador puede
+     ponerlos a mano (obs.iR / obs.iX) y los grupos 6 y 7 DEPENDEN de
+     ellos; sin ellos (ausentes o "auto") se derivan como antes. El
+     generador avisa (advertencias) cuando un dato lleno queda fuera
+     del código o un grupo va con ///.
+   - Un campo de lluvia vacío (no marcado como falta) en hora
+     principal se codifica /// (6///1), nunca "60001": vacío no es 0.
    - El grupo 6 de la Sección 3 (lluvia 3 h) y el grupo 7 (lluvia 24 h)
      SOLO van si llovió (> 0 o traza) o falta el dato. Con 0 mm se
      omiten: nunca "60007" ni "70000".
@@ -219,6 +226,81 @@ const CASOS = [
       check("Sec3 NO lleva grupo 5 de evaporación", !sec3Grupos(r.synop).some((t) => /^50\d{3}$/.test(t)));
     },
   },
+  {
+    nombre: "iR=2 a mano (intermedia, lluvia 3 h 5 mm, 6 h 2 mm)",
+    obs: Object.assign(baseObs(), { hora: 3, lluvia6h: 2, lluvia3h: 5, iR: "2" }),
+    f: (r) => {
+      check("iR = 2 (el elegido manda)", r.iR === "2", "iR=" + r.iR);
+      check("primer grupo empieza en 2", primerGrupo(r.synop)[0] === "2", primerGrupo(r.synop));
+      check("Sec1 NO lleva grupo 6", !tiene(r.synop, /^6\d{3}1$/));
+      check("Sec3 lleva 60057 (5 mm)", tiene(r.synop, /^60057$/));
+      check("aviso: la lluvia de 6 h no se codifica", r.advertencias.some((a) => /6 h/.test(a) && /no se codifica/.test(a)), r.advertencias.join(" | "));
+    },
+  },
+  {
+    nombre: "iR=4 a mano (sin dato de lluvia, con 10 mm llenos en 6 h)",
+    obs: Object.assign(baseObs(), { hora: 3, lluvia6h: 10, lluvia3h: 0, iR: "4" }),
+    f: (r) => {
+      check("iR = 4", r.iR === "4", "iR=" + r.iR);
+      check("ningún grupo 6 de lluvia", !tiene(r.synop, /^6\d{3}[17]$/));
+      check("aviso: la lluvia de 6 h no se codifica", r.advertencias.some((a) => /6 h/.test(a) && /no se codifica/.test(a)));
+    },
+  },
+  {
+    nombre: "iR=0 a mano (lluvia en ambas secciones)",
+    obs: Object.assign(baseObs(), { lluvia6h: 2, lluvia3h: 1, iR: "0" }),
+    f: (r) => {
+      check("iR = 0", r.iR === "0", "iR=" + r.iR);
+      check("Sec1 lleva 60021", tiene(r.synop, /^60021$/));
+      check("Sec3 lleva 60017", tiene(r.synop, /^60017$/));
+    },
+  },
+  {
+    nombre: "iX=2 a mano con ww lleno (el grupo 7 no va)",
+    obs: Object.assign(baseObs(), { iX: "2" }),
+    f: (r) => {
+      check("iX = 2", r.iX === "2", "iX=" + r.iX);
+      check("ningún grupo 7 en la Sección 1", !sec1Grupos(r.synop).some((t) => /^7/.test(t)));
+      check("aviso: el tiempo no se codifica", r.advertencias.some((a) => /grupo 7 no va/.test(a)));
+    },
+  },
+  {
+    nombre: "iX=1 a mano sin tiempo llenado (grupo 7 con ///)",
+    obs: Object.assign(baseObs(), { faltaWw: true, faltaW1: true, faltaW2: true, iX: "1" }),
+    f: (r) => {
+      check("iX = 1", r.iX === "1", "iX=" + r.iX);
+      check("grupo 7 va con /// (7////)", tiene(r.synop, /^7\/\/\/\/$/));
+      check("aviso: el grupo 7 va con ///", r.advertencias.some((a) => /grupo 7 va/.test(a)));
+    },
+  },
+  {
+    nombre: "iR=3 en hora principal (incoherente: el grupo 6 siempre va)",
+    obs: Object.assign(baseObs(), { lluvia6h: 0, iR: "3" }),
+    f: (r) => {
+      check("iR = 3 (el elegido manda)", r.iR === "3", "iR=" + r.iR);
+      check("Sec1 NO lleva grupo 6", !tiene(r.synop, /^6\d{3}1$/));
+      check("aviso: en horas principales el grupo 6 siempre va", r.advertencias.some((a) => /horas principales/.test(a)));
+    },
+  },
+  {
+    nombre: "lluvia 6 h vacía en hora principal (auto): no inventa 0 mm",
+    obs: Object.assign(baseObs(), { lluvia6h: null }),
+    f: (r) => {
+      check("iR = 1 (principal)", r.iR === "1", "iR=" + r.iR);
+      check("Sec1 lleva 6///1 (sin dato), no 60001", tiene(r.synop, /^6\/\/\/1$/) && !tiene(r.synop, /^60001$/));
+      check("aviso: no se llenó la lluvia de 6 h", r.advertencias.some((a) => /lluvia de 6 h/.test(a)));
+    },
+  },
+  {
+    nombre: "iR=1 a mano en intermedia con lluvia 3 h 4 mm",
+    obs: Object.assign(baseObs(), { hora: 3, lluvia6h: 0, lluvia3h: 4, iR: "1" }),
+    f: (r) => {
+      check("iR = 1", r.iR === "1", "iR=" + r.iR);
+      check("Sec1 lleva 60001 (0 mm, grupo encendido a mano)", tiene(r.synop, /^60001$/));
+      check("Sec3 NO lleva grupo 6", !tiene(r.synop, /^6\d{3}7$/));
+      check("aviso: la lluvia de 3 h no se codifica", r.advertencias.some((a) => /3 h/.test(a) && /no se codifica/.test(a)));
+    },
+  },
 ];
 
 for (const [nombreCopia, S] of [["observador", OBS], ["admin", ADM]]) {
@@ -243,6 +325,12 @@ for (const [nombreCopia, S] of [["observador", OBS], ["admin", ADM]]) {
   check("vvAKm 99 = 50 km", S.vvAKm("99") === 50, "da " + S.vvAKm("99"));
   check("ESTADO_SUELO 1 = Húmedo", S.ESTADO_SUELO["1"] === "Húmedo", S.ESTADO_SUELO["1"]);
   check("ESTADO_SUELO 2 = Mojado (agua estancada en charcos)", S.ESTADO_SUELO["2"] === "Mojado (agua estancada en charcos)", S.ESTADO_SUELO["2"]);
+  console.log("— iR / iX rellenables (Henry, 28 nov 2026)");
+  check("derivarIRIX existe", typeof S.derivarIRIX === "function");
+  const derBase = S.derivarIRIX(baseObs());
+  check("derivarIRIX(base 12 UTC) = iR 1, iX 1", derBase.iR === "1" && derBase.iX === "1", JSON.stringify(derBase));
+  const derInter = S.derivarIRIX(Object.assign(baseObs(), { hora: 3, lluvia6h: 0, lluvia3h: 0 }));
+  check("derivarIRIX(03 UTC sin lluvia) = iR 3", derInter.iR === "3", "iR=" + derInter.iR);
 }
 console.log("\n======================================================================");
 console.log("Resultado: " + ok + " correctas, " + mal + " con problemas.");

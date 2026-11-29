@@ -166,6 +166,18 @@
     <label class="check"><input type="checkbox" id="lluvia6hTraza"> Traza (llovió apenas unas gotas, menos de 0,1 mm)</label>
     <label class="check falta"><input type="checkbox" id="faltaLluvia6h"> Falta el dato</label>
 
+    <h3>🔑 Identificativos de clave (iR · iX)</h3>
+    <p class="ayuda">El iR dice dónde va la lluvia (grupo 6) y el iX dice si va el tiempo (grupo 7). Normalmente la página los pone sola según los datos que llenaste; si necesitas cambiarlos, elígelos aquí y los grupos obedecen. En horas principales el grupo 6 de la Sección 1 siempre va, así que el iR solo puede ser 0, 1 o 4.</p>
+    <div class="fila">
+      <label>Lluvia en el código (iR)
+        <select id="selIR"></select>
+      </label>
+      <label>Tiempo en el código (iX)
+        <select id="selIX"></select>
+      </label>
+    </div>
+    <p class="ayuda" id="ayudaIRIX"></p>
+
     <h3>🌧️ Tiempo presente y pasado (grupo 7)</h3>
     <label class="check"><input type="checkbox" id="sinFenomeno"> Sin fenómenos significativos en esta hora</label>
     <div id="bloque-ww">

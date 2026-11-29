@@ -420,6 +420,45 @@ function validar(obs) {
   return err;
 }
 
+/* ---------------- iR e iX: derivación automática (FM-12, tablas 3 y 4) --
+   Cuando el observador NO los rellena (obs.iR / obs.iX ausentes o
+   "auto"), la página los calcula de los grupos que de verdad van.
+   iR (tabla 3): 0 = grupo 6 en Sec1 y Sec3; 1 = solo Sec1; 2 = solo
+   Sec3; 3 = en ninguna (lluvia = 0). iR=4 ("sin datos") no se deriva:
+   cuando falta el dato la página escribe el grupo con "///", así que
+   el grupo SÍ está incluido y cuenta como tal (el 4 solo lo pone el
+   observador a mano, cuando no hay dato de lluvia en absoluto).
+   Grupo 6 Sec1: en horas principales siempre va (aunque sea 0 mm:
+   "60001", como en las SM reales); en intermedias solo si llovió
+   (cantidad > 0 o traza) o si falta el dato ("6///1").
+   Grupo 6 Sec3 (lluvia 3 h): SOLO si llovió en ese periodo (cantidad
+   > 0 o traza) o si falta el dato ("6///7"). Si no llovió (0 mm) el
+   grupo NO va: antes se generaba "60007" con 0 mm y además corrompía
+   iR (ponía 0 cuando debía ser 1, ej. 02470 en vez de 12470).
+   iX (tabla 4, estaciones con personal): 1 = grupo 7 incluido;
+   2 = grupo 7 omitido (sin fenómeno significativo); 3 = grupo 7
+   omitido (sin observación, datos no disponibles: ww, w1 y w2 todos
+   faltantes o en blanco). */
+function derivarIRIX(obs) {
+  const lluvia6hNum = (obs.lluvia6h != null && obs.lluvia6h !== "") ? Number(obs.lluvia6h) : null;
+  const lluvia3hNum = (obs.lluvia3h != null && obs.lluvia3h !== "") ? Number(obs.lluvia3h) : null;
+  const incluirSec1 = (obs.faltaLluvia6h === true) || esPrincipal(obs.hora)
+    || obs.lluvia6hTraza === true || (lluvia6hNum != null && lluvia6hNum > 0);
+  const incluirSec3 = (obs.faltaLluvia3h === true) || obs.lluvia3hTraza === true
+    || (lluvia3hNum != null && lluvia3hNum > 0);
+  let iR;
+  if (incluirSec1 && incluirSec3) iR = "0";
+  else if (incluirSec1) iR = "1";
+  else if (incluirSec3) iR = "2";
+  else iR = "3";
+  const sinDatosTiempo = !obs.sinTiempo
+    && (obs.faltaWw || obs.ww == null || obs.ww === "")
+    && (obs.faltaW1 || obs.w1 == null || obs.w1 === "")
+    && (obs.faltaW2 || obs.w2 == null || obs.w2 === "");
+  const iX = obs.sinTiempo ? "2" : (sinDatosTiempo ? "3" : "1");
+  return { iR, iX };
+}
+
 /* ---------------- Generador del código AAXX ---------------------------- */
 /**
  * obs: objeto con los campos del formulario (ver app.js).
@@ -448,41 +487,54 @@ function generarSynop(obs) {
   const faltaNub = obs.faltaNub === true;
   const faltaTendCambio = obs.faltaTendCambio === true;
   // --- iR iX h VV (FM-12, tablas 3 y 4) ---
-  // iR e iX NO son valores fijos: se derivan de los grupos que de verdad
-  // van en el código, según las variables que llenó el observador.
-  // iR (tabla 3): 0 = grupo 6 en Sec1 y Sec3; 1 = solo Sec1; 2 = solo
-  // Sec3; 3 = en ninguna (lluvia = 0). iR=4 ("sin datos") no se genera:
-  // cuando falta el dato la página escribe el grupo con "///", así que
-  // el grupo SÍ está incluido y cuenta como tal.
-  // Grupo 6 Sec1: en horas principales siempre va (aunque sea 0 mm:
-  // "60001", como en las SM reales); en intermedias solo si llovió
-  // (cantidad > 0 o traza) o si falta el dato ("6///1").
+  // El observador puede RELLENAR el iR y el iX (Henry, 28 nov 2026):
+  // son los identificativos de clave y MANDAN sobre la estructura del
+  // mensaje: los grupos 6 (lluvia) y 7 (tiempo) dependen de ellos. Si
+  // el observador no los toca (obs.iR / obs.iX ausentes o "auto"), se
+  // calculan solos con derivarIRIX (como antes). Esto NO es volver a
+  // lo arbitrario que criticó el colega: lo arbitrario era un valor
+  // fijo sin mirar los datos; aquí decide el observador y los grupos
+  // obedecen, o decide el cálculo y el observador lo ve.
   const lluvia6hNum = (obs.lluvia6h != null && obs.lluvia6h !== "") ? Number(obs.lluvia6h) : null;
   const lluvia3hNum = (obs.lluvia3h != null && obs.lluvia3h !== "") ? Number(obs.lluvia3h) : null;
   const lluvia24hNum = (obs.lluvia24h != null && obs.lluvia24h !== "") ? Number(obs.lluvia24h) : null;
-  const incluirSec1Lluvia = faltaLluvia6h || esPrincipal(obs.hora)
-    || obs.lluvia6hTraza === true || (lluvia6hNum != null && lluvia6hNum > 0);
-  // Grupo 6 Sec3 (lluvia 3 h): SOLO si llovió en ese periodo (cantidad
-  // > 0 o traza) o si falta el dato ("6///7"). Si no llovió (0 mm) el
-  // grupo NO va: antes se generaba "60007" con 0 mm y además corrompía
-  // iR (ponía 0 cuando debía ser 1, ej. 02470 en vez de 12470).
-  const incluirSec3Lluvia = faltaLluvia3h || obs.lluvia3hTraza === true
-    || (lluvia3hNum != null && lluvia3hNum > 0);
-  let iR;
-  if (incluirSec1Lluvia && incluirSec3Lluvia) iR = "0";
-  else if (incluirSec1Lluvia) iR = "1";
-  else if (incluirSec3Lluvia) iR = "2";
-  else iR = "3";
+  const auto = derivarIRIX(obs);
+  const iR = ("01234".includes(obs.iR) ? String(obs.iR) : auto.iR);
+  const iX = ("123".includes(obs.iX) ? String(obs.iX) : auto.iX);
   const iRfinal = iR;
-  // iX (tabla 4, estaciones con personal): 1 = grupo 7 incluido;
-  // 2 = grupo 7 omitido (sin fenómeno significativo); 3 = grupo 7
-  // omitido (sin observación, datos no disponibles: ww, w1 y w2 todos
-  // faltantes o en blanco).
-  const sinDatosTiempo = !obs.sinTiempo
-    && (obs.faltaWw || obs.ww == null || obs.ww === "")
-    && (obs.faltaW1 || obs.w1 == null || obs.w1 === "")
-    && (obs.faltaW2 || obs.w2 == null || obs.w2 === "");
-  const iX = obs.sinTiempo ? "2" : (sinDatosTiempo ? "3" : "1");
+  // Los grupos dependen del iR y el iX EFECTIVOS (los que mandan),
+  // no de la derivación: si el observador pone iR=2, el grupo 6 de la
+  // Sección 1 NO va aunque lloviera en 6 h (y se le avisa abajo).
+  const incluirSec1Lluvia = iR === "0" || iR === "1";
+  const incluirSec3Lluvia = iR === "0" || iR === "2";
+  // "Hay lluvia" respeta el faltante (leerFormulario anula el valor
+  // cuando se marca "falta el dato"; aquí se hace lo mismo por si el
+  // objeto viene de otra vía, como el admin o los tests).
+  const hayLluvia6h = !faltaLluvia6h && lluvia6hNum != null && lluvia6hNum > 0;
+  const hayLluvia3h = !faltaLluvia3h && lluvia3hNum != null && lluvia3hNum > 0;
+  const traza6h = !faltaLluvia6h && obs.lluvia6hTraza === true;
+  const traza3h = !faltaLluvia3h && obs.lluvia3hTraza === true;
+  // Avisos de coherencia (no bloquean el guardado; el observador ve
+  // qué dato se queda fuera del código o qué grupo va con ///).
+  if (esPrincipal(obs.hora) && (iR === "2" || iR === "3"))
+    adv.push("En horas principales el grupo 6 de la Sección 1 siempre va: el iR=" + iR + " no corresponde (usa 0, 1 o 4).");
+  if (incluirSec1Lluvia && !faltaLluvia6h && lluvia6hNum == null)
+    adv.push("El grupo 6 de la Sección 1 va (iR=" + iR + ") pero no llenaste la lluvia de 6 h: se codifica ///.");
+  if (incluirSec3Lluvia && !faltaLluvia3h && lluvia3hNum == null)
+    adv.push("El grupo 6 de la Sección 3 va (iR=" + iR + ") pero no llenaste la lluvia de 3 h: se codifica ///.");
+  if (!incluirSec1Lluvia && (hayLluvia6h || traza6h))
+    adv.push("Llenaste lluvia en 6 h (" + (traza6h ? "traza" : lluvia6hNum + " mm") + ") pero el iR=" + iR + " dice que el grupo 6 no va en la Sección 1: no se codifica.");
+  if (!incluirSec1Lluvia && faltaLluvia6h && (iR === "2" || iR === "3"))
+    adv.push("Marcaste que falta la lluvia de 6 h pero el iR=" + iR + " dice que el grupo 6 no va en la Sección 1: ese faltante no se codifica.");
+  if (!incluirSec3Lluvia && (hayLluvia3h || traza3h))
+    adv.push("Llenaste lluvia en 3 h (" + (traza3h ? "traza" : lluvia3hNum + " mm") + ") pero el iR=" + iR + " dice que el grupo 6 no va en la Sección 3: no se codifica.");
+  if (!incluirSec3Lluvia && faltaLluvia3h && (iR === "1" || iR === "3"))
+    adv.push("Marcaste que falta la lluvia de 3 h pero el iR=" + iR + " dice que el grupo 6 no va en la Sección 3: ese faltante no se codifica.");
+  const tiempoLleno = (!obs.faltaWw && obs.ww != null && obs.ww !== "") || (!obs.faltaW1 && obs.w1 != null && obs.w1 !== "") || (!obs.faltaW2 && obs.w2 != null && obs.w2 !== "");
+  if (iX !== "1" && tiempoLleno)
+    adv.push("Llenaste el tiempo (ww/w1/w2) pero el iX=" + iX + " dice que el grupo 7 no va: no se codifica.");
+  if (iX === "1" && !tiempoLleno)
+    adv.push("El grupo 7 va (iX=1) pero no llenaste el tiempo presente ni pasado: se codifica con ///.");
   const vv = faltaVis ? "//" : (obs.vv ? obs.vv : (obs.vvEspecial ? obs.vvEspecial : vvDeKm(obs.visKm)));
   const h = (obs.h == null || obs.h === "") ? "/" : obs.h;
   sec1.push(iRfinal + iX + h + vv);
@@ -521,8 +573,11 @@ function generarSynop(obs) {
   sec1.push("5" + a + ppp);
   // --- grupo 6 (lluvia, Sección 1) ---
   if (incluirSec1Lluvia) {
+    // Sin dato y sin marcar "falta": se codifica ///, nunca "000"
+    // (antes un campo vacío en hora principal inventaba 0,0 mm, el
+    // mismo error que el de tempCod(null) -> 0,0 °C; Henry, 28 nov).
     const rrr = faltaLluvia6h ? "///"
-      : (lluvia6hNum != null ? rrrDeMm(obs.lluvia6h, obs.lluvia6hTraza) : "000");
+      : (lluvia6hNum != null ? rrrDeMm(obs.lluvia6h, obs.lluvia6hTraza) : "///");
     sec1.push("6" + rrr + "1"); // tR=1 -> 6 horas
   }
   // --- grupo 7 (tiempo presente y pasado) ---
@@ -765,7 +820,7 @@ if (typeof module !== "undefined" && module.exports) {
     enTemporadaCiclonica, TENDENCIA, H_BASE_NUBE, WW, W1W2, CL, CM, CH,
     COMPAS_0, TIPONUBE, DIR_57, EC_57, ESTADO_SUELO, VEL_NUBES, VV_TABLA,
     vvDeKm, vvAKm, rrrDeMm, rrrAMm, esTrazaRRR, tempCod, presCod,
-    hhDeMetros, hhAMetros, validar, generarSynop, decodificar,
+    hhDeMetros, hhAMetros, validar, generarSynop, derivarIRIX, decodificar,
     resumenDecodificado, horaSinopticaMasCercana, numFalta,
   };
 }

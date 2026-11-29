@@ -157,6 +157,87 @@ function llenarMenus() {
   });
   $("cs").value = "/";
   ["dl", "dm", "dh"].forEach((id) => { $(id).value = "9"; });
+  llenarSelectsIRIX();
+}
+
+/* ---------------- Identificativos de clave iR / iX ----------------
+   Henry, 28 nov 2026: el iR y el iX son RELLENABLES por el observador
+   y los grupos 6 y 7 DEPENDEN de ellos. "Automático" es el valor
+   inicial: la página los calcula sola (derivarIRIX) según los datos
+   que se llenaron. Si el observador elige un valor, ese manda y la
+   página no lo sobrescribe en silencio.
+   En horas principales el grupo 6 de la Sección 1 siempre va, así
+   que el iR solo puede ser 0, 1 o 4 (el 2 y el 3 no se ofrecen). */
+const IR_OPC = {
+  "0": "0 — Lluvia en la Sección 1 y en la 3",
+  "1": "1 — Lluvia solo en la Sección 1",
+  "2": "2 — Lluvia solo en la Sección 3",
+  "3": "3 — En ninguna: no llovió (0 mm)",
+  "4": "4 — En ninguna: no hay dato de lluvia",
+};
+const IX_OPC = {
+  "1": "1 — Grupo 7 incluido (hay tiempo que reportar)",
+  "2": "2 — Grupo 7 omitido (sin fenómeno significativo)",
+  "3": "3 — Grupo 7 omitido (sin dato de tiempo)",
+};
+const IR_TEXTO = {
+  "0": "lluvia en la Sección 1 y en la 3",
+  "1": "lluvia solo en la Sección 1",
+  "2": "lluvia solo en la Sección 3",
+  "3": "sin grupo de lluvia (no llovió)",
+  "4": "sin grupo de lluvia (sin dato)",
+};
+const IX_TEXTO = {
+  "1": "grupo 7 incluido",
+  "2": "grupo 7 omitido (sin fenómeno)",
+  "3": "grupo 7 omitido (sin dato)",
+};
+function llenarSelectsIRIX() {
+  const ir = $("selIR"), ix = $("selIX");
+  if (!ir || !ix) return;
+  opcion(ir, "auto", "Automático (según los datos)");
+  opcion(ix, "auto", "Automático (según los datos)");
+  Object.keys(IX_OPC).forEach((k) => opcion(ix, k, IX_OPC[k]));
+  ir.value = "auto"; ix.value = "auto";
+  ultimoIRPrincipal = null;
+  actualizarOpcionesIR();
+}
+// Opciones del iR según la hora: en principales no van el 2 ni el 3.
+// Si el observador tenía elegido un valor que ya no se ofrece (porque
+// cambió la hora), vuelve a "Automático". No reconstruye nada si el
+// tipo de hora no cambió (se llama en cada actualizarVista).
+let ultimoIRPrincipal = null;
+function actualizarOpcionesIR() {
+  const ir = $("selIR");
+  if (!ir) return;
+  const principal = esPrincipal(Number($("hora").value));
+  if (principal === ultimoIRPrincipal) return;
+  ultimoIRPrincipal = principal;
+  const ofrecidas = principal ? ["0", "1", "4"] : ["0", "1", "2", "3", "4"];
+  const actual = ir.value;
+  ir.innerHTML = "";
+  opcion(ir, "auto", "Automático (según los datos)");
+  ofrecidas.forEach((k) => opcion(ir, k, IR_OPC[k]));
+  ir.value = ofrecidas.includes(actual) ? actual : "auto";
+}
+// iR / iX EFECTIVOS: lo que el observador eligió, o lo calculado.
+function irEfectivo(obs) {
+  const v = $("selIR") ? $("selIR").value : "auto";
+  return ("01234".includes(v) ? v : derivarIRIX(obs).iR);
+}
+function ixEfectivo(obs) {
+  const v = $("selIX") ? $("selIX").value : "auto";
+  return ("123".includes(v) ? v : derivarIRIX(obs).iX);
+}
+// Texto en vivo bajo los menús: qué grupos van y si lo decidió el
+// observador o la página.
+function actualizarAyudaIRIX(obs) {
+  const el = $("ayudaIRIX");
+  if (!el) return;
+  const modoIR = (!$("selIR") || $("selIR").value === "auto") ? "automático" : "elegido por ti";
+  const modoIX = (!$("selIX") || $("selIX").value === "auto") ? "automático" : "elegido por ti";
+  el.textContent = "iR=" + obs.iR + " (" + modoIR + "): " + IR_TEXTO[obs.iR] +
+    " · iX=" + obs.iX + " (" + modoIX + "): " + IX_TEXTO[obs.iX] + ".";
 }
 
 /* ---------------- Capas de nubes (8NChh) ---------------- */
@@ -328,6 +409,17 @@ function leerFormulario() {
   if (obs.faltaDirBajas) obs.dirBajas = null;
   if (obs.faltaDirMedias) obs.dirMedias = null;
   if (obs.faltaDirAltas) obs.dirAltas = null;
+  // Identificativos de clave (Henry, 28 nov 2026): el observador los
+  // rellena; si están en "Automático", valen lo calculado. Se guardan
+  // el valor EFECTIVO (iR/iX) y el modo (auto/manual) para que la
+  // página del admin y "Copiar la anterior" los respeten.
+  const auto = derivarIRIX(obs);
+  const selIR = $("selIR") ? $("selIR").value : "auto";
+  const selIX = $("selIX") ? $("selIX").value : "auto";
+  obs.iRModo = (selIR === "auto") ? "auto" : "manual";
+  obs.iXModo = (selIX === "auto") ? "auto" : "manual";
+  obs.iR = (selIR === "auto") ? auto.iR : selIR;
+  obs.iX = (selIX === "auto") ? auto.iX : selIX;
   return obs;
 }
 
@@ -346,6 +438,9 @@ function actualizarSecciones() {
   $("bloque-g57").hidden = !$("tieneG57").checked;
   $("bloque-g1").hidden = !$("tieneG1").checked;
   $("bloque-g2").hidden = !$("tieneG2").checked;
+  // Las opciones del iR dependen de la hora (en principales no van
+  // el 2 ni el 3); si la hora cambió, se reconstruyen.
+  actualizarOpcionesIR();
 }
 
 /* ---------------- Dato faltante: cada casilla desactiva SU campo -------
@@ -531,13 +626,18 @@ function actualizarVista() {
   actualizarHoraGrande();
   actualizarEstacionGrande();
   colorearTemps();
+  // Texto en vivo de iR/iX (qué grupos van y quién lo decidió).
+  actualizarAyudaIRIX(obs);
   const divErr = $("errores");
   if (errores.length === 0) {
     try {
       const r = generarSynop(obs);
       ultimoCodigoValido = r.synop;
       $("codigoAAXX").value = r.synop;
-      divErr.innerHTML = '<p class="ok">✓ El código está completo y bien formado.</p>';
+      let html = '<p class="ok">✓ El código está completo y bien formado.</p>';
+      if (r.advertencias && r.advertencias.length)
+        html += r.advertencias.map((a) => '<p class="aviso">⚠️ ' + a + "</p>").join("");
+      divErr.innerHTML = html;
     } catch (e) {
       $("codigoAAXX").value = "";
       divErr.innerHTML = "<p>No se pudo armar el código: " + e.message + "</p>";
@@ -871,6 +971,10 @@ async function copiarAnterior() {
   poner("tMax", d.tMax); poner("tMin", d.tMin);
   poner("cambio24h", d.cambio24h); poner("lluvia24h", d.lluvia24h);
   $("lluvia24hTraza").checked = !!d.lluvia24hTraza;
+  // Identificativos de clave: se copian el valor y el modo (si la
+  // anterior era manual, esta también; si era automática, sigue así).
+  if ($("selIR")) $("selIR").value = (d.iRModo === "manual" && d.iR) ? String(d.iR) : "auto";
+  if ($("selIX")) $("selIX").value = (d.iXModo === "manual" && d.iX) ? String(d.iX) : "auto";
   poner("evap", d.evap);
   poner("cs", d.cs); poner("dl", d.dl); poner("dm", d.dm); poner("dh", d.dh);
   poner("sueloE", d.sueloE);
@@ -1024,6 +1128,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     $("cs").value = "/";
     ["dl", "dm", "dh"].forEach((id) => { $(id).value = "9"; });
+    // Los identificativos de clave vuelven a "Automático".
+    if ($("selIR")) $("selIR").value = "auto";
+    if ($("selIX")) $("selIX").value = "auto";
     $("lista-capas").innerHTML = "";
     try { localStorage.removeItem(CLAVE_BORRADOR); } catch (e) {}
     proponerFechaHora();

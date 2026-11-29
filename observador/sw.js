@@ -8,7 +8,7 @@
    - NO se confía en Background Sync: el envío se reintenta al abrir
      la página, cuando vuelve la conexión (evento online) y con el
      botón "Sincronizar ahora". */
-const CACHE = "synop-pinar-gh-v9"; // v9 (28 nov 2026): visibilidad Tabla 6 completa con cifra, Nh, suelo 1/2, evaporación solo 12 UTC, rumbos en direcciones de nubes
+const CACHE = "synop-pinar-gh-v10"; // v10 (28 nov 2026): iR e iX rellenables por el observador (Automático o a mano), grupos 6 y 7 dependientes, avisos de coherencia; lluvia 6 h vacía en principal se codifica /// (no 0 mm)
 const ARCHIVOS = [
   "./",
   "./index.html",
