@@ -231,6 +231,7 @@ html[data-tema="oscuro"] .errores p.aviso { color: #ffd54f; }
   border: 1.5px solid var(--azul-claro); background: var(--tarjeta); color: var(--azul-claro);
   cursor: pointer; margin-bottom: 8px;
 }
+#btnNoLlovio24h.activo { background: var(--verde); border-color: var(--verde); color: #fff; }
 .capa { border: 1px solid var(--borde); border-radius: 8px; padding: 10px; margin-bottom: 8px; position: relative; }
 .capa .quitar {
   position: absolute; top: 6px; right: 8px; border: none; background: none;

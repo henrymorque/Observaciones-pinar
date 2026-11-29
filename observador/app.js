@@ -484,7 +484,41 @@ function actualizarSecciones() {
    viento (y cada lluvia) se marcan por separado. La única excepción
    es "Calma": si falta la dirección o la velocidad, "Calma" no vale
    (el faltante manda) y su opción se desactiva. */
+/* ---------------- Botón "No llovió en 24 horas" ----------------
+   Henry, 28 nov 2026: la lluvia de 24 h no siempre existe y la casilla
+   siempre está ahí; si el observador la deja en blanco no se sabe si
+   fue que no llovió o que no la midió. El botón lo dice explícito:
+   pone 0 mm y desactiva la casilla y la traza. Con 0 el grupo 7R24 no
+   va en el código (igual que con el 0 escrito a mano). Si marca
+   "Falta el dato" el botón se apaga: falta manda. Un 0 escrito a mano
+   también enciende el botón: 0 es 0, venga de donde venga. */
+function noLlovio24hActivo() {
+  const b = $("btnNoLlovio24h");
+  return !!(b && b.classList.contains("activo"));
+}
+function actualizarBotonNoLlovio24h() {
+  const b = $("btnNoLlovio24h");
+  if (!b) return;
+  const activo = !$("faltaLluvia24h").checked && !$("lluvia24hTraza").checked &&
+    $("lluvia24h").value !== "" && Number($("lluvia24h").value) === 0;
+  b.classList.toggle("activo", activo);
+}
+function pulsarNoLlovio24h() {
+  const b = $("btnNoLlovio24h");
+  if (!b) return;
+  if (b.classList.contains("activo")) {
+    $("lluvia24h").value = "";
+  } else {
+    $("faltaLluvia24h").checked = false;
+    $("lluvia24hTraza").checked = false;
+    $("lluvia24h").value = "0";
+  }
+  aplicarFaltaDato();
+  actualizarVista();
+}
+
 function aplicarFaltaDato() {
+  actualizarBotonNoLlovio24h();
   $("temp").disabled = $("faltaTemp").checked;
   $("rocio").disabled = $("faltaRocio").checked;
   $("pEst").disabled = $("faltaPEst").checked;
@@ -499,8 +533,8 @@ function aplicarFaltaDato() {
   $("lluvia6hTraza").disabled = $("faltaLluvia6h").checked;
   $("lluvia3h").disabled = $("faltaLluvia3h").checked;
   $("lluvia3hTraza").disabled = $("faltaLluvia3h").checked;
-  $("lluvia24h").disabled = $("faltaLluvia24h").checked;
-  $("lluvia24hTraza").disabled = $("faltaLluvia24h").checked;
+  $("lluvia24h").disabled = $("faltaLluvia24h").checked || noLlovio24hActivo();
+  $("lluvia24hTraza").disabled = $("faltaLluvia24h").checked || noLlovio24hActivo();
   $("ayudaPluviometro").style.display =
     ($("faltaLluvia6h").checked || $("faltaLluvia3h").checked || $("faltaLluvia24h").checked) ? "" : "none";
   $("tMax").disabled = $("faltaTMax").checked;
@@ -1116,6 +1150,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     el.addEventListener("change", actualizarVista);
   });
   $("btnAgregarCapa").addEventListener("click", () => { agregarCapa(); actualizarVista(); });
+  $("btnNoLlovio24h").addEventListener("click", pulsarNoLlovio24h);
   $("btnGuardar").addEventListener("click", guardarObservacion);
   $("btnCopiarAnterior").addEventListener("click", copiarAnterior);
   $("btnSincronizar").addEventListener("click", sincronizar);

@@ -8,7 +8,7 @@
    - NO se confía en Background Sync: el envío se reintenta al abrir
      la página, cuando vuelve la conexión (evento online) y con el
      botón "Sincronizar ahora". */
-const CACHE = "synop-pinar-gh-v11"; // v11 (28 nov 2026): iR/iX lo primero en la Sección 1; las casillas de los grupos omitidos por el iR/iX manual se esconden (lluvia 6 h/3 h, tiempo ww/w1/w2); la lluvia 24 h nunca se esconde (FM-12 §4.15, no depende del iX)
+const CACHE = "synop-pinar-gh-v12"; // v12 (28 nov 2026): botón "No llovió en 24 horas" (Henry): pone 0 mm explícito y el grupo 7R24 no va en el código
 const ARCHIVOS = [
   "./",
   "./index.html",
