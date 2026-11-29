@@ -8,7 +8,7 @@
    - NO se confía en Background Sync: el envío se reintenta al abrir
      la página, cuando vuelve la conexión (evento online) y con el
      botón "Sincronizar ahora". */
-const CACHE = "synop-pinar-gh-v13"; // v13 (28 nov 2026): máx/mín solo en horas principales (Henry): las casillas se esconden en las intermedias y los grupos 1/2 no van en el código fuera de las principales
+const CACHE = "synop-pinar-gh-v14"; // v14 (28 nov 2026): código AAXX en barra fija bajo el cintillo, en vivo aunque falten datos; botón "Limpiar todo" aunque no se haya enviado
 const ARCHIVOS = [
   "./",
   "./index.html",

@@ -84,6 +84,19 @@ html[data-tema="oscuro"] body { color-scheme: dark; }
 .ind.con-conexion { background: var(--verde); }
 .ind.sin-conexion { background: var(--amarillo); color: #3a2c00; }
 .contador { background: rgba(255,255,255,.18); padding: 4px 10px; border-radius: 20px; font-size: 15px; }
+/* ---------- Barra fija del código, debajo del listón azul ----------
+   Vive dentro del cintillo (que ya es sticky): queda fija arriba al
+   bajar por la página y se va llenando en vivo (Henry, 28 nov 2026). */
+.barra-codigo { margin-top: 10px; }
+.barra-codigo-fila { display: flex; gap: 8px; align-items: stretch; }
+#barra-codigo #codigoAAXX {
+  flex: 1; min-width: 0; min-height: 0; margin: 0; resize: none;
+  font-size: 13px; padding: 6px 8px;
+  background: rgba(0,0,0,.28); color: #7dff9b;
+  border: 1px solid rgba(255,255,255,.35); border-radius: 8px;
+}
+#barra-codigo #codigoAAXX::placeholder { color: #9fd8a8; }
+#barra-codigo #btnCopiarCodigo { margin: 0; flex: none; }
 #zona-clave { max-width: 720px; margin: 0 auto; padding: 12px 12px 0; }
 #zona-clave .tarjeta { margin-bottom: 0; }
 #zona-clave #claveGuardada { margin: 8px 4px 0; }
@@ -110,8 +123,9 @@ html[data-tema="oscuro"] .progreso-barra { background: #2c3e52; }
 .confirmacion-detalle code { font-family: ui-monospace, "Courier New", monospace; font-size: 13px; word-break: break-all; }
 .confirmacion-botones { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .confirmacion-botones .btn-sec { margin-bottom: 0; }
-/* ---------- Copiar la anterior (discreto, arriba) ---------- */
-.btn-copiar-arriba { width: 100%; margin-bottom: 12px; }
+/* ---------- Copiar la anterior / Limpiar todo (arriba, en fila) ---------- */
+.botones-arriba { display: flex; gap: 8px; margin-bottom: 12px; }
+.botones-arriba .btn-sec { flex: 1; min-width: 0; margin-bottom: 0; }
 /* ---------- Hora sinóptica grande ---------- */
 .hora-grande {
   font-size: 24px; font-weight: 800; color: var(--azul); text-align: center;

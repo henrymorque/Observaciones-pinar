@@ -704,21 +704,37 @@ function actualizarVista() {
   // Texto en vivo de iR/iX (qué grupos van y quién lo decidió).
   actualizarAyudaIRIX(obs);
   const divErr = $("errores");
-  if (errores.length === 0) {
+  // El código se muestra SIEMPRE en la barra fija, aunque falten datos
+  // (Henry, 28 nov 2026): la barra se va llenando en vivo; lo que falta
+  // va con /// y la lista de errores dice qué falta. Solo hace falta
+  // estación, fecha y hora para armar el encabezado; sin eso la barra
+  // queda vacía con su texto de ayuda.
+  const puedeArmar = obs.estacion !== "" && obs.fecha !== "" && obs.hora != null && !isNaN(obs.hora);
+  let r = null;
+  let errGen = null;
+  if (puedeArmar) {
     try {
-      const r = generarSynop(obs);
-      ultimoCodigoValido = r.synop;
+      r = generarSynop(obs);
+      if (errores.length === 0) ultimoCodigoValido = r.synop;
       $("codigoAAXX").value = r.synop;
-      let html = '<p class="ok">✓ El código está completo y bien formado.</p>';
-      if (r.advertencias && r.advertencias.length)
-        html += r.advertencias.map((a) => '<p class="aviso">⚠️ ' + a + "</p>").join("");
-      divErr.innerHTML = html;
+      // Ver siempre lo último que se va agregando.
+      const ta = $("codigoAAXX");
+      ta.scrollTop = ta.scrollHeight;
     } catch (e) {
+      errGen = e;
       $("codigoAAXX").value = "";
-      divErr.innerHTML = "<p>No se pudo armar el código: " + e.message + "</p>";
     }
   } else {
     $("codigoAAXX").value = "";
+  }
+  if (errores.length === 0 && r) {
+    let html = '<p class="ok">✓ El código está completo y bien formado.</p>';
+    if (r.advertencias && r.advertencias.length)
+      html += r.advertencias.map((a) => '<p class="aviso">⚠️ ' + a + "</p>").join("");
+    divErr.innerHTML = html;
+  } else if (errores.length === 0) {
+    divErr.innerHTML = "<p>No se pudo armar el código: " + (errGen ? errGen.message : "falta la estación, la fecha o la hora") + "</p>";
+  } else {
     // Lista larga fuera: solo un contador discreto y la lista plegada
     divErr.innerHTML =
       '<details><summary>⚠️ Faltan ' + errores.length + ' dato(s) — toca para ver cuáles</summary>' +
@@ -1138,6 +1154,11 @@ async function refrescarLista() {
 document.addEventListener("DOMContentLoaded", async () => {
   llenarMenus();
   const teniaBorrador = restaurarBorrador();
+  // "Limpiar todo" (Henry, 28 nov 2026): borrar el formulario aunque no
+  // se haya enviado. La foto inicial y el borrador dicen si hay algo
+  // que perder: solo entonces se pregunta antes de borrar.
+  let estadoInicial = "";
+  let habiaBorrador = teniaBorrador;
   // Estación guardada (se elige una vez)
   let estGuardada = null;
   try { estGuardada = localStorage.getItem(CLAVE_ESTACION); } catch (e) {}
@@ -1192,7 +1213,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       try { document.execCommand("copy"); $("btnCopiarCodigo").textContent = "✓ Copiado"; }
       catch (e2) { $("btnCopiarCodigo").textContent = "No se pudo copiar"; }
     }
-    setTimeout(() => { $("btnCopiarCodigo").textContent = "📋 Copiar código"; }, 2000);
+    setTimeout(() => { $("btnCopiarCodigo").textContent = "📋 Copiar"; }, 2000);
   });
   // Nueva observación: limpiar el formulario (la estación se queda)
   // y proponer fecha y hora nuevas.
@@ -1213,8 +1234,32 @@ document.addEventListener("DOMContentLoaded", async () => {
     $("confirmacion").hidden = true;
     $("mensajeEstado").textContent = "";
     actualizarVista();
+    // El formulario limpio es la foto nueva: no hay nada que perder.
+    estadoInicial = fotoFormulario();
+    habiaBorrador = false;
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
+  // Foto del formulario para saber si hay algo escrito sin guardar.
+  // Se excluyen las casillas que nuevaObservacion deja en su valor por
+  // defecto (cs, dl/dm/dh, iR/iX en "auto"): no son datos escritos.
+  function fotoFormulario() {
+    const datos = {};
+    document.querySelectorAll("main input, main select").forEach((el) => {
+      if (!el.id || ["cs", "dl", "dm", "dh", "selIR", "selIX"].includes(el.id)) return;
+      datos[el.id] = el.type === "checkbox" ? el.checked : el.value;
+    });
+    datos.capas = document.querySelectorAll("#lista-capas .capa").length;
+    return JSON.stringify(datos);
+  }
+  // Limpiar todo aunque la observación no se haya enviado (Henry, 28 nov
+  // 2026): si hay algo escrito sin guardar (o un borrador), pregunta
+  // antes; si el formulario está vacío, limpia directo.
+  function limpiarTodo() {
+    const sucio = habiaBorrador || fotoFormulario() !== estadoInicial;
+    if (sucio && !window.confirm("¿Limpiar todo el formulario? Se borrará lo que llevas escrito sin guardar.")) return;
+    nuevaObservacion();
+  }
+  $("btnLimpiarTodo").addEventListener("click", limpiarTodo);
   $("btnNuevaObs").addEventListener("click", nuevaObservacion);
   $("btnCerrarConfirmacion").addEventListener("click", () => { $("confirmacion").hidden = true; });
   // Botones +/− : el teclado numérico del teléfono no tiene signo
@@ -1282,6 +1327,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   window.addEventListener("offline", actualizarConexion);
   actualizarConexion();
   actualizarVista();
+  // Foto del formulario al abrir (con el borrador restaurado, si lo había):
+  // es la referencia para saber si luego hay algo escrito sin guardar.
+  estadoInicial = fotoFormulario();
   await refrescarLista();
   sincronizar(); // intento al abrir la página
 

@@ -26,6 +26,17 @@
     <span id="indConexion" class="ind sin-conexion">● Sin conexión</span>
     <span id="contadorPendientes" class="contador">Pendientes: 0</span>
   </div>
+  <!-- Barra fija del código (Henry, 28 nov 2026): el apartado 5 ya no
+       está abajo; el código vive aquí, debajo del listón azul, y se va
+       llenando en vivo mientras se llena el formulario. Va dentro del
+       cintillo porque el cintillo ya es sticky: la barra queda fija
+       arriba al bajar por la página. -->
+  <div id="barra-codigo">
+    <div class="barra-codigo-fila">
+      <textarea id="codigoAAXX" readonly rows="2" spellcheck="false" placeholder="El código se va armando solo…"></textarea>
+      <button type="button" class="btn-sec" id="btnCopiarCodigo">📋 Copiar</button>
+    </div>
+  </div>
 </header>
 
 <!-- Clave de GitHub: escondida en el menú ⚙️, no en medio del formulario -->
@@ -63,7 +74,12 @@
     </div>
   </div>
 
-  <button type="button" class="btn-sec btn-copiar-arriba" id="btnCopiarAnterior">↩ Copiar la anterior</button>
+  <!-- Limpiar todo: borra el formulario aunque no se haya enviado
+       (Henry, 28 nov 2026). Si hay algo escrito, pregunta antes. -->
+  <div class="botones-arriba">
+    <button type="button" class="btn-sec btn-copiar-arriba" id="btnCopiarAnterior">↩ Copiar la anterior</button>
+    <button type="button" class="btn-sec btn-limpiar-arriba" id="btnLimpiarTodo">🗑 Limpiar todo</button>
+  </div>
 
   <!-- ============ ESTACIÓN Y HORA ============ -->
   <section class="tarjeta" id="sec-quien">
@@ -355,12 +371,10 @@
     </div>
   </section>
 
-  <!-- ============ CÓDIGO Y ACCIONES ============ -->
+  <!-- ============ SINCRONIZAR Y GUARDADAS ============ -->
   <section class="tarjeta" id="sec-codigo">
-    <h2>5 · 💻 Código AAXX (se arma solo)</h2>
+    <h2>5 · 📤 Sincronizar y guardadas</h2>
     <p class="resumen-previo" id="resumenPrevio">—</p>
-    <textarea id="codigoAAXX" readonly rows="4" spellcheck="false"></textarea>
-    <button type="button" class="btn-sec" id="btnCopiarCodigo">📋 Copiar código</button>
     <div id="errores" class="errores"></div>
     <div class="botones">
       <button type="button" class="btn-grande btn-enviar" id="btnSincronizar">Sincronizar ahora</button>
