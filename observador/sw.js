@@ -8,7 +8,7 @@
    - NO se confía en Background Sync: el envío se reintenta al abrir
      la página, cuando vuelve la conexión (evento online) y con el
      botón "Sincronizar ahora". */
-const CACHE = "synop-pinar-gh-v14"; // v14 (28 nov 2026): código AAXX en barra fija bajo el cintillo, en vivo aunque falten datos; botón "Limpiar todo" aunque no se haya enviado
+const CACHE = "synop-pinar-gh-v15"; // v15 (28 nov 2026): se quitó el campo "Hora real de la observación" (Henry); el grupo 9 ya no se genera en observaciones nuevas
 const ARCHIVOS = [
   "./",
   "./index.html",

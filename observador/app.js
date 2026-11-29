@@ -307,7 +307,6 @@ function leerFormulario() {
     estacion: $("estacion").value,
     fecha: $("fecha").value,
     hora: Number($("hora").value),
-    horaReal: $("horaReal").value || null,
     nota: $("nota").value.trim(),
     vientoCalma: dirViento === "calma",
     vientoDir: dirViento === "calma" || dirViento === "" ? null : Number(dirViento),
@@ -1091,7 +1090,6 @@ function proponerFechaHora() {
   const fechaUTC = ahora.toISOString().slice(0, 10);
   $("fecha").value = fechaUTC;
   $("hora").value = String(horaSinopticaMasCercana(ahora));
-  $("horaReal").value = String(ahora.getUTCHours()).padStart(2, "0") + ":" + String(ahora.getUTCMinutes()).padStart(2, "0");
 }
 
 /* ---------------- Conexión y contadores ---------------- */
@@ -1219,7 +1217,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   // y proponer fecha y hora nuevas.
   function nuevaObservacion() {
     document.querySelectorAll("main input, main select").forEach((el) => {
-      if (["estacion", "fecha", "hora", "horaReal"].includes(el.id)) return;
+      if (["estacion", "fecha", "hora"].includes(el.id)) return;
       if (el.type === "checkbox") el.checked = false;
       else el.value = "";
     });
