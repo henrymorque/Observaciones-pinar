@@ -34,7 +34,7 @@ let calMes = null;      // mes del calendario, "AAAA-MM"
 // filtrado en memoria y selección para descargar.
 let obsLista = [];       // observaciones del rango (con .dec decodificado)
 let obsFiltradas = [];   // después de aplicar los filtros
-let obsSeleccion = {};   // ids marcados para descargar
+let obsSeleccion = {};   // ids marcados para descargar o eliminar
 let obsVerId = null;     // observación que hay que abrir en "ver-codigo"
 let obsRangoCargado = null; // {desde, hasta} del rango cargado en la lista
 const NOMBRE_MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -466,6 +466,16 @@ async function ghPut(ruta, contenidoStr, sha, mensaje) {
   if (!r.ok) { const e = new Error("GitHub devolvió " + r.status); e.estado = r.status; throw e; }
   return r.json();
 }
+// 29 nov 2026 (Minato): borrar un archivo del repositorio. GitHub exige
+// el sha del archivo (viene del árbol). Igual que ghPut, pero DELETE.
+async function ghDelete(ruta, sha, mensaje) {
+  const r = await fetch(GH_API + "/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/" + ruta, {
+    method: "DELETE", headers: ghCabeceras(),
+    body: JSON.stringify({ message: mensaje, sha: sha }),
+  });
+  if (!r.ok) { const e = new Error("GitHub devolvió " + r.status); e.estado = r.status; throw e; }
+  return r.json();
+}
 function rutaArchivoObs(o) {
   return "datos/" + o.fecha + "/" + o.estacion + "-" + o.fecha.replace(/-/g, "") + "-" + String(o.hora_utc).padStart(2, "0") + "00.json";
 }
@@ -732,6 +742,46 @@ async function cargarObservaciones() {
 function renderObservaciones() {
   // Al abrir la vista se carga el rango de los filtros (por defecto, los últimos 7 días).
   cargarObservaciones();
+}
+// 29 nov 2026 (Minato): borrar de GitHub las observaciones seleccionadas
+// en "Todas las observaciones". Se borra el archivo de cada una (si solo
+// se quitara de la pantalla, reaparecería al recargar). Se pide
+// confirmación con la lista exacta y se borra de una en una, avisando de
+// las que fallen. Después se limpian la caché del día y el árbol para que
+// las borradas no se sigan viendo. Borrar es un cambio en GitHub: se puede
+// recuperar desde el historial del repositorio, pero el admin no tiene
+// deshacer.
+async function eliminarSeleccionadas() {
+  const sel = obsLista.filter((o) => obsSeleccion[o.id]);
+  const msg = $("msg-obs-eliminar");
+  if (!sel.length) { if (msg) msg.textContent = "Marca primero las observaciones que quieres eliminar."; return; }
+  if (!obtenerToken()) { if (msg) msg.textContent = "Hace falta la clave de GitHub: escríbela arriba en 'Clave de GitHub'."; return; }
+  const lista = sel.slice().sort((a, b) => (a.fecha + String(a.hora_utc).padStart(2, "0")) < (b.fecha + String(b.hora_utc).padStart(2, "0")) ? -1 : 1)
+    .map((o) => (NOMBRE_EST[o.estacion] || o.estacion) + " · " + o.fecha + " · " + String(o.hora_utc).padStart(2, "0") + ":00 UTC").join("\n");
+  if (!confirm("¿Eliminar estas " + sel.length + " observación(es) de GitHub?\n\n" + lista + "\n\nSe borran los archivos del repositorio. Se pueden recuperar desde el historial de GitHub, pero el admin no tiene deshacer.")) return;
+  if (msg) msg.textContent = "Eliminando 0 de " + sel.length + "…";
+  let ok = 0;
+  const fallos = [];
+  for (const o of sel) {
+    const ruta = rutaArchivoObs(o);
+    const entrada = (arbolCache || []).find((e) => e.path === ruta);
+    if (!entrada) { fallos.push(o.id + " (no está en el árbol)"); continue; }
+    try {
+      await ghDelete(ruta, entrada.sha,
+        "Eliminar admin " + o.estacion + " " + o.fecha + " " + String(o.hora_utc).padStart(2, "0") + ":00 UTC");
+      try { localStorage.removeItem("gh_dia_" + o.fecha); localStorage.removeItem("gh_archivo_" + entrada.sha); } catch (e) {}
+      delete obsSeleccion[o.id];
+      ok++;
+    } catch (e) { fallos.push(o.id + " (" + mensajeFallo(e) + ")"); }
+    if (msg) msg.textContent = "Eliminando " + (ok + fallos.length) + " de " + sel.length + "…";
+  }
+  arbolCache = null;
+  try { await cargarArbol(); } catch (e) {}
+  if (msg) msg.textContent = ok
+    ? "✓ " + ok + " eliminada(s)." + (fallos.length ? " No se pudieron eliminar " + fallos.length + ": " + fallos.join("; ") : "")
+    : "No se eliminó ninguna: " + fallos.join("; ");
+  showToast(ok ? "✓ " + ok + " observación(es) eliminada(s)" : "No se eliminó ninguna");
+  await cargarObservaciones();
 }
 async function verObservacion(id, fecha) {
   // Saltar a "ver-codigo" con esa observación seleccionada.
@@ -1224,11 +1274,16 @@ async function renderArchivo() {
   $("lista-archivo").innerHTML = fechas.map((f) =>
     '<button class="dia-archivo" data-fecha="' + f + '">' + f + "</button>").join(" ");
   document.querySelectorAll(".dia-archivo").forEach((b) => {
-    b.addEventListener("click", async () => {
+    // 29 nov 2026 (Minato): el día ya no salta a su resumen, sino a
+    // "Todas las observaciones" filtrada por ese día, donde se pueden
+    // marcar y eliminar observaciones.
+    b.addEventListener("click", () => {
       fechaSel = b.dataset.fecha;
-      $("fecha").value = fechaSel;
-      await cargarTodo();
-      mostrarVista("resumen-dia");
+      const inp = $("fecha");
+      if (inp) inp.value = b.dataset.fecha;
+      $("obs-desde").value = b.dataset.fecha;
+      $("obs-hasta").value = b.dataset.fecha;
+      mostrarVista("observaciones");
     });
   });
 }
@@ -1489,6 +1544,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     obsSeleccion = {};
     renderTablaObs();
   });
+  $("btn-obs-eliminar").addEventListener("click", eliminarSeleccionadas);
   $("btn-obs-csv").addEventListener("click", () => descargarObs("csv"));
   $("btn-obs-xlsx").addEventListener("click", () => descargarObs("xlsx"));
   $("btn-obs-synop").addEventListener("click", () => descargarObs("synop"));

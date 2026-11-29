@@ -163,7 +163,9 @@
       <span id="texto-seleccion">0 seleccionadas</span>
       <button id="btn-obs-sel-todo" class="btn-mini">Seleccionar todo lo filtrado</button>
       <button id="btn-obs-sel-nada" class="btn-mini">Quitar selección</button>
+      <button id="btn-obs-eliminar" class="btn-mini btn-peligro">🗑 Eliminar seleccionadas</button>
     </div>
+    <p id="msg-obs-eliminar" class="ayuda"></p>
     <div id="tabla-obs"></div>
     <h3>Descargar lo que elegiste</h3>
     <p class="ayuda">Si no marcas nada, se descarga todo lo filtrado. Si marcas filas, solo esas.</p>
@@ -309,7 +311,7 @@
 
   <section class="vista" id="vista-archivo" hidden>
     <h2>Archivo histórico</h2>
-    <p class="ayuda">Días con observaciones guardadas. Toca un día para ver su resumen.</p>
+    <p class="ayuda">Días con observaciones guardadas. Toca un día para ver sus observaciones y, si quieres, eliminarlas.</p>
     <div class="barra-herramientas">
       <input type="search" id="buscador-archivo" placeholder="🔍 Buscar fecha (AAAA-MM-DD)…" aria-label="Buscar fecha">
     </div>
