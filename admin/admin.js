@@ -1,18 +1,15 @@
 /* =====================================================================
    admin.js — Página del administrador (Henry)
-   Rediseño 28 nov 2026 (aprobado por Henry): 25 vistas en barra de
-   pestañas con deslizamiento, tarjetas por estación, modo oscuro,
-   calendario, estadística del mes, corrección de observaciones,
-   observado vs pronóstico, turno y más. Panel con botones; cada botón
-   abre su vista (sin scroll largo).
+   Rediseño 28 nov 2026 (aprobado por Henry): panel con botones; cada
+   botón abre su vista (sin scroll largo). 28 nov noche: se quitaron
+   las vistas de mapas, línea de tiempo, temperatura conjunta,
+   observado vs pronóstico y turno; "Buscar" y "Descargas" se unieron
+   en "Todas las observaciones" (lista por fila, filtros y descarga
+   de lo elegido). Quedan 16 vistas.
    Los datos vienen del repositorio de GitHub (API de GitHub): cada
    observación es un archivo JSON en datos/<fecha>/. Si no hay
    conexión, se muestran los últimos datos guardados en este navegador
    (localStorage) y se avisa con el letrero amarillo.
-   Los mapas de lluvia y temperatura usan los DATOS OBSERVADOS de las
-   estaciones (no de modelos). En GitHub Pages no hay servidor que los
-   genere: se muestran los mapas del día 01, ya generados, hasta que
-   haya un generador en el navegador (función generarMapa, pendiente).
    La clave de GitHub NUNCA va en este archivo: vive en localStorage
    y se escribe en la página (ver "Clave de GitHub").
    ===================================================================== */
@@ -29,17 +26,19 @@ let fechaSel = "";
 let datosDia = [];      // observaciones del día (con .dec decodificado)
 let ultimas = {};       // última observación por estación
 let resumenDia = null;
-let provincia = null;   // contorno de la provincia (provincia.json)
 let enLinea = true;
 let ultimoErrorApi = null; // último error de la API (para decir por qué falló)
 let idsVistos = null;   // ids ya vistos (para avisar de observaciones nuevas)
 let calMes = null;      // mes del calendario, "AAAA-MM"
-let turnoEstaciones = ESTACIONES_REAL.map((e) => e.codigo); // estaciones seleccionadas en el modo turno (por defecto, las 7)
-let seriesConjuntaApagadas = {}; // estaciones apagadas en la gráfica conjunta
-const COLORES_SERIES = ["#e85d2a", "#1d4a7a", "#1a9850", "#8e44ad", "#b26a00", "#c0392b", "#00897b"];
+// Lista de observaciones (vista "Todas las observaciones"): rango cargado,
+// filtrado en memoria y selección para descargar.
+let obsLista = [];       // observaciones del rango (con .dec decodificado)
+let obsFiltradas = [];   // después de aplicar los filtros
+let obsSeleccion = {};   // ids marcados para descargar
+let obsVerId = null;     // observación que hay que abrir en "ver-codigo"
+let obsRangoCargado = null; // {desde, hasta} del rango cargado en la lista
 const NOMBRE_MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const CLAVE_MARCAS = "synop_marcas"; // marcas de sospechosa, solo en este navegador
-const CLAVE_PRON = "synop_pronostico_"; // pronóstico del día, por fecha
 let temporizadorToast = null;
 
 /* ---------------- Datos: repositorio GitHub ----------------
@@ -451,9 +450,7 @@ async function ghPut(ruta, contenidoStr, sha, mensaje) {
 function rutaArchivoObs(o) {
   return "datos/" + o.fecha + "/" + o.estacion + "-" + o.fecha.replace(/-/g, "") + "-" + String(o.hora_utc).padStart(2, "0") + "00.json";
 }
-function pronosticoGuardado(fecha) {
-  try { return JSON.parse(localStorage.getItem(CLAVE_PRON + fecha) || "null"); } catch (e) { return null; }
-}
+
 function diasDelMes(anio, mes) { return new Date(Date.UTC(anio, mes, 0)).getUTCDate(); }
 // Resumen del mes solo con la lista de archivos (sin descargar contenido).
 // porEstacion[est] = cuántas observaciones tiene esa estación ese día.
@@ -481,34 +478,7 @@ function horasEsperadas(fecha) {
 }
 
 /* ---------------- Mapa SVG (contorno + estaciones) ---------------- */
-const SVG_W = 800, SVG_H = 500;
-const LON_MIN = -84.9512, LON_MAX = -83.0848, LAT_MIN = 21.7582, LAT_MAX = 22.9068;
-function aX(lon) { return 10 + (lon - LON_MIN) / (LON_MAX - LON_MIN) * (SVG_W - 20); }
-function aY(lat) { return 10 + (LAT_MAX - lat) / (LAT_MAX - LAT_MIN) * (SVG_H - 20); }
-function pathPoligono(anillo) {
-  return anillo.map((p, i) => (i === 0 ? "M" : "L") + aX(p[0]).toFixed(1) + " " + aY(p[1]).toFixed(1)).join(" ") + " Z";
-}
-function svgBase() {
-  let s = '<svg viewBox="0 0 ' + SVG_W + " " + SVG_H + '" class="mapa-svg" role="img" aria-label="Mapa de Pinar del Río">';
-  if (provincia) {
-    s += '<path d="' + pathPoligono(provincia.principal) + '" fill="#eaf2f8" stroke="#0f2a4a" stroke-width="2"/>';
-    (provincia.islas || []).forEach((isla) => {
-      s += '<path d="' + pathPoligono(isla) + '" fill="#eaf2f8" stroke="#0f2a4a" stroke-width="1.5"/>';
-    });
-  }
-  return s;
-}
-function puntoEstacion(cod, extra) {
-  const e = ESTACIONES_REAL.find((x) => x.codigo === cod);
-  if (!e) return "";
-  const x = aX(e.lon), y = aY(e.lat);
-  let s = '<g class="est" data-cod="' + cod + '">' +
-    '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="11" fill="#fff" stroke="#0f2a4a" stroke-width="2.5"/>' +
-    '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" fill="#0f2a4a"/>' +
-    '<text x="' + (x + 16).toFixed(1) + '" y="' + (y + 5).toFixed(1) + '" class="etiqueta">' + e.nombre + "</text>";
-  if (extra) s += extra(x, y);
-  return s + "</g>";
-}
+
 
 /* ---------------- Vistas ---------------- */
 function renderUltimas() {
@@ -599,38 +569,7 @@ function renderAtrasadas() {
     (f) => (f[3] === "ATRASADA" ? "fila-roja" : ""));
 }
 
-function renderMapaEstaciones(contSvg, contDetalle) {
-  const svgEl = contSvg || $("svg-estaciones");
-  const detEl = contDetalle || $("detalle-estacion");
-  if (!svgEl) return;
-  let s = svgBase();
-  ESTACIONES_REAL.forEach((e) => {
-    const o = ultimas[e.codigo];
-    let extra = null;
-    if (o) {
-      const d = decodificar(o.synop) || {};
-      const t = (d.sec1 && d.sec1.temp != null) ? d.sec1.temp.toFixed(1) + " °C" : "";
-      extra = (x, y) => '<text x="' + (x + 16).toFixed(1) + '" y="' + (y + 24).toFixed(1) + '" class="etiqueta-dato">' + t + "</text>";
-    }
-    s += puntoEstacion(e.codigo, extra);
-  });
-  svgEl.innerHTML = s + "</svg>";
-  svgEl.querySelectorAll(".est").forEach((g) => {
-    g.addEventListener("click", () => mostrarDetalleEstacion(g.dataset.cod, detEl));
-  });
-  if (detEl) detEl.innerHTML = "<p>Toca una estación para ver su último dato.</p>";
-}
-function mostrarDetalleEstacion(cod, detEl) {
-  const el = detEl || $("detalle-estacion");
-  const o = ultimas[cod];
-  const e = ESTACIONES_REAL.find((x) => x.codigo === cod);
-  if (!el) return;
-  if (!o) { el.innerHTML = "<p><strong>" + e.nombre + ":</strong> sin datos.</p>"; return; }
-  const d = decodificar(o.synop);
-  el.innerHTML = "<h3>" + e.nombre + " — " + o.fecha + " " + String(o.hora_utc).padStart(2, "0") + ":00 UTC (" + HORA_CUBA(o.hora_utc) + " Cuba)</h3>" +
-    "<ul>" + resumenDecodificado(d).map((l) => "<li>" + l + "</li>").join("") + "</ul>" +
-    '<pre class="codigo">' + esc(o.synop) + "</pre>";
-}
+
 
 function renderResumen() {
   if (!resumenDia || !resumenDia.estaciones.length) { $("tabla-resumen").innerHTML = vacioHTML("📊", "Sin datos para este día."); return; }
@@ -650,33 +589,203 @@ function renderResumen() {
   hacerOrdenable($("vista-resumen-dia"));
 }
 
-function renderBuscar() {
-  const est = $("f-estacion").value, desde = $("f-desde").value, hasta = $("f-hasta").value;
-  const ww = $("f-ww").value, lluviaMin = Number($("f-lluvia").value || 0);
-  const lluvia24Min = Number($("f-lluvia24").value || 0);
-  const tMinF = $("f-temp-min").value === "" ? null : Number($("f-temp-min").value);
-  const tMaxF = $("f-temp-max").value === "" ? null : Number($("f-temp-max").value);
-  let lista = datosDia.slice();
-  // La búsqueda usa el día cargado; si se pide un rango, se avisa
-  if (est) lista = lista.filter((o) => o.estacion === est);
-  if (ww) lista = lista.filter((o) => o.dec && o.dec.sec1 && o.dec.sec1.ww === ww);
-  if (lluviaMin > 0) lista = lista.filter((o) => o.dec && o.dec.sec1 && (o.dec.sec1.lluvia || 0) >= lluviaMin);
-  if (lluvia24Min > 0) lista = lista.filter((o) => o.dec && (o.dec.lluvia24h || 0) >= lluvia24Min);
-  if (tMinF != null) lista = lista.filter((o) => o.dec && o.dec.sec1 && o.dec.sec1.temp != null && o.dec.sec1.temp >= tMinF);
-  if (tMaxF != null) lista = lista.filter((o) => o.dec && o.dec.sec1 && o.dec.sec1.temp != null && o.dec.sec1.temp <= tMaxF);
-  if (!lista.length) { $("tabla-buscar").innerHTML = vacioHTML("🔍", "No hay observaciones con esos filtros en este día."); return; }
-  const mm = marcas();
-  const filas = lista.map((o) => {
+/* ---------------- Todas las observaciones (lista, filtros, descarga) ----------------
+   Antes había dos vistas separadas: "Buscar" (solo el día cargado) y
+   "Descargas" (el rango entero en un solo archivo, sin poder elegir).
+   Ahora es una sola vista: cada observación es una fila, se filtra por
+   estación y fechas, se marcan las que hacen falta y se descargan solo
+   esas (CSV, Excel o texto SYNOP). El rango se carga de GitHub una vez;
+   los demás filtros se aplican en memoria, al instante. */
+
+function estadoObs(o) {
+  // "sospechosa" = marcada a mano por el administrador.
+  if (marcas()[o.id]) return "sospechosa";
+  const d = o.dec || {}, s1 = d.sec1 || {};
+  // "con faltas" = algún dato principal viene con "///" (null).
+  if (s1.temp == null || s1.rocio == null || s1.pEst == null || s1.pMar == null ||
+      d.vientoVel == null || s1.lluvia == null) return "faltas";
+  return "completa";
+}
+function textoEstado(e) {
+  return e === "sospechosa" ? "⚑ Sospechosa" : (e === "faltas" ? "Datos que faltan" : "Completa");
+}
+function filtrosObs() {
+  return {
+    estacion: $("obs-estacion").value,
+    desde: $("obs-desde").value,
+    hasta: $("obs-hasta").value,
+    hora: $("obs-hora").value,
+    estado: $("obs-estado").value,
+    ww: $("obs-ww").value,
+    lluviaMin: Number($("obs-lluvia").value || 0),
+    tMin: $("obs-temp-min").value === "" ? null : Number($("obs-temp-min").value),
+    tMax: $("obs-temp-max").value === "" ? null : Number($("obs-temp-max").value),
+    texto: ($("obs-texto").value || "").trim().toLowerCase(),
+  };
+}
+function aplicarFiltrosObs(f) {
+  let lista = obsLista.slice();
+  if (f.estacion) lista = lista.filter((o) => o.estacion === f.estacion);
+  if (f.hora !== "") lista = lista.filter((o) => o.hora_utc === Number(f.hora));
+  if (f.estado) lista = lista.filter((o) => estadoObs(o) === f.estado);
+  if (f.ww) lista = lista.filter((o) => o.dec && o.dec.sec1 && o.dec.sec1.ww === f.ww);
+  if (f.lluviaMin > 0) lista = lista.filter((o) => o.dec && o.dec.sec1 && (o.dec.sec1.lluvia || 0) >= f.lluviaMin);
+  if (f.tMin != null) lista = lista.filter((o) => o.dec && o.dec.sec1 && o.dec.sec1.temp != null && o.dec.sec1.temp >= f.tMin);
+  if (f.tMax != null) lista = lista.filter((o) => o.dec && o.dec.sec1 && o.dec.sec1.temp != null && o.dec.sec1.temp <= f.tMax);
+  if (f.texto) lista = lista.filter((o) =>
+    (NOMBRE_EST[o.estacion] || o.estacion).toLowerCase().includes(f.texto) ||
+    (o.nota || "").toLowerCase().includes(f.texto) ||
+    (o.synop || "").toLowerCase().includes(f.texto.replace(/\s+/g, " ")) ||
+    o.fecha.includes(f.texto) || o.id.toLowerCase().includes(f.texto));
+  return lista;
+}
+function resumenObsHTML(lista) {
+  if (!lista.length) return "";
+  const temps = lista.map((o) => o.dec.sec1.temp).filter((v) => v != null);
+  const ll6 = lista.reduce((s, o) => s + (o.dec.sec1.lluvia || 0), 0);
+  const ll24 = lista.map((o) => o.dec.lluvia24h).filter((v) => v != null);
+  const ests = new Set(lista.map((o) => o.estacion)).size;
+  const dias = new Set(lista.map((o) => o.fecha)).size;
+  const media = temps.length ? (temps.reduce((s, v) => s + v, 0) / temps.length).toFixed(1) : "—";
+  const min = temps.length ? Math.min.apply(null, temps).toFixed(1) : "—";
+  const max = temps.length ? Math.max.apply(null, temps).toFixed(1) : "—";
+  const rango = obsRangoCargado ? "Rango cargado: " + obsRangoCargado.desde + " a " + obsRangoCargado.hasta + " · " : "";
+  return rango + "<strong>" + lista.length + " observación(es)</strong> · " + ests + " estación(es) · " + dias + " día(s) · " +
+    "temp. mínima " + min + " °C · máxima " + max + " °C · media " + media + " °C · " +
+    "lluvia 6 h (suma) " + ll6.toFixed(1) + " mm · lluvia 24 h (máxima) " + (ll24.length ? Math.max.apply(null, ll24).toFixed(1) : "—") + " mm";
+}
+function renderTablaObs() {
+  const f = filtrosObs();
+  obsFiltradas = aplicarFiltrosObs(f);
+  // La selección solo guarda lo que sigue en el rango cargado.
+  Object.keys(obsSeleccion).forEach((id) => { if (!obsLista.some((o) => o.id === id)) delete obsSeleccion[id]; });
+  const nSel = Object.keys(obsSeleccion).length;
+  $("texto-seleccion").textContent = nSel + " seleccionada(s) de " + obsFiltradas.length + " filtrada(s)";
+  $("resumen-obs").innerHTML = resumenObsHTML(obsFiltradas);
+  if (!obsFiltradas.length) {
+    $("tabla-obs").innerHTML = vacioHTML("🗂️", "No hay observaciones con esos filtros en este rango.");
+    return;
+  }
+  const filas = obsFiltradas.map((o) => {
     const d = o.dec, s1 = d.sec1 || {};
-    return [NOMBRE_EST[o.estacion] || o.estacion,
-      o.fecha + " " + String(o.hora_utc).padStart(2, "0") + ":00 UTC (" + HORA_CUBA(o.hora_utc) + " Cuba)" + (mm[o.id] ? ' <span class="marca-sospechosa">⚑</span>' : ""),
-      tempColoreada(s1.temp), s1.ww ? s1.ww + " – " + (WW[s1.ww] || "") : "—",
-      fmtMm(s1.lluvia), (d.vientoCalma ? "calma" : flechaViento(d.vientoDir) + " " + d.vientoVel + " m/s"),
-      '<button class="btn-mini-copiar" data-copiar-id="' + o.id + '">📋 Copiar</button>'];
+    const est = estadoObs(o);
+    const marcado = !!obsSeleccion[o.id];
+    return ['<input type="checkbox" class="obs-check" data-id="' + o.id + '"' + (marcado ? " checked" : "") + ' aria-label="Seleccionar observación">',
+      o.fecha, String(o.hora_utc).padStart(2, "0") + ":00",
+      NOMBRE_EST[o.estacion] || o.estacion,
+      tempColoreada(s1.temp),
+      s1.rocio != null ? s1.rocio.toFixed(1) + " °C" : "—",
+      s1.pMar != null ? s1.pMar.toFixed(1) : "—",
+      (d.vientoCalma ? "calma" : flechaViento(d.vientoDir) + " " + (d.vientoVel != null ? d.vientoVel + " m/s" : "—")),
+      fmtMm(s1.lluvia), fmtMm(d.lluvia24h),
+      '<span class="estado-' + est + '">' + textoEstado(est) + "</span>",
+      '<button class="btn-mini-copiar" data-ver-id="' + o.id + '" data-ver-fecha="' + o.fecha + '">Ver</button>' +
+      ' <button class="btn-mini-copiar" data-copiar-id="' + o.id + '">📋 Copiar</button>'];
   });
-  $("tabla-buscar").innerHTML = "<p>" + lista.length + " observación(es).</p>" + tablaHTML(
-    ["Estación", "Fecha y hora", "Temperatura", "Tiempo presente", "Lluvia 6 h", "Viento", "Código"], filas);
-  hacerOrdenable($("vista-buscar"));
+  $("tabla-obs").innerHTML = tablaHTML(
+    ["✓", "Fecha", "Hora UTC", "Estación", "Temp.", "Rocío", "P. mar (hPa)", "Viento", "Lluvia 6 h", "Lluvia 24 h", "Estado", ""],
+    filas);
+  hacerOrdenable($("vista-observaciones"));
+  $("tabla-obs").querySelectorAll(".obs-check").forEach((c) => {
+    c.addEventListener("change", () => {
+      if (c.checked) obsSeleccion[c.dataset.id] = true; else delete obsSeleccion[c.dataset.id];
+      const n = Object.keys(obsSeleccion).length;
+      $("texto-seleccion").textContent = n + " seleccionada(s) de " + obsFiltradas.length + " filtrada(s)";
+    });
+  });
+}
+async function cargarObservaciones() {
+  const f = filtrosObs();
+  let desde = f.desde, hasta = f.hasta;
+  if (!desde || !hasta) return;
+  if (desde > hasta) { const t = desde; desde = hasta; hasta = t; $("obs-desde").value = desde; $("obs-hasta").value = hasta; }
+  $("tabla-obs").innerHTML = '<p class="ayuda">Cargando observaciones…</p>';
+  $("resumen-obs").innerHTML = "";
+  try {
+    obsLista = await cargarRango(desde, hasta, null);
+    obsRangoCargado = { desde, hasta };
+  } catch (e) {
+    $("tabla-obs").innerHTML = vacioHTML("⚠️", "No se pudo cargar el rango: " + mensajeFallo(e));
+    return;
+  }
+  renderTablaObs();
+}
+function renderObservaciones() {
+  // Al abrir la vista se carga el rango de los filtros (por defecto, los últimos 7 días).
+  cargarObservaciones();
+}
+async function verObservacion(id, fecha) {
+  // Saltar a "ver-codigo" con esa observación seleccionada.
+  fechaSel = fecha;
+  const inp = $("fecha");
+  if (inp) inp.value = fecha;
+  await cargarTodo();
+  obsVerId = id;
+  mostrarVista("ver-codigo");
+}
+function listaADescargar() {
+  const sel = obsLista.filter((o) => obsSeleccion[o.id]);
+  const lista = sel.length ? sel : obsFiltradas;
+  return lista.slice().sort((a, b) => (a.fecha + String(a.hora_utc).padStart(2, "0")) < (b.fecha + String(b.hora_utc).padStart(2, "0")) ? -1 : 1);
+}
+function filasExcel(lista) {
+  const cab = ["id", "estación", "nombre", "fecha", "hora UTC", "hora Cuba",
+    "temp °C", "rocío °C", "p. estación hPa", "p. mar hPa",
+    "tendencia", "cambio 3 h hPa", "viento dir°", "viento m/s",
+    "vis km", "nubosidad /8", "ww", "W1", "W2", "lluvia 6 h mm",
+    "lluvia 24 h mm", "t. máx °C", "t. mín °C",
+    "cambio 24 h hPa", "evap. 24 h mm", "nota", "SYNOP"];
+  const datos = lista.map((o) => {
+    const d = o.dec, s1 = d.sec1 || {};
+    return [o.id, o.estacion, NOMBRE_EST[o.estacion] || "", o.fecha, o.hora_utc,
+      (o.hora_utc - 4 + 24) % 24, s1.temp, s1.rocio, s1.pEst, s1.pMar,
+      s1.tendA, cambioConSignoJS(s1), d.vientoDir, d.vientoVel, d.visKm,
+      d.nubTotal, s1.ww, s1.w1, s1.w2, s1.lluvia, d.lluvia24h, d.tMax, d.tMin,
+      d.cambio24h, d.evap, o.nota || "", o.synop.replace(/\n/g, " ")];
+  });
+  return { cab, datos };
+}
+async function descargarObs(formato) {
+  const lista = listaADescargar();
+  const msg = $("msg-obs-descarga");
+  if (!lista.length) { msg.textContent = "No hay observaciones para descargar con esos filtros."; return; }
+  const soloSel = Object.keys(obsSeleccion).length > 0;
+  const desde = (obsRangoCargado && obsRangoCargado.desde) || lista[0].fecha;
+  const hasta = (obsRangoCargado && obsRangoCargado.hasta) || lista[lista.length - 1].fecha;
+  const base = "observaciones_pinar_" + desde + "_a_" + hasta + (soloSel ? "_seleccion" : "");
+  const hoyTxt = new Date().toISOString().slice(0, 10);
+  const tamano = (s) => formatearTamano(new TextEncoder().encode(s).length);
+  if (formato === "synop") {
+    const contenido = lista.map((o) => o.synop + "\nNNNN\n").join("");
+    descargarArchivo(base + ".txt", contenido, "text/plain;charset=utf-8");
+    msg.textContent = "✓ Descargado el texto SYNOP (" + lista.length + " observación(es)" + (soloSel ? ", solo las marcadas" : "") + ") · " + tamano(contenido) + " · " + hoyTxt + ".";
+  } else if (formato === "xlsx") {
+    const ok = await cargarSheetJS();
+    if (!ok || !window.XLSX) {
+      const csv = aCSV(lista);
+      descargarArchivo(base + ".csv", csv, "text/csv;charset=utf-8");
+      msg.textContent = "No se pudo cargar la librería de Excel (hace falta conexión). Se descargó el CSV, que Excel abre igual · " + tamano(csv) + " · " + hoyTxt + ".";
+      return;
+    }
+    const ex = filasExcel(lista);
+    const ws = XLSX.utils.aoa_to_sheet([ex.cab].concat(ex.datos));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Observaciones");
+    XLSX.writeFile(wb, base + ".xlsx");
+    msg.textContent = "✓ Descargado el Excel (" + lista.length + " observación(es)" + (soloSel ? ", solo las marcadas" : "") + ") · " + hoyTxt + ".";
+  } else {
+    const csv = aCSV(lista);
+    descargarArchivo(base + ".csv", csv, "text/csv;charset=utf-8");
+    msg.textContent = "✓ Descargado el CSV (" + lista.length + " observación(es)" + (soloSel ? ", solo las marcadas" : "") + ") · " + tamano(csv) + " · " + hoyTxt + ".";
+  }
+}
+async function descargarDiaCSV() {
+  // Botón rápido de la barra inferior: el CSV del día cargado.
+  const lista = await cargarRango(fechaSel, fechaSel, null);
+  if (!lista.length) { showToast("Sin observaciones este día"); return; }
+  const csv = aCSV(lista);
+  descargarArchivo("observaciones_pinar_" + fechaSel + ".csv", csv, "text/csv;charset=utf-8");
+  showToast("✓ CSV del día descargado (" + lista.length + ")");
 }
 
 function obsSeleccionada() {
@@ -694,7 +803,11 @@ function renderVerCodigo() {
     op.textContent = (NOMBRE_EST[o.estacion] || o.estacion) + " — " + String(o.hora_utc).padStart(2, "0") + ":00 UTC (" + HORA_CUBA(o.hora_utc) + " Cuba)";
     sel.appendChild(op);
   });
-  if (actual && lista.some((o) => o.id === actual)) sel.value = actual;
+  // Si se llegó desde la lista ("Ver"), esa observación manda.
+  const forzado = obsVerId;
+  obsVerId = null;
+  if (forzado && lista.some((o) => o.id === forzado)) sel.value = forzado;
+  else if (actual && lista.some((o) => o.id === actual)) sel.value = actual;
   const o = lista.find((x) => x.id === sel.value) || lista[0];
   if (!o) {
     $("codigo-ver").innerHTML = "";
@@ -940,69 +1053,6 @@ function renderGraficas() {
 }
 
 // Gráfica con varias curvas a la vez (temperatura conjunta, 7 estaciones).
-function dibujarGraficaMulti(canvasId, series, unidad) {
-  const cv = $(canvasId);
-  if (!cv) return;
-  const ctx = cv.getContext("2d");
-  ctx.clearRect(0, 0, cv.width, cv.height);
-  const conDatos = series.flatMap((s) => s.pts).filter((p) => p.v != null);
-  if (conDatos.length < 2) {
-    ctx.font = "16px sans-serif"; ctx.fillStyle = "#5a6b7d";
-    ctx.fillText("No hay suficientes datos para la gráfica.", 20, 40);
-    return;
-  }
-  const vs = conDatos.map((p) => p.v);
-  const vMin = Math.min.apply(null, vs), vMax = Math.max.apply(null, vs);
-  const pad = (vMax - vMin) * 0.15 + 0.5;
-  const lo = vMin - pad, hi = vMax + pad;
-  const L = 60, R = 20, T = 20, B = 40;
-  const X = (h) => L + (h / 21) * (cv.width - L - R);
-  const Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (cv.height - T - B);
-  ctx.strokeStyle = "#c9d4e0"; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, cv.height - B); ctx.lineTo(cv.width - R, cv.height - B); ctx.stroke();
-  ctx.fillStyle = "#0f2a4a"; ctx.font = "13px sans-serif";
-  HORAS.forEach((h) => {
-    ctx.fillText(String(h).padStart(2, "0"), X(h) - 6, cv.height - B + 20);
-    ctx.strokeStyle = "#eef2f7";
-    ctx.beginPath(); ctx.moveTo(X(h), T); ctx.lineTo(X(h), cv.height - B); ctx.stroke();
-  });
-  for (let i = 0; i <= 4; i++) {
-    const v = lo + (hi - lo) * i / 4;
-    ctx.fillText(v.toFixed(1) + " " + unidad, 4, Y(v) + 4);
-  }
-  series.forEach((s) => {
-    if (s.apagada) return;
-    const pts = s.pts.filter((p) => p.v != null);
-    if (pts.length < 2) return;
-    ctx.strokeStyle = s.color; ctx.lineWidth = 2.5; ctx.beginPath();
-    pts.forEach((p, i) => { if (i === 0) ctx.moveTo(X(p.h), Y(p.v)); else ctx.lineTo(X(p.h), Y(p.v)); });
-    ctx.stroke();
-    ctx.fillStyle = s.color;
-    pts.forEach((p) => { ctx.beginPath(); ctx.arc(X(p.h), Y(p.v), 4, 0, Math.PI * 2); ctx.fill(); });
-  });
-}
-function renderGraficaConjunta() {
-  const series = ESTACIONES_REAL.map((e, i) => {
-    const lista = datosDia.filter((o) => o.estacion === e.codigo).sort((a, b) => a.hora_utc - b.hora_utc);
-    return {
-      nombre: e.nombre, color: COLORES_SERIES[i % COLORES_SERIES.length],
-      pts: lista.map((o) => ({ h: o.hora_utc, v: o.dec.sec1.temp })),
-      apagada: !!seriesConjuntaApagadas[e.codigo],
-    };
-  });
-  dibujarGraficaMulti("graf-conjunta", series, "°C");
-  $("leyenda-conjunta").innerHTML = series.map((s, i) => {
-    const cod = ESTACIONES_REAL[i].codigo;
-    return '<button type="button" data-cod="' + cod + '" class="' + (s.apagada ? "apagada" : "") + '"><span class="muestra" style="background:' + s.color + '"></span>' + s.nombre + "</button>";
-  }).join("");
-  document.querySelectorAll("#leyenda-conjunta button").forEach((b) => {
-    b.addEventListener("click", () => {
-      seriesConjuntaApagadas[b.dataset.cod] = !seriesConjuntaApagadas[b.dataset.cod];
-      renderGraficaConjunta();
-    });
-  });
-}
-
 function renderCache() {
   const claves = Object.keys(localStorage).filter((k) => k.indexOf("gh_") === 0);
   let html = "<p>Datos guardados en este navegador: <strong>" + claves.length + "</strong> conjunto(s).</p><ul>";
@@ -1088,28 +1138,6 @@ function renderPronostico() {
   hacerOrdenable($("vista-pronostico"));
 }
 
-function renderMapas() {
-  const cual = $("sel-mapa").value;
-  const hora = Number($("mapas-hora").value);
-  const cont = $("mapas-contenido");
-  const msg = $("msg-mapas-unificado");
-  if (msg) msg.textContent = "";
-  if (cual === "estaciones") {
-    cont.innerHTML = '<div id="mapas-svg-estaciones"></div><div id="mapas-detalle-estacion" class="detalle"></div>';
-    renderMapaEstaciones($("mapas-svg-estaciones"), $("mapas-detalle-estacion"));
-  } else if (cual === "viento") {
-    cont.innerHTML = '<div id="mapas-svg-viento"></div><p class="ayuda">Hora: ' +
-      String(hora).padStart(2, "0") + ":00 UTC (" + HORA_CUBA(hora) + " Cuba). La flecha apunta hacia donde va el viento.</p>";
-    renderViento($("mapas-svg-viento"), hora);
-  } else if (cual === "lluvia") {
-    cont.innerHTML = "";
-    if (msg) msg.textContent = "No hay mapa de lluvia para el " + fechaSel + " todavía. Los mapas se generan con las observaciones del día.";
-  } else if (cual === "temperatura") {
-    cont.innerHTML = "";
-    if (msg) msg.textContent = "No hay mapa de temperatura para el " + fechaSel + " a las " + String(hora).padStart(2, "0") + ":00 UTC todavía. Los mapas se generan con las observaciones del día.";
-  }
-}
-
 function renderCalendario() {
   const [anio, mes] = calMes.split("-").map(Number);
   $("cal-titulo").textContent = NOMBRE_MES[mes - 1] + " de " + anio;
@@ -1167,130 +1195,6 @@ function renderEstadisticaMes() {
     ["Estación", "Días completos (8/8)", "Días parciales", "Días sin datos", "Observaciones", "Estado"],
     filas);
   hacerOrdenable($("vista-estadistica-mes"));
-}
-
-function renderCompararPronostico() {
-  const p = pronosticoGuardado(fechaSel);
-  // Rellena el formulario con el pronóstico guardado (si lo hay).
-  const poner = (id, v) => { const el = $(id); if (el) el.value = (v == null ? "" : v); };
-  poner("pr-temp-max", p && p.tMax); poner("pr-temp-min", p && p.tMin);
-  poner("pr-lluvia", p && p.lluvia); poner("pr-viento", p && p.viento);
-  poner("pr-texto", p && p.texto);
-  const cont = $("tabla-pronostico-comp");
-  if (!p) {
-    cont.innerHTML = vacioHTML("🔮", "No hay pronóstico guardado para " + fechaSel + ". Escríbelo arriba para comparar con lo que se observó.");
-    return;
-  }
-  const lluviaObs = (resumenDia && resumenDia.estaciones) ? resumenDia.estaciones : [];
-  let tMaxObs = null, tMinObs = null;
-  lluviaObs.forEach((r) => {
-    if (r.t_max != null) tMaxObs = tMaxObs == null ? r.t_max : Math.max(tMaxObs, r.t_max);
-    if (r.t_min != null) tMinObs = tMinObs == null ? r.t_min : Math.min(tMinObs, r.t_min);
-  });
-  const filas = ESTACIONES_REAL.map((e) => {
-    const r = lluviaObs.find((x) => x.estacion === e.codigo);
-    const obs = r ? (r.lluvia24h != null ? r.lluvia24h.toFixed(1) + " mm" : "—") : "—";
-    const pr = p.lluvia != null ? p.lluvia + " mm" : "—";
-    let veredicto = "Pendiente";
-    if (r && r.lluvia24h != null && p.lluvia != null) {
-      const dif = r.lluvia24h - p.lluvia;
-      veredicto = Math.abs(dif) <= 5 ? "✓ Acertó" : (dif > 0 ? "Llovió más de lo previsto" : "Llovió menos de lo previsto");
-    }
-    return [e.nombre, pr, obs, veredicto];
-  });
-  const lineaTemp = "<p><strong>Pronóstico guardado" + (p.guardado ? " (" + esc(p.guardado) + ")" : "") + ":</strong> " +
-    (p.texto ? esc(p.texto) + " · " : "") +
-    "máxima prevista " + (p.tMax != null ? p.tMax + " °C" : "—") + " (observada " + (tMaxObs != null ? tMaxObs.toFixed(1) + " °C" : "—") + "), " +
-    "mínima prevista " + (p.tMin != null ? p.tMin + " °C" : "—") + " (observada " + (tMinObs != null ? tMinObs.toFixed(1) + " °C" : "—") + ")" +
-    (p.viento ? ", viento previsto " + esc(p.viento) : "") + ".</p>";
-  cont.innerHTML = lineaTemp + tablaHTML(
-    ["Estación", "Lluvia prevista 24 h", "Lluvia observada 24 h", "¿Llovió lo previsto?"], filas);
-  hacerOrdenable($("vista-comparar-pronostico"));
-}
-function guardarPronosticoDia() {
-  const num = (id) => { const v = $(id).value.trim(); return v === "" ? null : Number(v); };
-  const p = {
-    texto: $("pr-texto").value.trim(),
-    tMax: num("pr-temp-max"), tMin: num("pr-temp-min"),
-    lluvia: num("pr-lluvia"), viento: $("pr-viento").value.trim(),
-    guardado: new Date().toISOString().slice(0, 16).replace("T", " "),
-  };
-  try { localStorage.setItem(CLAVE_PRON + fechaSel, JSON.stringify(p)); } catch (e) {}
-  $("msg-pronostico").textContent = "✓ Pronóstico del día guardado.";
-  showToast("✓ Pronóstico guardado");
-  renderCompararPronostico();
-}
-function borrarPronosticoDia() {
-  if (!confirm("¿Borrar el pronóstico guardado para " + fechaSel + "?")) return;
-  try { localStorage.removeItem(CLAVE_PRON + fechaSel); } catch (e) {}
-  $("msg-pronostico").textContent = "Pronóstico borrado.";
-  renderCompararPronostico();
-}
-function textoCompararPronostico() {
-  const p = pronosticoGuardado(fechaSel);
-  if (!p) return "Sin pronóstico guardado para " + fechaSel + ".";
-  const lluviaObs = (resumenDia && resumenDia.estaciones) ? resumenDia.estaciones : [];
-  const lineas = ["Observado vs pronóstico · " + fechaSel,
-    "Pronóstico: " + (p.texto || "—") + ". Máxima prevista " + (p.tMax != null ? p.tMax + " °C" : "—") +
-    ", mínima " + (p.tMin != null ? p.tMin + " °C" : "—") +
-    ", lluvia " + (p.lluvia != null ? p.lluvia + " mm" : "—") + "."];
-  lluviaObs.forEach((r) => {
-    lineas.push("- " + r.nombre + ": lluvia observada en 24 h " +
-      (r.lluvia24h != null ? r.lluvia24h.toFixed(1) + " mm" : "—") +
-      (p.lluvia != null && r.lluvia24h != null
-        ? (Math.abs(r.lluvia24h - p.lluvia) <= 5 ? " (acertó)" : (r.lluvia24h > p.lluvia ? " (llovió más de lo previsto)" : " (llovió menos de lo previsto)"))
-        : ""));
-  });
-  return lineas.join("\n");
-}
-
-const TURNOS_HORAS = { "0": [0, 3, 6], "1": [9, 12], "2": [15, 18], "3": [21], "todos": HORAS.slice() };
-const TURNOS_NOMBRES = {
-  "0": "Madrugada", "1": "Mañana", "2": "Tarde", "3": "Noche", "todos": "Turno completo",
-};
-function renderTurno() {
-  const sel = $("sel-turno").value;
-  const horas = TURNOS_HORAS[sel] || HORAS.slice();
-  const estaciones = turnoEstaciones.length ? turnoEstaciones : ESTACIONES_REAL.map((e) => e.codigo);
-  const lista = datosDia.filter((o) => estaciones.includes(o.estacion) && horas.includes(o.hora_utc))
-    .sort((a, b) => (a.hora_utc - b.hora_utc) || (a.estacion < b.estacion ? -1 : 1));
-  $("resumen-turno").textContent = "Turno " + (TURNOS_NOMBRES[sel] || sel) + " · horas " +
-    horas.map((h) => String(h).padStart(2, "0") + ":00").join(", ") + " UTC · " +
-    estaciones.length + " estación(es) · " + lista.length + " observación(es) este día.";
-  if (!lista.length) { $("tabla-turno").innerHTML = vacioHTML("👨‍🔧", "No hay observaciones de este turno en el día cargado."); return; }
-  const mm = marcas();
-  const filas = lista.map((o) => {
-    const d = o.dec, s1 = d.sec1 || {};
-    return [NOMBRE_EST[o.estacion] || o.estacion,
-      String(o.hora_utc).padStart(2, "0") + ":00 UTC (" + HORA_CUBA(o.hora_utc) + " Cuba)",
-      tempColoreada(s1.temp), tempColoreada(s1.rocio),
-      s1.pMar != null ? s1.pMar.toFixed(1) + " hPa" : "—",
-      (d.vientoCalma ? "calma" : flechaViento(d.vientoDir) + " " + d.vientoVel + " m/s"),
-      fmtMm(s1.lluvia), s1.ww ? s1.ww + " – " + (WW[s1.ww] || "") : "—",
-      (mm[o.id] ? ' <span class="marca-sospechosa">⚑</span>' : ""),
-      '<button class="btn-mini-copiar" data-copiar-id="' + o.id + '">📋 Copiar</button>'];
-  });
-  $("tabla-turno").innerHTML = tablaHTML(
-    ["Estación", "Hora", "Temperatura", "Rocío", "Presión (mar)", "Viento", "Lluvia 6 h", "Tiempo", "Marca", "Código"],
-    filas);
-  hacerOrdenable($("vista-turno"));
-}
-function construirChipsTurno() {
-  const cont = $("chips-turno-est");
-  if (!cont) return;
-  cont.innerHTML = ESTACIONES_REAL.map((e) =>
-    '<button type="button" class="chip' + (turnoEstaciones.includes(e.codigo) ? " activo" : "") +
-    '" data-cod="' + e.codigo + '">' + e.nombre + "</button>").join("");
-  cont.querySelectorAll(".chip").forEach((b) => {
-    b.addEventListener("click", () => {
-      const cod = b.dataset.cod;
-      const i = turnoEstaciones.indexOf(cod);
-      if (i >= 0) turnoEstaciones.splice(i, 1); else turnoEstaciones.push(cod);
-      if (!turnoEstaciones.length) turnoEstaciones = ESTACIONES_REAL.map((e) => e.codigo);
-      construirChipsTurno();
-      renderTurno();
-    });
-  });
 }
 
 async function renderArchivo() {
@@ -1372,93 +1276,6 @@ function renderSospechosos() {
     todos.map((a) => '<div class="alerta sospechoso">⚠ ' + esc(a) + "</div>").join("");
 }
 
-/* ---------------- Mapas (imágenes ya generadas) ----------------
-   En GitHub Pages no hay servidor que genere mapas con matplotlib.
-   Los mapas del día 01 se quitaron porque esas observaciones eran
-   de 2024, no de 2026. Por ahora no hay ningún mapa generado:
-   cuando lleguen observaciones reales se generarán los mapas.
-   generarMapa() es el hueco para un generador en el navegador,
-   cuando lo haya. */
-function generarMapa(tipo) {
-  // PENDIENTE: generar mapas en el navegador (sin servidor).
-  const msg = "Los mapas todavía no se pueden generar en esta página: hace falta el generador en el navegador (pendiente).";
-  if (tipo === "lluvia") $("msg-mapa-lluvia").textContent = msg;
-  else if (tipo === "temperatura") $("msg-mapa-temp").textContent = msg;
-  else $("msg-mapas").textContent = msg;
-}
-function renderMapaLluvia() {
-  $("img-mapa-lluvia").removeAttribute("src");
-  $("msg-mapa-lluvia").textContent = "No hay mapa de lluvia para el " + fechaSel + " todavía. Los mapas se generan con las observaciones del día.";
-}
-function renderMapaTemp() {
-  const h = Number($("mt-hora").value);
-  $("img-mapa-temp").removeAttribute("src");
-  $("msg-mapa-temp").textContent = "No hay mapa de temperatura para el " + fechaSel + " a las " + String(h).padStart(2, "0") + ":00 UTC todavía. Los mapas se generan con las observaciones del día.";
-}
-function renderViento(contSvg, horaParam) {
-  const h = horaParam != null ? horaParam : Number($("v-hora").value);
-  const svgEl = contSvg || $("svg-viento");
-  if (!svgEl) return;
-  let s = svgBase();
-  ESTACIONES_REAL.forEach((e) => {
-    const o = datosDia.find((x) => x.estacion === e.codigo && x.hora_utc === h);
-    let extra = null;
-    if (o && !o.dec.vientoCalma) {
-      const dir = o.dec.vientoDir; // de donde viene
-      const hacia = (dir + 180) % 360;
-      const rad = hacia * Math.PI / 180;
-      const len = 18 + Math.min(50, o.dec.vientoVel * 4);
-      extra = (x, y) => {
-        const x2 = x + Math.sin(rad) * len, y2 = y - Math.cos(rad) * len;
-        const px = -Math.cos(rad), py = Math.sin(rad);
-        return '<line x1="' + x.toFixed(1) + '" y1="' + y.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) +
-          '" stroke="#c0392b" stroke-width="4"/>' +
-          '<polygon points="' + x2.toFixed(1) + "," + y2.toFixed(1) + " " +
-          (x2 + px * 10 - Math.sin(rad) * 12).toFixed(1) + "," + (y2 + py * 10 + Math.cos(rad) * 12).toFixed(1) + " " +
-          (x2 - px * 10 - Math.sin(rad) * 12).toFixed(1) + "," + (y2 - py * 10 + Math.cos(rad) * 12).toFixed(1) +
-          '" fill="#c0392b"/>' +
-          '<text x="' + (x2 + 8).toFixed(1) + '" y="' + (y2 - 8).toFixed(1) + '" class="etiqueta-dato">' + o.dec.vientoVel + " m/s</text>";
-      };
-    } else if (o && o.dec.vientoCalma) {
-      extra = (x, y) => '<text x="' + (x + 16).toFixed(1) + '" y="' + (y + 24).toFixed(1) + '" class="etiqueta-dato">calma</text>';
-    }
-    s += puntoEstacion(e.codigo, extra);
-  });
-  svgEl.innerHTML = s + "</svg>";
-}
-function renderTimeline() {
-  const lista = datosDia.slice().sort((a, b) => (a.hora_utc - b.hora_utc) || (a.estacion < b.estacion ? -1 : 1));
-  const cont = $("lista-timeline");
-  const det = $("detalle-timeline");
-  if (!lista.length) { cont.innerHTML = vacioHTML("⏱️", "Sin observaciones este día."); if (det) det.innerHTML = ""; return; }
-  const horas = HORAS.map((h) => "<span>" + String(h).padStart(2, "0") + "</span>").join("");
-  const porHora = {};
-  const puntos = lista.map((o, i) => {
-    const idxEst = ESTACIONES_REAL.findIndex((e) => e.codigo === o.estacion);
-    const color = COLORES_SERIES[(idxEst < 0 ? 0 : idxEst) % COLORES_SERIES.length];
-    const j = (porHora[o.hora_utc] = (porHora[o.hora_utc] || 0) + 1) - 1;
-    const n = lista.filter((x) => x.hora_utc === o.hora_utc).length;
-    const left = (o.hora_utc / 21 * 100 + (j - (n - 1) / 2) * 1.6).toFixed(1);
-    const top = (j % 2 === 0) ? "32%" : "68%";
-    return '<button type="button" class="tl-punto" data-i="' + i + '" style="left:' + left + "%;top:" + top + ";background:" + color + '" title="' +
-      esc(NOMBRE_EST[o.estacion] || o.estacion) + " " + String(o.hora_utc).padStart(2, "0") + ':00 UTC"></button>';
-  }).join("");
-  cont.innerHTML = '<div class="tl-horas">' + horas + '</div><div class="tl-puntos"><div class="tl-eje"></div>' + puntos + "</div>";
-  const mostrar = (i) => {
-    const o = lista[i];
-    if (!o) return;
-    const d = o.dec, s1 = d.sec1 || {};
-    det.innerHTML = "<h3>" + esc(NOMBRE_EST[o.estacion] || o.estacion) + " — " + String(o.hora_utc).padStart(2, "0") + ":00 UTC (" + HORA_CUBA(o.hora_utc) + " Cuba)</h3>" +
-      "<p>" + tempColoreada(s1.temp) + (s1.ww ? " · " + esc(WW[s1.ww] || s1.ww) : "") +
-      (s1.lluvia != null && s1.lluvia > 0 ? " · lluvia " + s1.lluvia + " mm" : "") +
-      (o.nota ? ' · <em>"' + esc(o.nota) + '"</em>' : "") + "</p>" +
-      "<ul>" + resumenDecodificado(d).map((l) => "<li>" + l + "</li>").join("") + "</ul>" +
-      '<pre class="codigo">' + esc(o.synop) + "</pre>";
-    cont.querySelectorAll(".tl-punto").forEach((p) => p.classList.toggle("activo", Number(p.dataset.i) === i));
-  };
-  cont.querySelectorAll(".tl-punto").forEach((p) => p.addEventListener("click", () => mostrar(Number(p.dataset.i))));
-  mostrar(0);
-}
 function renderNotas() {
   const conNota = datosDia.filter((o) => o.nota && o.nota.trim());
   if (!conNota.length) { $("lista-notas").innerHTML = vacioHTML("🗒️", "Ningún observador dejó notas este día."); return; }
@@ -1534,95 +1351,33 @@ async function cargarRango(desde, hasta, estacion) {
   lista.sort((a, b) => (a.fecha + String(a.hora_utc).padStart(2, "0")) < (b.fecha + String(b.hora_utc).padStart(2, "0")) ? -1 : 1);
   return lista;
 }
-async function descargar(formato, desdeParam, hastaParam) {
-  const est = $("dl-estacion").value;
-  const desde = desdeParam || $("dl-desde").value || (fechasConDatos()[0] || fechaSel);
-  const hasta = hastaParam || $("dl-hasta").value || desde;
-  $("msg-mapas").textContent = "Preparando la descarga…";
-  const filas = await cargarRango(desde, hasta, est);
-  if (!filas.length) {
-    $("msg-mapas").textContent = "No hay observaciones en ese rango.";
-    return;
-  }
-  const base = "observaciones_pinar_" + desde;
-  const hoyTxt = new Date().toISOString().slice(0, 10);
-  const tamano = (s) => formatearTamano(new TextEncoder().encode(s).length);
-  if (formato === "synop") {
-    const contenido = filas.map((o) => o.synop + "\nNNNN\n").join("");
-    descargarArchivo(base + ".txt", contenido, "text/plain;charset=utf-8");
-    $("msg-mapas").textContent = "✓ Descargado el texto SYNOP (" + filas.length + " observación(es)) · " + tamano(contenido) + " · " + hoyTxt + ".";
-  } else if (formato === "xlsx") {
-    const ok = await cargarSheetJS();
-    if (!ok || !window.XLSX) {
-      const csv = aCSV(filas);
-      descargarArchivo(base + ".csv", csv, "text/csv;charset=utf-8");
-      $("msg-mapas").textContent = "No se pudo cargar la librería de Excel (hace falta conexión). Se descargó el CSV, que Excel abre igual · " + tamano(csv) + " · " + hoyTxt + ".";
-      return;
-    }
-    const cab = ["id", "estación", "nombre", "fecha", "hora UTC", "hora Cuba",
-      "temp °C", "rocío °C", "p. estación hPa", "p. mar hPa",
-      "tendencia", "cambio 3 h hPa", "viento dir°", "viento m/s",
-      "vis km", "nubosidad /8", "ww", "W1", "W2", "lluvia 6 h mm",
-      "lluvia 24 h mm", "t. máx °C", "t. mín °C",
-      "cambio 24 h hPa", "evap. 24 h mm", "nota", "SYNOP"];
-    const datos = filas.map((o) => {
-      const d = o.dec, s1 = d.sec1 || {};
-      return [o.id, o.estacion, NOMBRE_EST[o.estacion] || "", o.fecha, o.hora_utc,
-        (o.hora_utc - 4 + 24) % 24, s1.temp, s1.rocio, s1.pEst, s1.pMar,
-        s1.tendA, cambioConSignoJS(s1), d.vientoDir, d.vientoVel, d.visKm,
-        d.nubTotal, s1.ww, s1.w1, s1.w2, s1.lluvia, d.lluvia24h, d.tMax, d.tMin,
-        d.cambio24h, d.evap, o.nota || "", o.synop.replace(/\n/g, " ")];
-    });
-    const ws = XLSX.utils.aoa_to_sheet([cab].concat(datos));
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Observaciones");
-    XLSX.writeFile(wb, base + ".xlsx");
-    $("msg-mapas").textContent = "✓ Descargado el Excel (" + filas.length + " observación(es)) · " + hoyTxt + ".";
-  } else {
-    const csv = aCSV(filas);
-    descargarArchivo(base + ".csv", csv, "text/csv;charset=utf-8");
-    $("msg-mapas").textContent = "✓ Descargado el CSV (" + filas.length + " observación(es)) · " + tamano(csv) + " · " + hoyTxt + ".";
-  }
-}
-// Descarga del mes completo en un solo Excel (función 22).
-async function descargarMes() {
-  const [anio, mes] = calMes.split("-").map(Number);
-  const desde = calMes + "-01";
-  const hasta = calMes + "-" + String(diasDelMes(anio, mes)).padStart(2, "0");
-  await descargar("xlsx", desde, hasta);
-  mostrarVista("descargas");
-}
-
 /* ---------------- Cambio de vista ---------------- */
+// 28 nov 2026: se quitaron las vistas de mapas, línea de tiempo,
+// temperatura conjunta, observado vs pronóstico y turno. "Buscar" y
+// "Descargas" se unieron en "observaciones": una lista, filtros y
+// descarga de lo elegido. Quedan 16 vistas.
 const RENDER = {
   "ultimas": renderUltimas, "atrasadas": renderAtrasadas,
-  "mapa-estaciones": renderMapaEstaciones, "resumen-dia": renderResumen,
-  "buscar": renderBuscar, "ver-codigo": renderVerCodigo,
+  "resumen-dia": renderResumen, "observaciones": renderObservaciones,
+  "ver-codigo": renderVerCodigo,
   "lluvia24": renderLluvia24, "graficas": renderGraficas,
   "sin-conexion": renderCache, "comparar": renderComparar,
   "alertas": renderAlertas, "pronostico": renderPronostico,
   "archivo": renderArchivo, "sospechosos": renderSospechosos,
-  "mapa-lluvia": renderMapaLluvia, "mapa-temp": renderMapaTemp,
-  "viento": renderViento, "linea-tiempo": renderTimeline, "notas": renderNotas,
-  "descargas": () => {},
-  "mapas": renderMapas, "calendario": renderCalendario, "estadistica-mes": renderEstadisticaMes,
-  "comparar-pronostico": renderCompararPronostico, "grafica-conjunta": renderGraficaConjunta,
-  "turno": renderTurno,
+  "notas": renderNotas,
+  "calendario": renderCalendario, "estadistica-mes": renderEstadisticaMes,
 };
 const VISTAS_NOMBRES = {
   "ultimas": "Último dato por estación", "atrasadas": "Estaciones atrasadas",
-  "mapa-estaciones": "Mapa de estaciones", "resumen-dia": "Resumen del día",
-  "buscar": "Buscar observaciones", "ver-codigo": "Código y decodificado",
+  "resumen-dia": "Resumen del día", "observaciones": "Todas las observaciones",
+  "ver-codigo": "Código y decodificado",
   "lluvia24": "Lluvia 24 h", "graficas": "Gráficas del día",
   "sin-conexion": "Sin conexión", "comparar": "Comparar estaciones",
   "alertas": "Alertas", "pronostico": "Pronóstico del día",
   "archivo": "Días y archivos", "sospechosos": "Datos sospechosos",
-  "mapa-lluvia": "Mapa de lluvia", "mapa-temp": "Mapa de temperatura",
-  "viento": "Mapa de viento", "linea-tiempo": "Línea de tiempo", "notas": "Notas",
-  "descargas": "Descargas",
-  "mapas": "Todos los mapas", "calendario": "Calendario del mes",
-  "estadistica-mes": "Estadística del mes", "comparar-pronostico": "Observado vs pronóstico",
-  "grafica-conjunta": "Temperatura conjunta", "turno": "Modo turno",
+  "notas": "Notas",
+  "calendario": "Calendario del mes",
+  "estadistica-mes": "Estadística del mes",
 };
 function mostrarVista(id) {
   document.querySelectorAll(".vista").forEach((v) => { v.hidden = true; });
@@ -1648,28 +1403,20 @@ function mostrarVista(id) {
 function llenarSelectsFijos() {
   const optsEst = '<option value="">Todas</option>' +
     ESTACIONES_REAL.map((e) => '<option value="' + e.codigo + '">' + e.nombre + "</option>").join("");
-  ["dl-estacion", "f-estacion", "g-estacion"].forEach((id) => { $(id).innerHTML = optsEst; });
+  ["obs-estacion", "g-estacion"].forEach((id) => { $(id).innerHTML = optsEst; });
   const optsHora = HORAS.map((h) => '<option value="' + h + '">' + String(h).padStart(2, "0") + ":00 UTC (" + HORA_CUBA(h) + " Cuba)</option>").join("");
-  ["c-hora", "mt-hora", "v-hora", "mapas-hora"].forEach((id) => { $(id).innerHTML = optsHora; });
+  $("c-hora").innerHTML = optsHora;
   const optsWw = '<option value="">Cualquiera</option>' +
     Object.keys(WW).map((k) => '<option value="' + k + '">' + k + " – " + WW[k] + "</option>").join("");
-  $("f-ww").innerHTML = optsWw;
+  $("obs-ww").innerHTML = optsWw;
   const ultHora = Math.max.apply(null, HORAS.filter((h) => {
     const hoy = new Date().getUTCHours();
     return h <= hoy;
   }).concat([12]));
   $("c-hora").value = String(ultHora);
-  $("mt-hora").value = String(ultHora);
-  $("v-hora").value = String(ultHora);
-  $("mapas-hora").value = String(ultHora);
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
-  // Contorno de la provincia
-  try {
-    const r = await fetch("provincia.json");
-    provincia = await r.json();
-  } catch (e) { provincia = null; }
   llenarSelectsFijos();
   // Fecha: la última con datos (o hoy)
   await cargarArbol();
@@ -1677,8 +1424,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   const hoy = new Date().toISOString().slice(0, 10);
   fechaSel = fechas.length ? fechas[fechas.length - 1] : hoy;
   $("fecha").value = fechaSel;
-  $("dl-desde").value = fechaSel; $("dl-hasta").value = fechaSel;
-  $("f-desde").value = fechaSel; $("f-hasta").value = fechaSel;
+  // La lista de observaciones arranca con los últimos 7 días.
+  const hace7 = new Date(new Date(fechaSel + "T00:00:00Z").getTime() - 6 * 86400000)
+    .toISOString().slice(0, 10);
+  $("obs-desde").value = hace7; $("obs-hasta").value = fechaSel;
 
   $("fecha").addEventListener("change", async () => {
     fechaSel = $("fecha").value;
@@ -1691,20 +1440,46 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("sel-obs").addEventListener("change", renderVerCodigo);
   $("g-estacion").addEventListener("change", renderGraficas);
   $("c-hora").addEventListener("change", renderComparar);
-  $("mt-hora").addEventListener("change", renderMapaTemp);
-  $("v-hora").addEventListener("change", renderViento);
-  $("btn-buscar").addEventListener("click", renderBuscar);
+  // Lista de observaciones: el rango se carga con "Buscar"; los demás
+  // filtros se aplican en memoria, al instante.
+  $("btn-obs-buscar").addEventListener("click", cargarObservaciones);
+  $("btn-obs-todo").addEventListener("click", async () => {
+    const fechas = fechasConDatos();
+    if (!fechas.length) return;
+    $("obs-desde").value = fechas[0];
+    $("obs-hasta").value = fechas[fechas.length - 1];
+    await cargarObservaciones();
+  });
+  $("btn-obs-limpiar").addEventListener("click", () => {
+    $("obs-estacion").value = "";
+    $("obs-hora").value = ""; $("obs-estado").value = ""; $("obs-ww").value = "";
+    $("obs-lluvia").value = ""; $("obs-temp-min").value = ""; $("obs-temp-max").value = "";
+    $("obs-texto").value = "";
+    construirChips("obs-estacion", "chips-obs-estacion", renderTablaObs);
+    renderTablaObs();
+  });
+  ["obs-hora", "obs-estado", "obs-ww"].forEach((id) => {
+    $(id).addEventListener("change", renderTablaObs);
+  });
+  ["obs-lluvia", "obs-temp-min", "obs-temp-max", "obs-texto"].forEach((id) => {
+    $(id).addEventListener("input", renderTablaObs);
+  });
+  $("btn-obs-sel-todo").addEventListener("click", () => {
+    obsFiltradas.forEach((o) => { obsSeleccion[o.id] = true; });
+    renderTablaObs();
+  });
+  $("btn-obs-sel-nada").addEventListener("click", () => {
+    obsSeleccion = {};
+    renderTablaObs();
+  });
+  $("btn-obs-csv").addEventListener("click", () => descargarObs("csv"));
+  $("btn-obs-xlsx").addEventListener("click", () => descargarObs("xlsx"));
+  $("btn-obs-synop").addEventListener("click", () => descargarObs("synop"));
   $("btn-copiar-pronostico").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(textoPronostico()); $("btn-copiar-pronostico").textContent = "Copiado ✓"; }
     catch (e) { $("btn-copiar-pronostico").textContent = "No se pudo copiar"; }
     setTimeout(() => { $("btn-copiar-pronostico").textContent = "Copiar la tabla"; }, 2000);
   });
-  $("btn-csv").addEventListener("click", () => descargar("csv"));
-  $("btn-xlsx").addEventListener("click", () => descargar("xlsx"));
-  $("btn-synop").addEventListener("click", () => descargar("synop"));
-  $("btn-actualizar-mapas").addEventListener("click", () => generarMapa("todos"));
-  $("btn-regen-lluvia").addEventListener("click", () => generarMapa("lluvia"));
-  $("btn-regen-temp").addEventListener("click", () => generarMapa("temperatura"));
   $("btn-limpiar-cache").addEventListener("click", () => {
     if (!confirm("¿Borrar los datos guardados en este navegador? Después habrá que volver a cargarlos de GitHub.")) return;
     Object.keys(localStorage).filter((k) => k.indexOf("gh_") === 0).forEach((k) => localStorage.removeItem(k));
@@ -1782,19 +1557,25 @@ document.addEventListener("DOMContentLoaded", async () => {
     $("bi-actualizar").textContent = "↻ Actualizar";
     showToast("✓ Actualizado");
   });
-  $("bi-csv").addEventListener("click", () => descargar("csv"));
+  $("bi-csv").addEventListener("click", descargarDiaCSV);
   $("bi-ultimas").addEventListener("click", () => mostrarVista("ultimas"));
-  $("bi-buscar").addEventListener("click", () => mostrarVista("buscar"));
+  $("bi-obs").addEventListener("click", () => mostrarVista("observaciones"));
   // Orden de las tarjetas de último dato (diseño 25).
   $("orden-ultimas").addEventListener("change", renderUltimas);
   // Copiar código (diseño 27): un solo controlador para todos los botones.
   document.addEventListener("click", async (ev) => {
     const b = ev.target.closest("[data-copiar-id]");
     if (!b) return;
-    const o = datosDia.find((x) => x.id === b.dataset.copiarId);
+    const o = (obsLista.find((x) => x.id === b.dataset.copiarId)) || datosDia.find((x) => x.id === b.dataset.copiarId);
     if (!o) return;
     try { await navigator.clipboard.writeText(o.synop); showToast("✓ Código copiado"); }
     catch (e) { showToast("No se pudo copiar"); }
+  });
+  // Botón "Ver" de la lista: abre la observación en "ver-codigo".
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-ver-id]");
+    if (!b) return;
+    verObservacion(b.dataset.verId, b.dataset.verFecha);
   });
   $("btn-copiar-codigo").addEventListener("click", async () => {
     const o = obsSeleccionada();
@@ -1802,9 +1583,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     try { await navigator.clipboard.writeText(o.synop); showToast("✓ Código copiado"); }
     catch (e) { showToast("No se pudo copiar"); }
   });
-  // Mapas unificados (diseño 36).
-  $("sel-mapa").addEventListener("change", renderMapas);
-  $("mapas-hora").addEventListener("change", renderMapas);
   // Calendario del mes (función 21) y estadística del mes (función 28).
   calMes = fechaSel.slice(0, 7);
   $("est-mes").value = calMes;
@@ -1827,17 +1605,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("est-mes").addEventListener("change", () => {
     if ($("est-mes").value) { calMes = $("est-mes").value; renderEstadisticaMes(); }
   });
-  // Pronóstico del día: guardar, borrar y compartir (función 25).
-  $("btn-guardar-pronostico").addEventListener("click", guardarPronosticoDia);
-  $("btn-borrar-pronostico").addEventListener("click", borrarPronosticoDia);
   function compartir(texto, asunto) {
     const t = encodeURIComponent(texto);
     return { wa: "https://wa.me/?text=" + t, mail: "mailto:?subject=" + encodeURIComponent(asunto) + "&body=" + t };
   }
-  $("btn-wa-pronostico").addEventListener("click", () => { window.open(compartir(textoCompararPronostico(), "Observado vs pronóstico " + fechaSel).wa, "_blank"); });
-  $("btn-mail-pronostico").addEventListener("click", () => { window.location.href = compartir(textoCompararPronostico(), "Observado vs pronóstico " + fechaSel).mail; });
-  // Mes completo en un Excel (función 22).
-  $("btn-mes-xlsx").addEventListener("click", descargarMes);
   // Resumen del día: imprimir (función 23) y compartir (función 24).
   $("btn-imprimir-resumen").addEventListener("click", () => window.print());
   $("btn-wa-resumen").addEventListener("click", () => { window.open(compartir(textoPronostico(), "Resumen del día " + fechaSel).wa, "_blank"); });
@@ -1863,9 +1634,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btn-confirmar-marca").addEventListener("click", confirmarMarca);
   $("btn-quitar-marca").addEventListener("click", quitarMarca);
   $("btn-cancelar-marca").addEventListener("click", () => { $("form-marcar").hidden = true; });
-  // Modo turno (función 30).
-  $("sel-turno").addEventListener("change", renderTurno);
-  construirChipsTurno();
   // Estaciones como chips en fila (diseño 39): sincronizan el select oculto.
   function construirChips(selectId, chipsId, alCambiar) {
     const cont = $(chipsId), sel = $(selectId);
@@ -1884,8 +1652,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     };
     pintar();
   }
-  construirChips("dl-estacion", "chips-dl-estacion");
-  construirChips("f-estacion", "chips-f-estacion", renderBuscar);
+  construirChips("obs-estacion", "chips-obs-estacion", renderTablaObs);
   construirChips("g-estacion", "chips-g-estacion", renderGraficas);
   // Buscadores sobre cada tabla (diseño 24).
   conectarBuscador("buscador-ultimas", "tarjetas-ultimas");

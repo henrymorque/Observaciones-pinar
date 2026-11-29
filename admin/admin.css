@@ -305,17 +305,7 @@ html[data-tema="oscuro"] .codigo .g-sec5 { color: #ffcc80; }
 }
 .tarjeta-editar h3 { margin-top: 0; color: var(--azul-claro); }
 
-/* ---------- Mapas, alertas, notas, línea de tiempo ---------- */
-.detalle { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; box-shadow: var(--sombra); padding: 12px 16px; margin-top: 12px; }
-.detalle h3 { margin-top: 0; color: var(--azul-claro); }
-.mapa-svg { width: 100%; height: auto; background: #f4f7fb; border: 1px solid var(--borde); border-radius: 12px; }
-html[data-tema="oscuro"] .mapa-svg { background: #16222f; }
-.mapa-svg .etiqueta { font-size: 15px; font-weight: bold; fill: #0f2a4a; }
-html[data-tema="oscuro"] .mapa-svg .etiqueta { fill: #dbe7f3; }
-.mapa-svg .etiqueta-dato { font-size: 13px; fill: #1d4a7a; font-weight: 600; }
-html[data-tema="oscuro"] .mapa-svg .etiqueta-dato { fill: #9fc3e8; }
-.mapa-svg .est { cursor: pointer; }
-.mapa-img { width: 100%; max-width: 1000px; border: 1px solid var(--borde); border-radius: 12px; }
+/* ---------- Alertas y notas ---------- */
 .alerta {
   background: #fff3e0; border: 1px solid #f0ad4e; border-left: 6px solid var(--naranja);
   padding: 10px 12px; border-radius: 8px; margin-bottom: 8px;
@@ -323,10 +313,6 @@ html[data-tema="oscuro"] .mapa-svg .etiqueta-dato { fill: #9fc3e8; }
 html[data-tema="oscuro"] .alerta { background: #33260f; }
 .alerta.sospechoso { background: var(--rojo-claro); border-color: #e57373; border-left-color: var(--rojo); }
 .barra { height: 18px; background: #2b7cd3; border-radius: 4px; min-width: 2px; }
-.timeline .tl-item, .tl-item {
-  background: var(--tarjeta); border: 1px solid var(--borde); border-left: 5px solid var(--azul-claro);
-  border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; box-shadow: var(--sombra);
-}
 .nota {
   background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 10px;
   padding: 12px 14px; margin-bottom: 10px; box-shadow: var(--sombra);
@@ -335,34 +321,28 @@ html[data-tema="oscuro"] .alerta { background: #33260f; }
 .cita-nota::before { content: "\201C"; font-size: 34px; line-height: 0; color: var(--amarillo); vertical-align: -8px; margin-right: 4px; }
 .cita-nota .nota-meta { display: block; font-style: normal; font-size: 13px; color: var(--gris); margin-top: 6px; }
 canvas { width: 100%; max-width: 900px; height: auto; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; }
-.leyenda { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 10px; font-size: 14px; }
-.leyenda button { background: none; border: none; cursor: pointer; font-size: 14px; color: var(--texto); padding: 4px 6px; border-radius: 6px; }
-.leyenda button.apagada { opacity: .35; text-decoration: line-through; }
-.leyenda .muestra { display: inline-block; width: 22px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
 
-/* ---------- Franja de línea de tiempo ---------- */
-.timeline-franja { position: relative; padding: 26px 8px 10px; overflow-x: auto; }
-.timeline-franja .tl-eje {
-  position: absolute; left: 8px; right: 8px; top: 52px; height: 3px;
-  background: var(--borde-fuerte); border-radius: 2px;
+/* ---------- Lista de observaciones ---------- */
+.barra-seleccion {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 10px;
+  padding: 10px 14px; margin-bottom: 12px; font-size: 15px; font-weight: 600;
+  color: var(--azul-claro); box-shadow: var(--sombra);
 }
-.timeline-franja .tl-horas { display: flex; justify-content: space-between; font-size: 12px; color: var(--gris); margin-bottom: 26px; }
-.timeline-franja .tl-puntos { position: relative; height: 56px; }
-.timeline-franja .tl-puntos .tl-eje {
-  position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px;
-  background: var(--borde-fuerte); border-radius: 2px;
+/* Los botones .btn-mini son blancos para el encabezado oscuro; aquí van
+   con el estilo claro de la página. */
+.barra-seleccion .btn-mini {
+  border: 1.5px solid var(--azul-claro); background: var(--tarjeta);
+  color: var(--azul-claro);
 }
-.tl-punto {
-  position: absolute; top: 50%; transform: translate(-50%, -50%);
-  width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid #fff;
-  box-shadow: var(--sombra); cursor: pointer; padding: 0;
-}
-.tl-punto:hover { transform: translate(-50%, -50%) scale(1.2); }
-.tl-punto.activo { outline: 3px solid var(--amarillo); }
-.tl-punto .tl-etiqueta {
-  position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
-  font-size: 11px; font-weight: 700; color: var(--texto); white-space: nowrap;
-}
+#tabla-obs { overflow-x: auto; }
+#tabla-obs td:nth-child(1), #tabla-obs th:nth-child(1) { text-align: center; }
+#tabla-obs td:nth-child(2), #tabla-obs td:nth-child(3) { white-space: nowrap; }
+.obs-check { width: 20px; height: 20px; accent-color: var(--azul-claro); cursor: pointer; }
+.estado-completa { color: var(--verde); font-weight: 700; }
+.estado-faltas { color: #8d6e00; font-weight: 700; }
+html[data-tema="oscuro"] .estado-faltas { color: #ffd54f; }
+.estado-sospechosa { color: var(--rojo); font-weight: 700; }
 
 /* ---------- Calendario ---------- */
 .cal-titulo { font-size: 17px; font-weight: 700; color: var(--azul-claro); align-self: center; }
