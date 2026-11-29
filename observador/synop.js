@@ -615,12 +615,16 @@ function generarSynop(obs) {
     const d = (g) => (g == null || g === "" ? "//" : pad(Math.round(Number(g) / 10) % 36, 2));
     sec3.push("56" + d(obs.dirBajas) + d(obs.dirMedias) + d(obs.dirAltas));
   }
-  // Grupos 1 y 2 (máx/mín): en todas las horas, si se tiene el dato.
-  // Si se marcó como faltante, se escribe con barritas (1//// / 2////).
-  if (obs.faltaTMax) sec3.push("1////");
-  else if (obs.tMax != null && obs.tMax !== "") sec3.push("1" + tempCod(obs.tMax));
-  if (obs.faltaTMin) sec3.push("2////");
-  else if (obs.tMin != null && obs.tMin !== "") sec3.push("2" + tempCod(obs.tMin));
+  // Grupos 1 y 2 (máx/mín): SOLO en las horas principales (00, 06, 12,
+  // 18). En las intermedias no van, ni con barritas (Henry, 28 nov
+  // 2026): las casillas ni aparecen, y un valor copiado o de un
+  // borrador tampoco se cuela en el código.
+  if (esPrincipal(obs.hora)) {
+    if (obs.faltaTMax) sec3.push("1////");
+    else if (obs.tMax != null && obs.tMax !== "") sec3.push("1" + tempCod(obs.tMax));
+    if (obs.faltaTMin) sec3.push("2////");
+    else if (obs.tMin != null && obs.tMin !== "") sec3.push("2" + tempCod(obs.tMin));
+  }
   // 3EsnTsTs: E + temperatura mínima del suelo (siempre /// en Cuba)
   let tsTs = "///";
   if (obs.sueloTmin != null && obs.sueloTmin !== "") tsTs = tempCod(obs.sueloTmin);

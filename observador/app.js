@@ -460,6 +460,11 @@ function actualizarSecciones() {
   // ya no se esconde en las intermedias. La evaporación sí sigue
   // solo a las 12 UTC, por decisión nacional (28 nov 2026).
   $("fila-evap").style.display = hora === 12 ? "" : "none";
+  // La máxima y la mínima solo van en las horas principales (00, 06,
+  // 12, 18): en las intermedias las casillas ni aparecen (Henry, 28 nov
+  // 2026). Los valores que hubiera no se borran: reaparecen si se
+  // vuelve a una hora principal.
+  $("fila-tmax-tmin").style.display = esPrincipal(hora) ? "" : "none";
   const mes = $("fecha").value ? Number($("fecha").value.slice(5, 7)) : new Date().getUTCMonth() + 1;
   const temporada = enTemporadaCiclonica(mes);
   $("bloque-grupo0").style.display = temporada ? "" : "none";

@@ -226,7 +226,7 @@
   <!-- ============ SECCIÓN 3 (todas las horas, en el orden de los grupos) ============ -->
   <section class="tarjeta" id="sec-3">
     <h2>3 · 📊 Valores del día (Sección 3)</h2>
-    <p class="ayuda">Se llena en todas las horas, principales e intermedias.</p>
+    <p class="ayuda">Se llena en todas las horas, principales e intermedias. La máxima y la mínima solo van en las principales (00, 06, 12 y 18).</p>
     <div id="campos-sec3">
       <h3>Estado del cielo en el trópico (grupo 0)</h3>
       <div id="bloque-grupo0">
@@ -261,7 +261,7 @@
         </div>
       </div>
 
-      <div class="fila">
+      <div class="fila" id="fila-tmax-tmin">
         <div class="campo">
           <label>Temperatura máxima (°C)
             <span class="campo-signo"><input type="number" id="tMax" min="-10" max="45" step="0.1" inputmode="decimal"><button type="button" class="btn-signo" data-para="tMax" aria-label="Cambiar signo">+/−</button></span>

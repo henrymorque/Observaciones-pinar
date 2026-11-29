@@ -8,7 +8,7 @@
    - NO se confía en Background Sync: el envío se reintenta al abrir
      la página, cuando vuelve la conexión (evento online) y con el
      botón "Sincronizar ahora". */
-const CACHE = "synop-pinar-gh-v12"; // v12 (28 nov 2026): botón "No llovió en 24 horas" (Henry): pone 0 mm explícito y el grupo 7R24 no va en el código
+const CACHE = "synop-pinar-gh-v13"; // v13 (28 nov 2026): máx/mín solo en horas principales (Henry): las casillas se esconden en las intermedias y los grupos 1/2 no van en el código fuera de las principales
 const ARCHIVOS = [
   "./",
   "./index.html",
