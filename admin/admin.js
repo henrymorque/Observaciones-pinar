@@ -708,6 +708,51 @@ function renderVerCodigo() {
 }
 
 /* ---------------- Corregir una observación (desde el admin) ---------------- */
+/* Identificativos de clave iR / iX en el formulario de edición
+   (Henry, 28 nov 2026): igual que en la página del observador, el
+   iR y el iX son rellenables y los grupos 6 y 7 dependen de ellos.
+   "Automático" los calcula de los datos (derivarIRIX). Al abrir la
+   edición se muestra el valor que trae la observación (el guardado,
+   o el decodificado de su código si es una del archivo, que no lo
+   trae guardado); en horas principales no se ofrecen el 2 ni el 3. */
+const ED_IR_OPC = {
+  "0": "0 — Lluvia en la Sección 1 y en la 3",
+  "1": "1 — Lluvia solo en la Sección 1",
+  "2": "2 — Lluvia solo en la Sección 3",
+  "3": "3 — En ninguna: no llovió (0 mm)",
+  "4": "4 — En ninguna: no hay dato de lluvia",
+};
+const ED_IX_OPC = {
+  "1": "1 — Grupo 7 incluido",
+  "2": "2 — Grupo 7 omitido (sin fenómeno)",
+  "3": "3 — Grupo 7 omitido (sin dato)",
+};
+function llenarSelectEdIRIX(hora, valorIR, valorIX) {
+  const ir = $("ed-iR"), ix = $("ed-iX");
+  if (!ir || !ix) return;
+  const principal = esPrincipal(Number(hora));
+  const ofrecidas = principal ? ["0", "1", "4"] : ["0", "1", "2", "3", "4"];
+  ir.innerHTML = "";
+  const oAuto = document.createElement("option");
+  oAuto.value = "auto"; oAuto.textContent = "Automático (según los datos)";
+  ir.appendChild(oAuto);
+  ofrecidas.forEach((k) => {
+    const o = document.createElement("option");
+    o.value = k; o.textContent = ED_IR_OPC[k];
+    ir.appendChild(o);
+  });
+  ix.innerHTML = "";
+  const oAutoX = document.createElement("option");
+  oAutoX.value = "auto"; oAutoX.textContent = "Automático (según los datos)";
+  ix.appendChild(oAutoX);
+  Object.keys(ED_IX_OPC).forEach((k) => {
+    const o = document.createElement("option");
+    o.value = k; o.textContent = ED_IX_OPC[k];
+    ix.appendChild(o);
+  });
+  ir.value = (valorIR != null && ofrecidas.includes(String(valorIR))) ? String(valorIR) : "auto";
+  ix.value = (valorIX != null && "123".includes(String(valorIX))) ? String(valorIX) : "auto";
+}
 function abrirEdicion() {
   const o = obsSeleccionada();
   if (!o) return;
@@ -720,6 +765,10 @@ function abrirEdicion() {
   poner("ed-lluvia6", d.lluvia6h); poner("ed-lluvia24", d.lluvia24h);
   poner("ed-tmax", d.tMax); poner("ed-tmin", d.tMin); poner("ed-cambio24", d.cambio24h);
   poner("ed-nota", o.nota || "");
+  // iR/iX: el valor guardado, o el decodificado del código (las del
+  // archivo no lo traen guardado), o "Automático" si no hay ninguno.
+  const dec = o.dec || {};
+  llenarSelectEdIRIX(o.hora_utc, d.iR != null ? d.iR : dec.iR, d.iX != null ? d.iX : dec.iX);
   $("form-editar").hidden = false;
   $("form-marcar").hidden = true;
   $("msg-edicion").textContent = "";
@@ -738,6 +787,12 @@ function leerEdicion() {
   else { d.vientoCalma = false; d.vientoDir = num("ed-vientodir"); }
   d.lluvia6h = num("ed-lluvia6"); d.lluvia24h = num("ed-lluvia24");
   d.tMax = num("ed-tmax"); d.tMin = num("ed-tmin"); d.cambio24h = num("ed-cambio24");
+  // iR/iX rellenables: "Automático" borra el valor guardado (se deriva
+  // de los datos); un valor elegido manda sobre los grupos 6 y 7.
+  const selIR = $("ed-iR") ? $("ed-iR").value : "auto";
+  const selIX = $("ed-iX") ? $("ed-iX").value : "auto";
+  if (selIR === "auto") delete d.iR; else d.iR = selIR;
+  if (selIX === "auto") delete d.iX; else d.iX = selIX;
   return d;
 }
 function actualizarVistaPreviaEdicion() {
@@ -748,7 +803,10 @@ function actualizarVistaPreviaEdicion() {
     return;
   }
   const r = generarSynop(d);
-  $("vista-previa-edicion").innerHTML = colorearSynop(r.synop);
+  let html = colorearSynop(r.synop);
+  if (r.advertencias && r.advertencias.length)
+    html += '<p class="aviso-edicion">' + r.advertencias.map((a) => "⚠️ " + esc(a)).join("<br>") + "</p>";
+  $("vista-previa-edicion").innerHTML = html;
 }
 async function guardarEdicion() {
   const o = obsSeleccionada();
@@ -1797,7 +1855,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btn-editar-obs").addEventListener("click", abrirEdicion);
   $("btn-guardar-edicion").addEventListener("click", guardarEdicion);
   $("btn-cancelar-edicion").addEventListener("click", () => { $("form-editar").hidden = true; });
-  $("form-editar").querySelectorAll("input").forEach((inp) => inp.addEventListener("input", actualizarVistaPreviaEdicion));
+  $("form-editar").querySelectorAll("input, select").forEach((inp) => {
+  inp.addEventListener("input", actualizarVistaPreviaEdicion);
+  inp.addEventListener("change", actualizarVistaPreviaEdicion);
+});
   $("btn-marcar-sospechosa").addEventListener("click", abrirMarcar);
   $("btn-confirmar-marca").addEventListener("click", confirmarMarca);
   $("btn-quitar-marca").addEventListener("click", quitarMarca);

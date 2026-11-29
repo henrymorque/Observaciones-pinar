@@ -290,6 +290,8 @@ html[data-tema="oscuro"] .codigo { background: #0e1620; }
 .codigo .g-sec3 { color: #2e7d32; font-weight: 600; }
 .codigo .g-sec5 { color: #b26a00; }
 .codigo .g-fin { color: #5a6b7d; }
+.aviso-edicion { color: #8d6e00; font-size: 14px; margin: 8px 0 0; }
+html[data-tema="oscuro"] .aviso-edicion { color: #ffd54f; }
 html[data-tema="oscuro"] .codigo .g-aaxx { color: #90caf9; }
 html[data-tema="oscuro"] .codigo .g-est { color: #ce93d8; }
 html[data-tema="oscuro"] .codigo .g-sec1 { color: #64b5f6; }

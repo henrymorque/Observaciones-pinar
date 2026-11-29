@@ -12,8 +12,8 @@
      fuera de temporada se usa 56DLDMDH.
    - Horas principales: 00/06/12/18 UTC. Intermedias: 03/09/15/21 UTC.
      Máx/mín (grupos 1 y 2 de la Sección 3), evaporación (5EEEiE, solo
-     00/06/12) y cambio de presión 24 h (58/59) y lluvia 24 h (grupo 7)
-     solo en horas principales.
+     12 UTC por decisión nacional) y cambio de presión 24 h (58/59) y
+     lluvia 24 h (grupo 7) solo en horas principales.
    - Sección 5 nacional (Cuba): grupo 1 (1dLdLvLvL) y grupo 2 (2dMdMdHdH).
    - EL CMP DE PINAR DEL RÍO NO ES ESTACIÓN (solo pluviómetro): no está
      en la lista de estaciones.
@@ -26,7 +26,7 @@
 const ESTACIONES = [
   { codigo: "78310", nombre: "Cabo de San Antonio", municipio: "Sandino", lat: 21.8640, lon: -84.9204 },
   { codigo: "78312", nombre: "Santa Lucía", municipio: "Minas de Matahambre", lat: 22.6595, lon: -83.9618 },
-  { codigo: "78313", nombre: "Isabel Rubio", municipio: "Guane", lat: 22.1626, lon: -84.0990 },
+  { codigo: "78313", nombre: "Isabel Rubio", municipio: "Sandino", lat: 22.1626, lon: -84.0990 },
   { codigo: "78314", nombre: "San Juan y Martínez", municipio: "San Juan y Martínez", lat: 22.2833, lon: -83.8183 },
   { codigo: "78315", nombre: "La Ceniza", municipio: "Pinar del Río", lat: 22.404613, lon: -83.653921 },
   { codigo: "78316", nombre: "La Palma", municipio: "La Palma", lat: 22.7526, lon: -83.5574 },
@@ -169,9 +169,9 @@ const EC_57 = { // Tabla 27 (grupo 57): ángulo de elevación de la cima
   "0": "Cimas no visibles", "1": "45° o más", "2": "30°", "3": "20°",
   "4": "15°", "5": "12°", "6": "9°", "7": "7°", "8": "6°", "9": "Menos de 5°",
 };
-const ESTADO_SUELO = {
-  "0": "Seco", "1": "Mojado", "2": "Húmedo (agua en pequeñas charcas)",
-  "3": "Inundado", "4": "Congelado", "5": "Cristalizado",
+const ESTADO_SUELO = { // Tabla 21 (FM-12 cubano)
+  "0": "Seco", "1": "Húmedo", "2": "Mojado (agua estancada en charcos)",
+  "3": "Inundado", "4": "Congelado", "5": "Cencellada (hielo liso)",
   "6": "Polvo o arena sin cubrir todo el suelo",
   "7": "Delgada capa de polvo o arena cubriendo todo el suelo",
   "8": "Mediana o espesa capa de polvo o arena cubriendo todo el suelo",
@@ -181,11 +181,35 @@ const VEL_NUBES = { // vLvL (Sección 5, grupo 1): velocidad relativa
   "01": "Muy lentas", "02": "Lentas", "03": "Normales",
   "04": "Rápidas", "05": "Muy rápidas",
 };
-const VV_ESPECIAL = { // Códigos VV 90-99 (visibilidad reducida por niebla)
-  "90": "Menos de 50 m", "91": "50 m", "92": "200 m", "93": "500 m",
-  "94": "1 km", "95": "2 km", "96": "4 km", "97": "10 km",
-  "98": "20 km", "99": "50 km o más",
-};
+const VV_TABLA = (() => { // Tabla 6 (VV): TODAS las cifras de clave válidas (95).
+  // 00 = menos de 0,1 km; 01-50 = 0,1-5,0 km; 51-55 no se usan;
+  // 56-80 = 6-30 km; 81-88 = 35-70 km; 89 = más de 70 km.
+  // Década 90-99: el FM-12 cubano dice que es para la visibilidad en
+  // el mar (regla 3.2.4.1.3), PERO las estaciones de Pinar la usan en
+  // la práctica (51 casos en el archivo: 90 y 99), así que se deja
+  // como valor de visibilidad. Lo que NO se hace es mezclarla con la
+  // niebla: la niebla es un fenómeno (ww 40-49) y va en el grupo 7,
+  // nunca en la casilla de visibilidad (colega de Henry, 28 nov 2026).
+  const t = [{ c: "00", km: 0.05, txt: "menos de 0,1 km" }];
+  for (let c = 1; c <= 50; c++) {
+    const km = c / 10;
+    t.push({ c: String(c).padStart(2, "0"), km, txt: String(km).replace(".", ",") + " km" });
+  }
+  for (let c = 56; c <= 80; c++) t.push({ c: String(c), km: c - 50, txt: (c - 50) + " km" });
+  for (let c = 81; c <= 88; c++) t.push({ c: String(c), km: 30 + (c - 80) * 5, txt: (30 + (c - 80) * 5) + " km" });
+  t.push({ c: "89", km: 75, txt: "más de 70 km" });
+  t.push({ c: "90", km: 0.05, txt: "menos de 0,05 km" });
+  t.push({ c: "91", km: 0.05, txt: "0,05 km" });
+  t.push({ c: "92", km: 0.2, txt: "0,2 km" });
+  t.push({ c: "93", km: 0.5, txt: "0,5 km" });
+  t.push({ c: "94", km: 1, txt: "1 km" });
+  t.push({ c: "95", km: 2, txt: "2 km" });
+  t.push({ c: "96", km: 4, txt: "4 km" });
+  t.push({ c: "97", km: 10, txt: "10 km" });
+  t.push({ c: "98", km: 20, txt: "20 km" });
+  t.push({ c: "99", km: 50, txt: "50 km o más" });
+  return t;
+})();
 
 /* ---------------- Funciones de codificación --------------------------- */
 const pad = (n, l) => String(n).padStart(l, "0");
@@ -203,16 +227,13 @@ function vvDeKm(km) {
   if (km <= 70) return pad(80 + Math.round((km - 30) / 5), 2);
   return "89";
 }
-/** Código VV -> visibilidad en km (aproximada, Tabla 6 cubana). */
+/** Código VV -> visibilidad en km (aproximada, Tabla 6 cubana).
+    Se busca en VV_TABLA: antes el caso 90-99 devolvía el propio
+    código como km (vvAKm("90") daba 90 km, falso). */
 function vvAKm(vv) {
   if (vv === "//") return null;
-  const v = Number(vv);
-  if (vv === "00") return 0.05;
-  if (v >= 1 && v <= 50) return v / 10;
-  if (v >= 56 && v <= 80) return v - 50;
-  if (v >= 81 && v <= 88) return 30 + (v - 80) * 5;
-  if (v === 89) return 75;
-  return VV_ESPECIAL[vv] ? Number(vv) : null;
+  const e = VV_TABLA.find((x) => x.c === vv);
+  return e ? e.km : null;
 }
 
 /** Cantidad de lluvia en mm -> código RRR (Tabla 12). */
@@ -238,11 +259,17 @@ const esTrazaRRR = (rrr) => rrr === "990";
 
 /** Temperatura en °C -> "snTTT" (signo + décimas). */
 function tempCod(temp) {
+  // null (sin dato) -> "0///" (como en el observador): antes daba
+  // "0000" (0,0 °C), un dato FALSO al editar una observación.
+  if (temp == null || temp === "" || isNaN(temp)) return "0///";
   const sn = Number(temp) < 0 ? "1" : "0";
   return sn + pad(Math.round(Math.abs(Number(temp)) * 10), 3);
 }
 /** Presión en hPa -> 4 cifras (se omite el millar; inverso del decodificador). */
 function presCod(hpa) {
+  // null (sin dato) -> "////" (como en el observador): antes daba
+  // "0000" (1000,0 hPa), un dato FALSO al editar una observación.
+  if (hpa == null || hpa === "" || isNaN(hpa)) return "////";
   let v = Math.round((Number(hpa) - 1000) * 10);
   v = ((v % 10000) + 10000) % 10000;
   return pad(v, 4);
@@ -349,6 +376,45 @@ function validar(obs) {
   return err;
 }
 
+/* ---------------- iR e iX: derivación automática (FM-12, tablas 3 y 4) --
+   Cuando el observador NO los rellena (obs.iR / obs.iX ausentes o
+   "auto"), la página los calcula de los grupos que de verdad van.
+   iR (tabla 3): 0 = grupo 6 en Sec1 y Sec3; 1 = solo Sec1; 2 = solo
+   Sec3; 3 = en ninguna (lluvia = 0). iR=4 ("sin datos") no se deriva:
+   cuando falta el dato la página escribe el grupo con "///", así que
+   el grupo SÍ está incluido y cuenta como tal (el 4 solo lo pone el
+   observador a mano, cuando no hay dato de lluvia en absoluto).
+   Grupo 6 Sec1: en horas principales siempre va (aunque sea 0 mm:
+   "60001", como en las SM reales); en intermedias solo si llovió
+   (cantidad > 0 o traza) o si falta el dato ("6///1").
+   Grupo 6 Sec3 (lluvia 3 h): SOLO si llovió en ese periodo (cantidad
+   > 0 o traza) o si falta el dato ("6///7"). Si no llovió (0 mm) el
+   grupo NO va: antes se generaba "60007" con 0 mm y además corrompía
+   iR (ponía 0 cuando debía ser 1, ej. 02470 en vez de 12470).
+   iX (tabla 4, estaciones con personal): 1 = grupo 7 incluido;
+   2 = grupo 7 omitido (sin fenómeno significativo); 3 = grupo 7
+   omitido (sin observación, datos no disponibles: ww, w1 y w2 todos
+   faltantes o en blanco). */
+function derivarIRIX(obs) {
+  const lluvia6hNum = (obs.lluvia6h != null && obs.lluvia6h !== "") ? Number(obs.lluvia6h) : null;
+  const lluvia3hNum = (obs.lluvia3h != null && obs.lluvia3h !== "") ? Number(obs.lluvia3h) : null;
+  const incluirSec1 = (obs.faltaLluvia6h === true) || esPrincipal(obs.hora)
+    || obs.lluvia6hTraza === true || (lluvia6hNum != null && lluvia6hNum > 0);
+  const incluirSec3 = (obs.faltaLluvia3h === true) || obs.lluvia3hTraza === true
+    || (lluvia3hNum != null && lluvia3hNum > 0);
+  let iR;
+  if (incluirSec1 && incluirSec3) iR = "0";
+  else if (incluirSec1) iR = "1";
+  else if (incluirSec3) iR = "2";
+  else iR = "3";
+  const sinDatosTiempo = !obs.sinTiempo
+    && (obs.faltaWw || obs.ww == null || obs.ww === "")
+    && (obs.faltaW1 || obs.w1 == null || obs.w1 === "")
+    && (obs.faltaW2 || obs.w2 == null || obs.w2 === "");
+  const iX = obs.sinTiempo ? "2" : (sinDatosTiempo ? "3" : "1");
+  return { iR, iX };
+}
+
 /* ---------------- Generador del código AAXX ---------------------------- */
 /**
  * obs: objeto con los campos del formulario (ver app.js).
@@ -362,23 +428,58 @@ function generarSynop(obs) {
   const GG = pad(obs.hora, 2);
   const iw = "1"; // viento en m/s, medido con instrumento
   const sec1 = [];
-  // --- iR iX h VV ---
-  // Lluvia: Sec1 = lluvia6h (null si no se reporta); Sec3 = lluvia3h.
-  const tieneLluviaSec1 = obs.lluvia6h != null && obs.lluvia6h !== "";
-  const tieneLluviaSec3 = obs.lluvia3h != null && obs.lluvia3h !== "";
-  let iR;
-  if (tieneLluviaSec1 && tieneLluviaSec3) iR = "0";
-  else if (tieneLluviaSec1) iR = "1";
-  else if (tieneLluviaSec3) iR = "2";
-  else iR = "3";
-  const iX = obs.sinTiempo ? "2" : "1";
-  // En horas principales el grupo 6 de la Sección 1 siempre va (aunque sea 0 mm);
-  // en intermedias solo va si llovió. En los datos reales: SM (principales)
-  // traen 60001 con 0 mm; SI (intermedias) traen i_R=3 sin grupo 6.
-  const incluirSec1Lluvia = iR === "0" || iR === "1" || (esPrincipal(obs.hora) && iR === "3");
-  let iRfinal = iR;
-  if (esPrincipal(obs.hora) && iR === "3") iRfinal = "1";
-  const vv = obs.vvEspecial ? obs.vvEspecial : vvDeKm(obs.visKm);
+  // --- iR iX h VV (FM-12, tablas 3 y 4) ---
+  // El observador puede RELLENAR el iR y el iX (Henry, 28 nov 2026):
+  // son los identificativos de clave y MANDAN sobre la estructura del
+  // mensaje: los grupos 6 (lluvia) y 7 (tiempo) dependen de ellos. Si
+  // el observador no los toca (obs.iR / obs.iX ausentes o "auto"), se
+  // calculan solos con derivarIRIX (como antes). (Misma lógica que en
+  // el observador; los flags de faltante se leen de obs, que los trae
+  // en el objeto datos guardado.)
+  const faltaLluvia6h = obs.faltaLluvia6h === true;
+  const faltaLluvia3h = obs.faltaLluvia3h === true;
+  const faltaLluvia24h = obs.faltaLluvia24h === true;
+  const lluvia6hNum = (obs.lluvia6h != null && obs.lluvia6h !== "") ? Number(obs.lluvia6h) : null;
+  const lluvia3hNum = (obs.lluvia3h != null && obs.lluvia3h !== "") ? Number(obs.lluvia3h) : null;
+  const lluvia24hNum = (obs.lluvia24h != null && obs.lluvia24h !== "") ? Number(obs.lluvia24h) : null;
+  const auto = derivarIRIX(obs);
+  const iR = ("01234".includes(obs.iR) ? String(obs.iR) : auto.iR);
+  const iX = ("123".includes(obs.iX) ? String(obs.iX) : auto.iX);
+  const iRfinal = iR;
+  // Los grupos dependen del iR y el iX EFECTIVOS (los que mandan),
+  // no de la derivación: si el observador pone iR=2, el grupo 6 de la
+  // Sección 1 NO va aunque lloviera en 6 h (y se le avisa abajo).
+  const incluirSec1Lluvia = iR === "0" || iR === "1";
+  const incluirSec3Lluvia = iR === "0" || iR === "2";
+  // "Hay lluvia" respeta el faltante (leerFormulario anula el valor
+  // cuando se marca "falta el dato"; aquí se hace lo mismo por si el
+  // objeto viene de otra vía, como el admin o los tests).
+  const hayLluvia6h = !faltaLluvia6h && lluvia6hNum != null && lluvia6hNum > 0;
+  const hayLluvia3h = !faltaLluvia3h && lluvia3hNum != null && lluvia3hNum > 0;
+  const traza6h = !faltaLluvia6h && obs.lluvia6hTraza === true;
+  const traza3h = !faltaLluvia3h && obs.lluvia3hTraza === true;
+  // Avisos de coherencia (no bloquean el guardado; el observador ve
+  // qué dato se queda fuera del código o qué grupo va con ///).
+  if (esPrincipal(obs.hora) && (iR === "2" || iR === "3"))
+    adv.push("En horas principales el grupo 6 de la Sección 1 siempre va: el iR=" + iR + " no corresponde (usa 0, 1 o 4).");
+  if (incluirSec1Lluvia && !faltaLluvia6h && lluvia6hNum == null)
+    adv.push("El grupo 6 de la Sección 1 va (iR=" + iR + ") pero no llenaste la lluvia de 6 h: se codifica ///.");
+  if (incluirSec3Lluvia && !faltaLluvia3h && lluvia3hNum == null)
+    adv.push("El grupo 6 de la Sección 3 va (iR=" + iR + ") pero no llenaste la lluvia de 3 h: se codifica ///.");
+  if (!incluirSec1Lluvia && (hayLluvia6h || traza6h))
+    adv.push("Llenaste lluvia en 6 h (" + (traza6h ? "traza" : lluvia6hNum + " mm") + ") pero el iR=" + iR + " dice que el grupo 6 no va en la Sección 1: no se codifica.");
+  if (!incluirSec1Lluvia && faltaLluvia6h && (iR === "2" || iR === "3"))
+    adv.push("Marcaste que falta la lluvia de 6 h pero el iR=" + iR + " dice que el grupo 6 no va en la Sección 1: ese faltante no se codifica.");
+  if (!incluirSec3Lluvia && (hayLluvia3h || traza3h))
+    adv.push("Llenaste lluvia en 3 h (" + (traza3h ? "traza" : lluvia3hNum + " mm") + ") pero el iR=" + iR + " dice que el grupo 6 no va en la Sección 3: no se codifica.");
+  if (!incluirSec3Lluvia && faltaLluvia3h && (iR === "1" || iR === "3"))
+    adv.push("Marcaste que falta la lluvia de 3 h pero el iR=" + iR + " dice que el grupo 6 no va en la Sección 3: ese faltante no se codifica.");
+  const tiempoLleno = (!obs.faltaWw && obs.ww != null && obs.ww !== "") || (!obs.faltaW1 && obs.w1 != null && obs.w1 !== "") || (!obs.faltaW2 && obs.w2 != null && obs.w2 !== "");
+  if (iX !== "1" && tiempoLleno)
+    adv.push("Llenaste el tiempo (ww/w1/w2) pero el iX=" + iX + " dice que el grupo 7 no va: no se codifica.");
+  if (iX === "1" && !tiempoLleno)
+    adv.push("El grupo 7 va (iX=1) pero no llenaste el tiempo presente ni pasado: se codifica con ///.");
+  const vv = obs.faltaVis ? "//" : (obs.vv ? obs.vv : (obs.vvEspecial ? obs.vvEspecial : vvDeKm(obs.visKm)));
   const h = obs.h;
   sec1.push(iRfinal + iX + h + vv);
   // --- N dd ff ---
@@ -403,11 +504,21 @@ function generarSynop(obs) {
   sec1.push("5" + obs.tendA + ppp);
   // --- grupo 6 (lluvia, Sección 1) ---
   if (incluirSec1Lluvia) {
-    const rrr = tieneLluviaSec1 ? rrrDeMm(obs.lluvia6h, obs.lluvia6hTraza) : "000";
+    // Sin dato y sin marcar "falta": se codifica ///, nunca "000"
+    // (antes un campo vacío en hora principal inventaba 0,0 mm, el
+    // mismo error que el de tempCod(null) -> 0,0 °C; Henry, 28 nov).
+    const rrr = faltaLluvia6h ? "///"
+      : (lluvia6hNum != null ? rrrDeMm(obs.lluvia6h, obs.lluvia6hTraza) : "///");
     sec1.push("6" + rrr + "1"); // tR=1 -> 6 horas
   }
   // --- grupo 7 (tiempo presente y pasado) ---
-  if (iX === "1") sec1.push("7" + obs.ww + obs.w1 + obs.w2);
+  // Solo va si iX=1. Con iX=2 (sin fenómeno) o iX=3 (sin datos) se omite.
+  if (iX === "1") {
+    const ww = (obs.faltaWw || obs.ww == null || obs.ww === "") ? "//" : obs.ww;
+    const w1 = (obs.faltaW1 || obs.w1 == null || obs.w1 === "") ? "/" : obs.w1;
+    const w2 = (obs.faltaW2 || obs.w2 == null || obs.w2 === "") ? "/" : obs.w2;
+    sec1.push("7" + ww + w1 + w2);
+  }
   // --- grupo 8 (nubes) ---
   sec1.push("8" + obs.nh + obs.cl + obs.cm + obs.ch);
   // --- grupo 9 (hora real, solo si difiere más de 10 min de la hora estándar) ---
@@ -435,8 +546,9 @@ function generarSynop(obs) {
   let tsTs = "///";
   if (obs.sueloTmin != null && obs.sueloTmin !== "") tsTs = tempCod(obs.sueloTmin);
   sec3.push("3" + obs.sueloE + tsTs);
-  // 5EEEiE: evaporación, solo en 00/06/12 GMT
-  if (esPrincipal(obs.hora) && [0, 6, 12].includes(Number(obs.hora)) &&
+  // 5EEEiE: evaporación, solo a las 12 UTC (decisión nacional, 28 nov
+  // 2026). El FM-12 permite 00/06/12, pero en Cuba solo va a las 12.
+  if (Number(obs.hora) === 12 &&
       obs.evap != null && obs.evap !== "") {
     sec3.push("5" + pad(Math.round(Number(obs.evap) * 10), 3) + (obs.evapInstr || "0"));
   }
@@ -447,14 +559,21 @@ function generarSynop(obs) {
     const c = Number(obs.cambio24h);
     sec3.push((c >= 0 ? "58" : "59") + pad(Math.round(Math.abs(c) * 10), 3));
   }
-  // 6RRRtR (lluvia, Sección 3)
-  if (tieneLluviaSec3) {
-    sec3.push("6" + rrrDeMm(obs.lluvia3h, obs.lluvia3hTraza) + "7"); // tR=7 -> 3 horas
+  // 6RRRtR (lluvia 3 h, Sección 3): solo si llovió (> 0 o traza) o
+  // falta el dato. Con 0 mm el grupo se omite (antes salía "60007").
+  if (incluirSec3Lluvia) {
+    const rrr3 = faltaLluvia3h ? "///" : rrrDeMm(obs.lluvia3h, obs.lluvia3hTraza);
+    sec3.push("6" + rrr3 + "7"); // tR=7 -> 3 horas
   }
-  // 7R24 (lluvia 24 h, décimas de mm; solo principales)
-  if (esPrincipal(obs.hora) && obs.lluvia24h != null && obs.lluvia24h !== "") {
-    if (obs.lluvia24hTraza) sec3.push("79999");
-    else sec3.push("7" + pad(Math.round(Number(obs.lluvia24h) * 10), 4));
+  // 7R24 (lluvia 24 h, décimas de mm; solo principales): solo si llovió
+  // (> 0 o traza) o falta el dato. Con 0 mm el grupo se omite (antes
+  // salía "70000").
+  if (esPrincipal(obs.hora)) {
+    if (faltaLluvia24h) sec3.push("7////");
+    else if (obs.lluvia24hTraza) sec3.push("79999");
+    else if (lluvia24hNum != null && lluvia24hNum > 0) {
+      sec3.push("7" + pad(Math.round(lluvia24hNum * 10), 4));
+    }
   }
   // 8NChh (capas de nubes, repetible)
   (obs.capas || []).forEach((c) => {
@@ -479,6 +598,16 @@ function generarSynop(obs) {
 }
 
 /* ---------------- Decodificación (para la página del administrador) ---- */
+/** Un grupo con barritas ("///", "////") es un dato FALTANTE, no un
+    número: Number("///") es NaN y el admin mostraría "Temperatura: NaN °C".
+    Devuelve null cuando el texto tiene barras, si no el número.
+    (Arreglo 28 nov 2026, dato faltante; mismo arreglo en observador/synop.js.) */
+function numFalta(txt) {
+  if (txt == null) return null;
+  if (String(txt).indexOf("/") !== -1) return null;
+  const n = Number(txt);
+  return isNaN(n) ? null : n;
+}
 /** Decodifica un mensaje SYNOP a un objeto con valores legibles. */
 function decodificar(synopText) {
   const m = synopText.match(/AAXX\s+(\d{5})\s+([\s\S]*?)=/);
@@ -492,18 +621,22 @@ function decodificar(synopText) {
   d.iR = g[1][0]; d.iX = g[1][1]; d.h = g[1][2]; d.vv = g[1].slice(3, 5);
   d.visKm = vvAKm(d.vv);
   d.nubTotal = g[2][0];
-  d.vientoDir = Number(g[2].slice(1, 3)) * 10;
-  d.vientoVel = Number(g[2].slice(3, 5));
+  // Viento: dd y ff pueden faltar por separado (N//ff o Ndd//); si
+  // faltan los dos, el grupo es N////. Nunca NaN.
+  const ddTxt = g[2].slice(1, 3), ffTxt = g[2].slice(3, 5);
+  d.vientoDir = ddTxt === "//" ? null : Number(ddTxt) * 10;
+  d.vientoVel = ffTxt === "//" ? null : Number(ffTxt);
+  d.vientoFalta = ddTxt === "//" && ffTxt === "//";
   d.vientoCalma = d.vientoDir === 0 && d.vientoVel === 0;
   let i = 3;
   d.sec1 = {};
   while (i < g.length && g[i] !== "333" && g[i] !== "555") {
     const grp = g[i]; const k = grp[0];
-    if (k === "1") d.sec1.temp = (grp[1] === "1" ? -1 : 1) * Number(grp.slice(2, 5)) / 10;
-    else if (k === "2") d.sec1.rocio = (grp[1] === "1" ? -1 : 1) * Number(grp.slice(2, 5)) / 10;
-    else if (k === "3") d.sec1.pEst = 1000 + Number(grp.slice(1, 5)) / 10;
-    else if (k === "4") d.sec1.pMar = 1000 + Number(grp.slice(1, 5)) / 10;
-    else if (k === "5") { d.sec1.tendA = grp[1]; d.sec1.tendCambio = Number(grp.slice(2, 5)) / 10; }
+    if (k === "1") { const v = numFalta(grp.slice(2, 5)); d.sec1.temp = v == null ? null : (grp[1] === "1" ? -1 : 1) * v / 10; }
+    else if (k === "2") { const v = numFalta(grp.slice(2, 5)); d.sec1.rocio = v == null ? null : (grp[1] === "1" ? -1 : 1) * v / 10; }
+    else if (k === "3") { const v = numFalta(grp.slice(1, 5)); d.sec1.pEst = v == null ? null : 1000 + v / 10; }
+    else if (k === "4") { const v = numFalta(grp.slice(1, 5)); d.sec1.pMar = v == null ? null : 1000 + v / 10; }
+    else if (k === "5") { d.sec1.tendA = grp[1]; const v = numFalta(grp.slice(2, 5)); d.sec1.tendCambio = v == null ? null : v / 10; }
     else if (k === "6") {
       d.sec1.lluvia = rrrAMm(grp.slice(1, 4));
       d.sec1.lluviaTraza = esTrazaRRR(grp.slice(1, 4));
@@ -527,14 +660,15 @@ function decodificar(synopText) {
   // Extraer de la Sección 3 los valores útiles
   d.tMax = null; d.tMin = null; d.lluvia24h = null; d.cambio24h = null; d.evap = null;
   d.sec3.forEach((grp) => {
-    if (grp[0] === "1") d.tMax = (grp[1] === "1" ? -1 : 1) * Number(grp.slice(2, 5)) / 10;
-    else if (grp[0] === "2") d.tMin = (grp[1] === "1" ? -1 : 1) * Number(grp.slice(2, 5)) / 10;
+    if (grp[0] === "1") { const v = numFalta(grp.slice(2, 5)); d.tMax = v == null ? null : (grp[1] === "1" ? -1 : 1) * v / 10; }
+    else if (grp[0] === "2") { const v = numFalta(grp.slice(2, 5)); d.tMin = v == null ? null : (grp[1] === "1" ? -1 : 1) * v / 10; }
     else if (grp[0] === "5" && grp[1] === "8") d.cambio24h = Number(grp.slice(2, 5)) / 10;
     else if (grp[0] === "5" && grp[1] === "9") d.cambio24h = -Number(grp.slice(2, 5)) / 10;
     else if (grp[0] === "5" && grp[1] !== "7") d.evap = Number(grp.slice(1, 4)) / 10;
     else if (grp[0] === "6") { d.lluvia3h = rrrAMm(grp.slice(1, 4)); d.lluvia3hTraza = esTrazaRRR(grp.slice(1, 4)); }
     else if (grp[0] === "7") {
-      d.lluvia24h = grp.slice(1, 5) === "9999" ? 0 : Number(grp.slice(1, 5)) / 10;
+      const v = numFalta(grp.slice(1, 5));
+      d.lluvia24h = grp.slice(1, 5) === "9999" ? 0 : (v == null ? null : v / 10);
       d.lluvia24hTraza = grp.slice(1, 5) === "9999";
     }
   });
@@ -547,19 +681,33 @@ function resumenDecodificado(d) {
   const L = [];
   L.push("Estación: " + (est ? est.nombre + " (" + d.estacion + ")" : d.estacion));
   L.push("Fecha: día " + d.dia + " — " + d.hora + ":00 UTC (" + (((Number(d.hora) - 4) % 24 + 24) % 24) + ":00 hora de Cuba)");
-  L.push("Viento: " + (d.vientoCalma ? "calma" : d.vientoDir + "° " + d.vientoVel + " m/s"));
-  L.push("Nubosidad total: " + d.nubTotal + "/8");
-  L.push("Visibilidad: " + (d.visKm != null ? d.visKm + " km" : "código " + d.vv));
-  if (d.sec1.temp != null) L.push("Temperatura: " + d.sec1.temp + " °C");
-  if (d.sec1.rocio != null) L.push("Punto de rocío: " + d.sec1.rocio + " °C");
-  if (d.sec1.pEst != null) L.push("Presión en la estación: " + d.sec1.pEst + " hPa");
-  if (d.sec1.pMar != null) L.push("Presión a nivel del mar: " + d.sec1.pMar + " hPa");
-  if (d.sec1.tendA != null)
-    L.push("Tendencia: " + TENDENCIA[d.sec1.tendA] + " " + (d.sec1.tendA === "4" ? "0" : ("0123".includes(d.sec1.tendA) ? "+" : "−") + d.sec1.tendCambio) + " hPa/3 h");
+  if (d.vientoDir == null && d.vientoVel == null) L.push("Viento: sin dato");
+  else if (d.vientoCalma) L.push("Viento: calma");
+  else if (d.vientoDir == null) L.push("Viento: dirección sin dato, " + d.vientoVel + " m/s");
+  else if (d.vientoVel == null) L.push("Viento: " + d.vientoDir + "°, velocidad sin dato");
+  else L.push("Viento: " + d.vientoDir + "° " + d.vientoVel + " m/s");
+  L.push("Nubosidad total: " + (d.nubTotal === "/" ? "sin dato" : d.nubTotal + "/8"));
+  L.push("Visibilidad: " + (d.vv === "//" ? "sin dato" : (d.visKm != null ? d.visKm + " km" : "código " + d.vv)));
+  // Los cuatro valores principales se muestran aunque falten ("sin dato")
+  // cuando el grupo existe en el código; si el grupo no existe, se salta.
+  if ("temp" in d.sec1) L.push("Temperatura: " + (d.sec1.temp == null ? "sin dato" : d.sec1.temp + " °C"));
+  if ("rocio" in d.sec1) L.push("Punto de rocío: " + (d.sec1.rocio == null ? "sin dato" : d.sec1.rocio + " °C"));
+  if ("pEst" in d.sec1) L.push("Presión en la estación: " + (d.sec1.pEst == null ? "sin dato" : d.sec1.pEst + " hPa"));
+  if ("pMar" in d.sec1) L.push("Presión a nivel del mar: " + (d.sec1.pMar == null ? "sin dato" : d.sec1.pMar + " hPa"));
+  if (d.sec1.tendA != null) {
+    if (d.sec1.tendA === "/") L.push("Tendencia: sin dato");
+    else L.push("Tendencia: " + TENDENCIA[d.sec1.tendA] + (d.sec1.tendCambio == null ? " (cambio sin dato)" : " " + (d.sec1.tendA === "4" ? "0" : ("0123".includes(d.sec1.tendA) ? "+" : "−") + d.sec1.tendCambio) + " hPa/3 h"));
+  }
   if (d.sec1.lluvia != null)
     L.push("Lluvia (6 h): " + (d.sec1.lluviaTraza ? "traza" : d.sec1.lluvia + " mm"));
-  if (d.sec1.ww) L.push("Tiempo presente: " + d.sec1.ww + " — " + (WW[d.sec1.ww] || ""));
-  if (d.sec1.w1) L.push("Tiempo pasado: W1=" + d.sec1.w1 + " (" + (W1W2[d.sec1.w1] || "") + "), W2=" + d.sec1.w2 + " (" + (W1W2[d.sec1.w2] || "") + ")");
+  if (d.sec1.ww) {
+    if (d.sec1.ww === "//") L.push("Tiempo presente: sin dato");
+    else L.push("Tiempo presente: " + d.sec1.ww + " — " + (WW[d.sec1.ww] || ""));
+  }
+  if (d.sec1.w1) {
+    const f = (v) => (v === "/" ? "sin dato" : v + " (" + (W1W2[v] || "") + ")");
+    L.push("Tiempo pasado: W1=" + f(d.sec1.w1) + ", W2=" + f(d.sec1.w2));
+  }
   if (d.sec1.cl) L.push("Nubes: CL=" + d.sec1.cl + " (" + (CL[d.sec1.cl] || "") + "), CM=" + d.sec1.cm + " (" + (CM[d.sec1.cm] || "") + "), CH=" + d.sec1.ch + " (" + (CH[d.sec1.ch] || "") + ")");
   if (d.tMax != null) L.push("Temperatura máxima: " + d.tMax + " °C");
   if (d.tMin != null) L.push("Temperatura mínima: " + d.tMin + " °C");
@@ -600,9 +748,9 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     ESTACIONES, HORAS_SINOPTICAS, HORAS_PRINCIPALES, esPrincipal,
     enTemporadaCiclonica, TENDENCIA, H_BASE_NUBE, WW, W1W2, CL, CM, CH,
-    COMPAS_0, TIPONUBE, DIR_57, EC_57, ESTADO_SUELO, VEL_NUBES, VV_ESPECIAL,
+    COMPAS_0, TIPONUBE, DIR_57, EC_57, ESTADO_SUELO, VEL_NUBES, VV_TABLA,
     vvDeKm, vvAKm, rrrDeMm, rrrAMm, esTrazaRRR, tempCod, presCod,
-    hhDeMetros, hhAMetros, validar, generarSynop, decodificar,
-    resumenDecodificado, horaSinopticaMasCercana,
+    hhDeMetros, hhAMetros, validar, generarSynop, derivarIRIX, decodificar,
+    resumenDecodificado, horaSinopticaMasCercana, numFalta,
   };
 }
