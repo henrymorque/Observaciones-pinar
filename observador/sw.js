@@ -8,7 +8,7 @@
    - NO se confía en Background Sync: el envío se reintenta al abrir
      la página, cuando vuelve la conexión (evento online) y con el
      botón "Sincronizar ahora". */
-const CACHE = "synop-pinar-gh-v18"; // v18 (29 nov 2026): el grupo 6 de la Sección 1 sale fijo en la lista de lo que falta en hora principal (Henry). v17 trajo el modo experto.
+const CACHE = "synop-pinar-gh-v19"; // v19 (29 nov 2026): los 5 botones del modo experto ya no se aprietan en una fila: caen en 2 filas y el texto cabe entero (Henry). v18 puso el grupo 6 fijo en hora principal.
 const ARCHIVOS = [
   "./",
   "./index.html",
