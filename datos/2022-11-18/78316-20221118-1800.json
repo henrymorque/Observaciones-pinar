@@ -1,0 +1,71 @@
+{
+  "id": "obs-78316-2022-11-18-18",
+  "estacion": "78316",
+  "fecha": "2022-11-18",
+  "hora_utc": 18,
+  "synop": "AAXX 18181 78316 01464 60403 10232 20209 30130 40185 58010 69961 72186 85870 333 02990 10245 20197 32/// 57884 59007 69967 70006 83817 83622 84360 =",
+  "datos": {
+    "estacion": "78316",
+    "fecha": "2022-11-18",
+    "hora": 18,
+    "vientoDir": 40,
+    "vientoVel": 3,
+    "vientoCalma": false,
+    "vientoFalta": false,
+    "temp": 23.2,
+    "rocio": 20.9,
+    "pEst": 1013,
+    "pMar": 1018.5,
+    "tendA": "8",
+    "tendCambio": 1,
+    "visKm": 14,
+    "h": "4",
+    "nubTotal": "6",
+    "ww": "21",
+    "w1": "8",
+    "w2": "6",
+    "nh": "5",
+    "cl": "8",
+    "cm": "7",
+    "ch": "0",
+    "lluvia6h": 0.6,
+    "lluvia6hTraza": false,
+    "lluviaTR": "1",
+    "tMax": 24.5,
+    "tMin": 19.7,
+    "cambio24h": -0.7,
+    "lluvia24h": 0.6,
+    "lluvia24hTraza": false,
+    "lluvia3h": 0.6,
+    "lluvia3hTraza": false,
+    "evap": null,
+    "cs": "2",
+    "dl": "9",
+    "dm": "9",
+    "dh": "0",
+    "sueloE": "2",
+    "g57": true,
+    "g57C": "8",
+    "g57Da": "8",
+    "g57Ec": "4",
+    "capas": [
+      {
+        "n": "3",
+        "tipo": "8",
+        "baseM": 510
+      },
+      {
+        "n": "3",
+        "tipo": "6",
+        "baseM": 660
+      },
+      {
+        "n": "4",
+        "tipo": "3",
+        "baseM": 3000
+      }
+    ]
+  },
+  "nota": "",
+  "creado": "2026-11-30T23:14:04.915Z"
+}

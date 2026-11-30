@@ -1,0 +1,70 @@
+{
+  "id": "obs-78312-2022-02-28-21",
+  "estacion": "78312",
+  "fecha": "2022-02-28",
+  "hora_utc": 21,
+  "synop": "AAXX 28211 78312 31462 63506 10250 20181 30130 40157 57014 70511 86900 333 30/// 56900 57983 83818 85623 819// =",
+  "datos": {
+    "estacion": "78312",
+    "fecha": "2022-02-28",
+    "hora": 21,
+    "vientoDir": 350,
+    "vientoVel": 6,
+    "vientoCalma": false,
+    "vientoFalta": false,
+    "temp": 25,
+    "rocio": 18.1,
+    "pEst": 1013,
+    "pMar": 1015.7,
+    "tendA": "7",
+    "tendCambio": 1.4,
+    "visKm": 12,
+    "h": "4",
+    "nubTotal": "6",
+    "ww": "05",
+    "w1": "1",
+    "w2": "1",
+    "nh": "6",
+    "cl": "9",
+    "cm": "0",
+    "ch": "0",
+    "lluvia6h": null,
+    "lluvia6hTraza": false,
+    "lluviaTR": null,
+    "tMax": null,
+    "tMin": null,
+    "cambio24h": null,
+    "lluvia24h": null,
+    "lluvia24hTraza": false,
+    "lluvia3h": null,
+    "lluvia3hTraza": false,
+    "evap": null,
+    "dirBajas": null,
+    "dirMedias": null,
+    "dirAltas": null,
+    "sueloE": "0",
+    "g57": true,
+    "g57C": "9",
+    "g57Da": "8",
+    "g57Ec": "3",
+    "capas": [
+      {
+        "n": "3",
+        "tipo": "8",
+        "baseM": 540
+      },
+      {
+        "n": "5",
+        "tipo": "6",
+        "baseM": 690
+      },
+      {
+        "n": "1",
+        "tipo": "9",
+        "baseM": null
+      }
+    ]
+  },
+  "nota": "",
+  "creado": "2026-11-30T23:14:04.915Z"
+}
