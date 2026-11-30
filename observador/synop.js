@@ -744,11 +744,22 @@ function decodificar(synopText) {
   }
   // Extraer de la Sección 3 los valores útiles
   d.tMax = null; d.tMin = null; d.lluvia24h = null; d.cambio24h = null; d.evap = null;
+  d.dirBajas = null; d.dirMedias = null; d.dirAltas = null;
   d.sec3.forEach((grp) => {
     if (grp[0] === "1") { const v = numFalta(grp.slice(2, 5)); d.tMax = v == null ? null : (grp[1] === "1" ? -1 : 1) * v / 10; }
     else if (grp[0] === "2") { const v = numFalta(grp.slice(2, 5)); d.tMin = v == null ? null : (grp[1] === "1" ? -1 : 1) * v / 10; }
     else if (grp[0] === "5" && grp[1] === "8") d.cambio24h = Number(grp.slice(2, 5)) / 10;
     else if (grp[0] === "5" && grp[1] === "9") d.cambio24h = -Number(grp.slice(2, 5)) / 10;
+    else if (grp.indexOf("56") === 0 && grp.length === 5) {
+      // Grupo 56 histórico (2021-2025, CAMBIO 18): "56" + 3 dígitos de
+      // la Tabla 20 (COMPAS_0: 1=NE 45°, 2=E 90°, 3=SE 135°, 4=S 180°,
+      // 5=SO 225°, 6=O 270°, 7=NO 315°, 8=N 0°; 0=sin movimiento,
+      // 9=desconocida). NO es evaporación: sin esta guarda un "56900"
+      // se leía como 69,0 mm. (Una evaporación válida nunca empieza
+      // por "56": serían 60 mm o más, fuera del rango 0-50.)
+      const g56 = (c) => (c === "0" || c === "9" ? null : (Number(c) % 8) * 45);
+      d.dirBajas = g56(grp[2]); d.dirMedias = g56(grp[3]); d.dirAltas = g56(grp[4]);
+    }
     else if (grp[0] === "5" && grp[1] !== "7") d.evap = Number(grp.slice(1, 4)) / 10;
     else if (grp[0] === "6") { d.lluvia3h = rrrAMm(grp.slice(1, 4)); d.lluvia3hTraza = esTrazaRRR(grp.slice(1, 4)); }
     else if (grp[0] === "7") {
@@ -960,11 +971,32 @@ function obsDesdeDecodificado(d, fecha) {
     if (grp[0] === "0") {
       obs.cs = grp[1]; obs.dl = grp[2]; obs.dm = grp[3]; obs.dh = grp[4];
     } else if (grp.indexOf("56") === 0) {
-      const lee = (s) => (s === "//" ? null : Number(s) * 10);
-      obs.dirBajas = lee(grp.slice(1, 3)); obs.dirMedias = lee(grp.slice(3, 5)); obs.dirAltas = lee(grp.slice(5, 7));
-      obs.faltaDirBajas = grp.slice(1, 3) === "//";
-      obs.faltaDirMedias = grp.slice(3, 5) === "//";
-      obs.faltaDirAltas = grp.slice(5, 7) === "//";
+      if (grp.length === 5) {
+        // Formato histórico (2021-2025, CAMBIO 18): "56" + 3 dígitos
+        // de la Tabla 20 (COMPAS_0). 1=NE 45°, 2=E 90°, 3=SE 135°,
+        // 4=S 180°, 5=SO 225°, 6=O 270°, 7=NO 315°, 8=N 0°;
+        // 0=sin movimiento y 9=desconocida: null y falta, porque el
+        // formato actual no tiene código para "sin movimiento" y los
+        // dos se escriben "//" (si "0" quedara sin falta, el revisor
+        // diría "Falta: dirección..." y sería falso: el dato está).
+        // El generador lo reescribe en 8 cifras.
+        const g56 = (c) => (c === "0" || c === "9" ? null : (Number(c) % 8) * 45);
+        obs.dirBajas = g56(grp[2]); obs.dirMedias = g56(grp[3]); obs.dirAltas = g56(grp[4]);
+        obs.faltaDirBajas = grp[2] === "9" || grp[2] === "0";
+        obs.faltaDirMedias = grp[3] === "9" || grp[3] === "0";
+        obs.faltaDirAltas = grp[4] === "9" || grp[4] === "0";
+      } else {
+        // 8 cifras actuales: "56" + 3 direcciones de 2 cifras cada
+        // una (decenas de grados). Los índices son 2-4, 4-6 y 6-8: un
+        // "56050914" es bajas 50°, medias 90°, altas 140°. (Antes se
+        // leía 1-3, 3-5 y 5-7 y salían 600/500/910: el "6" del "56"
+        // se colaba en la primera dirección. CAMBIO 18.)
+        const lee = (s) => (s === "//" ? null : Number(s) * 10);
+        obs.dirBajas = lee(grp.slice(2, 4)); obs.dirMedias = lee(grp.slice(4, 6)); obs.dirAltas = lee(grp.slice(6, 8));
+        obs.faltaDirBajas = grp.slice(2, 4) === "//";
+        obs.faltaDirMedias = grp.slice(4, 6) === "//";
+        obs.faltaDirAltas = grp.slice(6, 8) === "//";
+      }
     } else if (grp[0] === "1") {
       const v = numFalta(grp.slice(2, 5));
       obs.tMax = v == null ? null : (grp[1] === "1" ? -1 : 1) * v / 10;
@@ -1061,7 +1093,12 @@ function errorGrupoExperto(grp, seccion) {
     if (grp[0] === "0") {
       if (!/^0[\d\/]{4}$/.test(grp)) return mal("debe tener 5 cifras (estado del cielo).");
     } else if (grp.indexOf("56") === 0) {
-      if (!/^56(\d{2}|\/\/){3}$/.test(grp)) return mal("debe tener 8 cifras (dirección de las nubes).");
+      // 8 cifras (actual) o 5 cifras (formato histórico 2021-2025:
+      // "56" + 3 dígitos de la Tabla 20). El histórico se acepta y se
+      // regenera en 8 cifras; esa diferencia sale como aviso, no como
+      // error (CAMBIO 18).
+      if (!/^56(\d{2}|\/\/){3}$/.test(grp) && !/^56\d{3}$/.test(grp))
+        return mal("debe tener 8 cifras (dirección de las nubes) o 5 cifras (formato histórico).");
     } else if (grp.indexOf("57") === 0) {
       if (!/^57[\d\/]{3}$/.test(grp)) return mal("debe tener 5 cifras (grupo 57).");
     } else if (grp[0] === "5" && (grp[1] === "8" || grp[1] === "9")) {
