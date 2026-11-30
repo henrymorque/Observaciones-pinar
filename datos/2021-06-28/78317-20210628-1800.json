@@ -1,0 +1,72 @@
+{
+  "id": "obs-78317-2021-06-28-18",
+  "estacion": "78317",
+  "fecha": "2021-06-28",
+  "hora_utc": 18,
+  "synop": "AAXX 28181 78317 01580 60601 10273 20253 30111 40161 55007 60311 70196 85903 333 06909 10313 20239 31/// 54315 57413 58033 60317 70316 84820 84082 819// =",
+  "datos": {
+    "estacion": "78317",
+    "fecha": "2021-06-28",
+    "hora": 18,
+    "vientoDir": 60,
+    "vientoVel": 1,
+    "vientoCalma": false,
+    "vientoFalta": false,
+    "temp": 27.3,
+    "rocio": 25.3,
+    "pEst": 1011.1,
+    "pMar": 1016.1,
+    "tendA": "5",
+    "tendCambio": 0.7,
+    "visKm": 30,
+    "h": "5",
+    "nubTotal": "6",
+    "ww": "01",
+    "w1": "9",
+    "w2": "6",
+    "nh": "5",
+    "cl": "9",
+    "cm": "0",
+    "ch": "3",
+    "lluvia6h": 31,
+    "lluvia6hTraza": false,
+    "lluviaTR": "1",
+    "tMax": 31.3,
+    "tMin": 23.9,
+    "cambio24h": 3.3,
+    "lluvia24h": 31.6,
+    "lluvia24hTraza": false,
+    "lluvia3h": 31,
+    "lluvia3hTraza": false,
+    "evap": 43.1,
+    "cs": "6",
+    "dl": "9",
+    "dm": "0",
+    "dh": "9",
+    "sueloE": "1",
+    "evapInstr": "5",
+    "g57": true,
+    "g57C": "4",
+    "g57Da": "1",
+    "g57Ec": "3",
+    "capas": [
+      {
+        "n": "4",
+        "tipo": "8",
+        "baseM": 600
+      },
+      {
+        "n": "4",
+        "tipo": "0",
+        "baseM": 12000
+      },
+      {
+        "n": "1",
+        "tipo": "9",
+        "baseM": null
+      }
+    ]
+  },
+  "nota": "",
+  "creado": "2026-11-30T23:14:04.915Z"
+}
