@@ -1,0 +1,63 @@
+{
+  "id": "obs-78314-2026-02-01-15",
+  "estacion": "78314",
+  "fecha": "2026-02-01",
+  "hora_utc": 15,
+  "synop": "AAXX 01151 78314 32470 70305 10160 20100 30210 40246 52029 878// 333 10/// 56899 85818 87621 555 13602 =",
+  "datos": {
+    "estacion": "78314",
+    "fecha": "2026-02-01",
+    "hora": 15,
+    "vientoDir": 30,
+    "vientoVel": 5,
+    "vientoCalma": false,
+    "vientoFalta": false,
+    "temp": 16,
+    "rocio": 10,
+    "pEst": 1021,
+    "pMar": 1024.6,
+    "tendA": "2",
+    "tendCambio": 2.9,
+    "visKm": 20,
+    "h": "4",
+    "nubTotal": "7",
+    "ww": null,
+    "w1": null,
+    "w2": null,
+    "nh": "7",
+    "cl": "8",
+    "cm": "/",
+    "ch": "/",
+    "lluvia6h": null,
+    "lluvia6hTraza": false,
+    "lluviaTR": null,
+    "tMax": null,
+    "tMin": null,
+    "cambio24h": null,
+    "lluvia24h": null,
+    "lluvia24hTraza": false,
+    "lluvia3h": null,
+    "lluvia3hTraza": false,
+    "evap": null,
+    "dirBajas": 0,
+    "dirMedias": null,
+    "dirAltas": null,
+    "capas": [
+      {
+        "n": "5",
+        "tipo": "8",
+        "baseM": 540
+      },
+      {
+        "n": "7",
+        "tipo": "6",
+        "baseM": 630
+      }
+    ],
+    "sec5g1": true,
+    "sec5DirBajas": 360,
+    "sec5VelBajas": 2
+  },
+  "nota": "",
+  "creado": "2026-11-30T23:14:04.915Z"
+}
