@@ -1222,7 +1222,7 @@ function renderCalendario() {
     const r = resumen[fecha];
     const n = r ? Object.keys(r.estaciones).length : 0;
     const cls = n >= 7 ? "completo" : n >= 4 ? "parcial" : "sin-datos";
-    const hoy = fecha === new Date().toISOString().slice(0, 10) ? " hoy" : "";
+    const hoy = fecha === hoyCuba() ? " hoy" : "";
     celdas += '<button type="button" class="cal-dia ' + cls + hoy + '" data-fecha="' + fecha + '"><span class="cal-num">' + d + '</span><span class="cal-info">' +
       (!r ? "sin datos" : n + "/7") + "</span></button>";
   }
@@ -1428,6 +1428,10 @@ async function cargarRango(desde, hasta, estacion) {
 // temperatura conjunta, observado vs pronóstico y turno. "Buscar" y
 // "Descargas" se unieron en "observaciones": una lista, filtros y
 // descarga de lo elegido. Quedan 16 vistas.
+// 29 nov 2026 (Minato, CAMBIO 12): el MENÚ muestra solo las 8 que eligió
+// Henry (ultimas, alertas, ver-codigo, lluvia24, archivo, sospechosos,
+// notas, sin-conexion). Las 16 secciones y sus renders siguen intactos
+// porque el Archivo salta a "observaciones" y ahí se borra.
 const RENDER = {
   "ultimas": renderUltimas, "atrasadas": renderAtrasadas,
   "resumen-dia": renderResumen, "observaciones": renderObservaciones,
@@ -1488,13 +1492,37 @@ function llenarSelectsFijos() {
   $("c-hora").value = String(ultHora);
 }
 
+// --- CAMBIO 12 (29 nov 2026, Minato): fecha de Cuba (inicio) ---
+// La fecha de "hoy" es la de Cuba (America/Havana), no la UTC. De noche
+// en Cuba la fecha UTC ya es el día siguiente y el admin abría en ese
+// día, así que "hoy" parecía vacío. Las carpetas de datos siguen siendo
+// por fecha UTC (así va el SYNOP).
+function hoyCuba() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Havana",
+    year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date());
+}
+function ayerCuba() {
+  const h = hoyCuba();
+  return new Date(new Date(h + "T12:00:00Z").getTime() - 86400000)
+    .toISOString().slice(0, 10);
+}
+// Fecha inicial: la de hoy en Cuba si tiene datos; si no, la última
+// con datos; si no hay ninguna, la de hoy en Cuba.
+function fechaInicial(fechas) {
+  const hoy = hoyCuba();
+  if (fechas.includes(hoy)) return hoy;
+  return fechas.length ? fechas[fechas.length - 1] : hoy;
+}
+// --- CAMBIO 12 (29 nov 2026, Minato): fecha de Cuba (fin) ---
+
 document.addEventListener("DOMContentLoaded", async () => {
   llenarSelectsFijos();
-  // Fecha: la última con datos (o hoy)
+  // Fecha inicial: la de hoy en Cuba si tiene datos (CAMBIO 12).
   await cargarArbol();
   const fechas = fechasConDatos();
-  const hoy = new Date().toISOString().slice(0, 10);
-  fechaSel = fechas.length ? fechas[fechas.length - 1] : hoy;
+  fechaSel = fechaInicial(fechas);
   $("fecha").value = fechaSel;
   // La lista de observaciones arranca con los últimos 7 días.
   const hace7 = new Date(new Date(fechaSel + "T00:00:00Z").getTime() - 6 * 86400000)
@@ -1608,16 +1636,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     const campo = $("claveGithub");
     if (campo) campo.focus();
   });
-  // Botones Hoy / Ayer (diseño 7).
+  // Botones Hoy / Ayer (diseño 7). Hoy y ayer en fecha de Cuba (CAMBIO 12).
   $("btnHoy").addEventListener("click", async () => {
-    fechaSel = new Date().toISOString().slice(0, 10);
+    fechaSel = hoyCuba();
     $("fecha").value = fechaSel;
     await cargarTodo();
     mostrarVista("ultimas");
   });
   $("btnAyer").addEventListener("click", async () => {
-    const d = new Date(Date.now() - 86400000);
-    fechaSel = d.toISOString().slice(0, 10);
+    fechaSel = ayerCuba();
     $("fecha").value = fechaSel;
     await cargarTodo();
     mostrarVista("ultimas");

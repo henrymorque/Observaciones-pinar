@@ -34,23 +34,18 @@
 </header>
 
 <nav class="panel" id="panel" aria-label="Vistas del administrador">
+  <!-- 29 nov 2026 (Minato, CAMBIO 12): el menú muestra solo las 8 vistas
+       que eligió Henry. Las demás secciones siguen en la página (ocultas)
+       porque el Archivo salta a "Todas las observaciones" y ahí se borra. -->
   <span class="grupo-nav">Hoy</span>
   <button data-vista="ultimas" class="activo">📋 Último dato</button>
-  <button data-vista="atrasadas">⏰ Atrasadas <span class="insignia" id="insignia-atrasadas" hidden>0</span></button>
-  <button data-vista="resumen-dia">📊 Resumen del día</button>
   <button data-vista="alertas">⚠️ Alertas <span class="insignia" id="insignia-alertas" hidden>0</span></button>
   <span class="grupo-nav">Datos</span>
-  <button data-vista="observaciones">🗂️ Todas las observaciones</button>
   <button data-vista="ver-codigo">🔢 Código y decodificado</button>
   <button data-vista="lluvia24">🌧️ Lluvia 24 h</button>
-  <button data-vista="graficas">📈 Gráficas por estación</button>
   <button data-vista="archivo">🗄️ Archivo histórico</button>
-  <button data-vista="calendario">📅 Calendario del mes</button>
-  <button data-vista="estadistica-mes">📆 Estadística del mes</button>
   <span class="grupo-nav">Revisión</span>
   <button data-vista="sospechosos">🔎 Datos sospechosos</button>
-  <button data-vista="comparar">⚖️ Comparar estaciones</button>
-  <button data-vista="pronostico">📝 Resumen para el pronóstico</button>
   <button data-vista="notas">🗒️ Notas de los observadores</button>
   <span class="grupo-nav">Sistema</span>
   <button data-vista="sin-conexion">📶 Sin conexión</button>
