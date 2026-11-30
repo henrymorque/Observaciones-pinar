@@ -664,11 +664,22 @@ function decodificar(synopText) {
   }
   // Extraer de la Sección 3 los valores útiles
   d.tMax = null; d.tMin = null; d.lluvia24h = null; d.cambio24h = null; d.evap = null;
+  d.dirBajas = null; d.dirMedias = null; d.dirAltas = null;
   d.sec3.forEach((grp) => {
     if (grp[0] === "1") { const v = numFalta(grp.slice(2, 5)); d.tMax = v == null ? null : (grp[1] === "1" ? -1 : 1) * v / 10; }
     else if (grp[0] === "2") { const v = numFalta(grp.slice(2, 5)); d.tMin = v == null ? null : (grp[1] === "1" ? -1 : 1) * v / 10; }
     else if (grp[0] === "5" && grp[1] === "8") d.cambio24h = Number(grp.slice(2, 5)) / 10;
     else if (grp[0] === "5" && grp[1] === "9") d.cambio24h = -Number(grp.slice(2, 5)) / 10;
+    else if (grp.indexOf("56") === 0 && grp.length === 5) {
+      // Grupo 56 histórico (2021-2025, CAMBIO 18): "56" + 3 dígitos de
+      // la Tabla 20 (COMPAS_0: 1=NE 45°, 2=E 90°, 3=SE 135°, 4=S 180°,
+      // 5=SO 225°, 6=O 270°, 7=NO 315°, 8=N 0°; 0=sin movimiento,
+      // 9=desconocida). NO es evaporación: sin esta guarda un "56900"
+      // se leía como 69,0 mm. (Una evaporación válida nunca empieza
+      // por "56": serían 60 mm o más, fuera del rango 0-50.)
+      const g56 = (c) => (c === "0" || c === "9" ? null : (Number(c) % 8) * 45);
+      d.dirBajas = g56(grp[2]); d.dirMedias = g56(grp[3]); d.dirAltas = g56(grp[4]);
+    }
     else if (grp[0] === "5" && grp[1] !== "7") d.evap = Number(grp.slice(1, 4)) / 10;
     else if (grp[0] === "6") { d.lluvia3h = rrrAMm(grp.slice(1, 4)); d.lluvia3hTraza = esTrazaRRR(grp.slice(1, 4)); }
     else if (grp[0] === "7") {
