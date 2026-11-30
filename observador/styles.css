@@ -245,6 +245,13 @@ html[data-tema="oscuro"] .errores p.aviso { color: #ffd54f; }
   border: 1.5px solid var(--azul-claro); background: var(--tarjeta); color: var(--azul-claro);
   cursor: pointer; margin-bottom: 8px;
 }
+/* CAMBIO 15 (30 nov 2026): botón grande "Escribir código" del modo
+   experto: ocupa todo el ancho bajo la caja, para que el observador
+   lo toque fácil aunque el toque directo a la caja falle en su teléfono. */
+#btnFocoExperto {
+  display: block; width: 100%; margin-top: 8px; padding: 13px 12px;
+  font-size: 17px; font-weight: 600;
+}
 #btnNoLlovio24h.activo { background: var(--verde); border-color: var(--verde); color: #fff; }
 .capa { border: 1px solid var(--borde); border-radius: 8px; padding: 10px; margin-bottom: 8px; position: relative; }
 .capa .quitar {

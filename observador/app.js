@@ -1471,6 +1471,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
   $("btnGuardarExperto").addEventListener("click", guardarExperto);
+  // CAMBIO 15 (30 nov 2026): botón "Escribir código": abre el teclado
+  // aunque el toque directo a la caja falle en el teléfono. El foco se
+  // pide DENTRO del toque al botón (gesto del usuario), que es cuando
+  // el navegador sí abre el teclado; luego se baja la caja al centro
+  // para que el teclado no la tape.
+  $("btnFocoExperto").addEventListener("click", () => {
+    const ta = $("codigoExperto");
+    if (!ta) return;
+    ta.focus();
+    ta.scrollIntoView({ block: "center" });
+  });
   $("btnCopiarExperto").addEventListener("click", async () => {
     const res = revisarExperto($("codigoExperto").value, $("fechaExperto").value);
     const txt = res.regenerado || $("codigoExperto").value.trim();

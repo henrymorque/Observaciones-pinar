@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0f2a4a">
 <title>Observación SYNOP · Pinar del Río</title>
 <link rel="manifest" href="manifest.json">
@@ -414,6 +414,11 @@
          sin autocorrector) para que el teclado salga siempre. -->
     <label for="codigoExperto">Código AAXX</label>
     <textarea id="codigoExperto" rows="6" spellcheck="false" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" enterkeyhint="done" aria-label="Código AAXX" placeholder="AAXX 29121 78314 13/// ///// 10/// 20/// 3//// 4//// 5//// 6///1 8//// 333 0/999 3////="></textarea>
+    <!-- CAMBIO 15 (30 nov 2026, Minato): botón grande que abre el teclado
+         aunque el toque directo a la caja falle en el teléfono (Infinix
+         XOS / Tecno HiOS). El foco se pide DENTRO del toque al botón,
+         que es un gesto del usuario, y el navegador sí abre el teclado. -->
+    <button type="button" class="btn-sec" id="btnFocoExperto">⌨️ Escribir código</button>
     <p class="ayuda" id="ayudaExperto">Escribe el código AAXX completo, como lo sabes de memoria. Empieza por AAXX, el día y la hora.</p>
     <div id="erroresExperto" class="errores"></div>
     <div id="lecturaExperto" class="lectura" hidden></div>

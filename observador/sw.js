@@ -8,7 +8,7 @@
    - NO se confía en Background Sync: el envío se reintenta al abrir
      la página, cuando vuelve la conexión (evento online) y con el
      botón "Sincronizar ahora". */
-const CACHE = "synop-pinar-gh-v21"; // v21 (30 nov 2026): la caja experta ya no va dentro de la etiqueta <label> (a un observador no le salía el teclado al tocarla) + atributos del teclado móvil. v20: en modo experto el letrero sigue a la estación del código.
+const CACHE = "synop-pinar-gh-v22"; // v22 (30 nov 2026): botón "Escribir código" en modo experto que abre el teclado aunque el toque directo a la caja falle (Infinix XOS / Tecno HiOS) + viewport resizes-content. v21: la caja experta ya no va dentro de la etiqueta <label>.
 const ARCHIVOS = [
   "./",
   "./index.html",
