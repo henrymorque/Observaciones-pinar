@@ -1300,6 +1300,12 @@ function revisarExperto(texto, fecha) {
     if (!pres1["3"]) faltan.push("el grupo 3 (presión en la estación)");
     if (!pres1["4"]) faltan.push("el grupo 4 (presión al nivel del mar)");
     if (!pres1["5"]) faltan.push("el grupo 5 (tendencia de la presión)");
+    // En hora principal el grupo 6 de la Sección 1 (lluvia de 6 h)
+    // siempre va (Henry, 29 nov 2026): con iR 0 o 1, si no está escrito
+    // sale en la lista de lo que falta, en vez de que la página lo
+    // complete sola con /// y solo avise en ámbar al guardar.
+    if (esPrincipal(hora) && (iR === "0" || iR === "1") && !pres1["6"])
+      faltan.push("el grupo 6 de la Sección 1 (lluvia de 6 horas)");
     if (!pres1["8"]) faltan.push("el grupo 8 (nubes)");
     if (iX === "1" && !pres1["7"]) faltan.push("el grupo 7 (tiempo presente y pasado)");
     if (!tiene333) faltan.push("el 333 (inicio de la Sección 3)");

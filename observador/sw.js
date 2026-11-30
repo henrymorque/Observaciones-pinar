@@ -8,7 +8,7 @@
    - NO se confía en Background Sync: el envío se reintenta al abrir
      la página, cuando vuelve la conexión (evento online) y con el
      botón "Sincronizar ahora". */
-const CACHE = "synop-pinar-gh-v17"; // v17 (29 nov 2026): el modo experto para escribir el código AAXX a mano, dentro de la misma página (Henry). v16 arregló el "null" del código (8nullnullnullnull, 3null///).
+const CACHE = "synop-pinar-gh-v18"; // v18 (29 nov 2026): el grupo 6 de la Sección 1 sale fijo en la lista de lo que falta en hora principal (Henry). v17 trajo el modo experto.
 const ARCHIVOS = [
   "./",
   "./index.html",
