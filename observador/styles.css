@@ -308,7 +308,10 @@ body[data-modo="experto"] #sec-codigo #errores { display: none; }
 body[data-modo="experto"] .envoltorio-experto { display: block; }
 #codigoExperto {
   font-family: ui-monospace, "Courier New", monospace;
-  font-size: 15px; min-height: 150px; line-height: 1.5;
+  /* 16 px y no 15 px: en iPhone un campo de menos de 16 px hace zoom al
+     enfocarlo (CAMBIO 14, 30 nov 2026: al observador no le salía el
+     teclado al tocar la caja). */
+  font-size: 16px; min-height: 150px; line-height: 1.5;
 }
 #codigoExperto.estado-bien { border: 2px solid var(--azul-claro); background: #e8f1fa; }
 #codigoExperto.estado-error { border: 2px solid var(--rojo); background: #fdecea; }

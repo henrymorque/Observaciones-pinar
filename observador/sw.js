@@ -8,7 +8,7 @@
    - NO se confía en Background Sync: el envío se reintenta al abrir
      la página, cuando vuelve la conexión (evento online) y con el
      botón "Sincronizar ahora". */
-const CACHE = "synop-pinar-gh-v20"; // v20 (29 nov 2026): en modo experto el letrero de arriba sigue a la estación del código (Henry). v19 arregló los botones en 2 filas.
+const CACHE = "synop-pinar-gh-v21"; // v21 (30 nov 2026): la caja experta ya no va dentro de la etiqueta <label> (a un observador no le salía el teclado al tocarla) + atributos del teclado móvil. v20: en modo experto el letrero sigue a la estación del código.
 const ARCHIVOS = [
   "./",
   "./index.html",

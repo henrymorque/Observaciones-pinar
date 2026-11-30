@@ -404,9 +404,16 @@
         <input type="text" id="notaExperto" maxlength="120" placeholder="Ej.: pluviómetro roto, sin corriente">
       </label>
     </div>
-    <label>Código AAXX
-      <textarea id="codigoExperto" rows="6" spellcheck="false" placeholder="AAXX 29121 78314 13/// ///// 10/// 20/// 3//// 4//// 5//// 6///1 8//// 333 0/999 3////="></textarea>
-    </label>
+    <!-- CAMBIO 14 (30 nov 2026, Minato): la caja ya NO va dentro de la
+         etiqueta <label>. Un observador dijo que al tocar la caja no le
+         salía el teclado: en Android el toque sobre una etiqueta que
+         envuelve un <textarea> se trata como toque a la etiqueta (enfoca
+         la caja) y no siempre como toque directo al campo (que es lo que
+         abre el teclado). Ahora la etiqueta es hermana, con for/id, y la
+         caja lleva los atributos del teclado móvil (texto, mayúsculas,
+         sin autocorrector) para que el teclado salga siempre. -->
+    <label for="codigoExperto">Código AAXX</label>
+    <textarea id="codigoExperto" rows="6" spellcheck="false" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" enterkeyhint="done" aria-label="Código AAXX" placeholder="AAXX 29121 78314 13/// ///// 10/// 20/// 3//// 4//// 5//// 6///1 8//// 333 0/999 3////="></textarea>
     <p class="ayuda" id="ayudaExperto">Escribe el código AAXX completo, como lo sabes de memoria. Empieza por AAXX, el día y la hora.</p>
     <div id="erroresExperto" class="errores"></div>
     <div id="lecturaExperto" class="lectura" hidden></div>
