@@ -1114,22 +1114,111 @@ function claveGrupoExperto(grp, seccion) {
   return "3:" + grp[0];
 }
 
+/** Clave de orden de un grupo dentro de su sección (CAMBIO 16): los
+    grupos van en el orden del FM-12, y el generador los emite así.
+    Sección 1: 1..9. Sección 3: 0/56, 1, 2, 3, 4 (nieve), 5
+    (evaporación), 57, 58/59, 6, 7, 8 (capas), 9. Sección 5: 1, 2. */
+function claveOrdenExperto(grp, seccion) {
+  if (seccion === 1) return Number(grp[0]);
+  if (seccion === 5) return Number(grp[0]);
+  if (grp.indexOf("56") === 0 || grp[0] === "0") return 0;
+  if (grp[0] === "1") return 1;
+  if (grp[0] === "2") return 2;
+  if (grp[0] === "3") return 3;
+  if (grp[0] === "4") return 4; // nieve
+  if (grp[0] === "5" && grp[1] !== "8" && grp[1] !== "9" && grp.indexOf("57") !== 0) return 5; // evaporación
+  if (grp.indexOf("57") === 0) return 6;
+  if (grp[0] === "5") return 7; // 58/59
+  if (grp[0] === "6") return 8;
+  if (grp[0] === "7") return 9;
+  if (grp[0] === "8") return 10; // capas
+  return 99;
+}
+
+/** El iR escrito, ¿cuadra con los grupos que de verdad van? (CAMBIO 16)
+    der es lo que sale de derivarIRIX con los datos escritos. Devuelve
+    el texto del error o null. El iR=4 (sin datos) sin ningún grupo 6
+    es correcto y no se marca. */
+function errorIRCoherencia(iR, der, pres1, pres3) {
+  if (iR === der) return null;
+  if (iR === "4" && !pres1["6"] && !pres3["6"]) return null;
+  if (iR === "4") return "Con iR=4 (sin datos de lluvia) el grupo 6 no va: quítalo o cambia el iR.";
+  if (der === "0") return "El iR=" + iR + " no cuadra: según los grupos, la lluvia va en las dos secciones (iR=0).";
+  if (der === "1") {
+    if (iR === "0") return "El iR=0 dice que el grupo 6 va también en la Sección 3, pero no está escrito (o la lluvia de 3 h es 0 y el iR es 1).";
+    if (iR === "2") return pres1["6"] ? "El iR=2 dice que el grupo 6 va en la Sección 3, pero está en la Sección 1: pon iR=1 (o escribe el grupo 6 de la Sección 3)." : "El iR=2 no cuadra: en hora principal el grupo 6 de la Sección 1 siempre va (escríbelo con /// si falta el dato).";
+    return pres1["6"] ? "El iR=3 dice que el grupo 6 no va en ninguna sección, pero sí está escrito en la Sección 1: quítalo o cambia el iR." : "El iR=3 no cuadra: en hora principal el grupo 6 de la Sección 1 siempre va (escríbelo con /// si falta el dato).";
+  }
+  if (der === "2") {
+    if (iR === "0") return "El iR=0 dice que el grupo 6 va también en la Sección 1, pero no está escrito (o la lluvia de 6 h es 0 y el iR es 2).";
+    if (iR === "1") return "El iR=1 dice que el grupo 6 va en la Sección 1, pero está en la Sección 3: pon iR=2 (o escribe el grupo 6 de la Sección 1).";
+    return "El iR=3 dice que el grupo 6 no va en ninguna sección, pero sí está escrito en la Sección 3: quítalo o cambia el iR.";
+  }
+  // der === "3": no va lluvia en ninguna sección.
+  if (iR === "0") return "El iR=0 dice que el grupo 6 va en las dos secciones, pero no está escrito en ninguna: escríbelo o pon iR=3.";
+  if (iR === "1") return "El iR=1 dice que el grupo 6 va en la Sección 1, pero no está escrito: escríbelo (con /// si falta el dato) o pon iR=3.";
+  return "El iR=2 dice que el grupo 6 va en la Sección 3, pero no está escrito: escríbelo (con /// si falta el dato) o pon iR=3.";
+}
+
+/** Clave de un grupo para comparar el código escrito con el
+    regenerado (CAMBIO 16): la misma que para duplicados, pero las
+    capas de la Sección 3 se numeran por orden (3:8:1, 3:8:2...). */
+function claveDifExperto(grp, seccion, nCapa) {
+  if (grp === "333") return "m333";
+  if (grp === "555") return "m555";
+  if (seccion === 1) return "1:" + grp[0];
+  if (seccion === 5) return "5:" + grp[0];
+  if (grp.indexOf("56") === 0) return "3:56";
+  if (grp.indexOf("57") === 0) return "3:57";
+  if (grp[0] === "5" && (grp[1] === "8" || grp[1] === "9")) return "3:58/59";
+  if (grp[0] === "8") return "3:8:" + nCapa;
+  return "3:" + grp[0];
+}
+
 /** Compara el código escrito con el regenerado, grupo a grupo.
-    Devuelve las diferencias en palabras (vacío si son iguales). */
+    Devuelve las diferencias en palabras (vacío si son iguales).
+    Antes era una cascada por posiciones ("escribiste X y va Y" grupo
+    por grupo, porque un grupo de más corría todos los demás); ahora
+    cada diferencia se dice por su nombre: qué grupo sobra, cuál
+    falta y cuál debería ser otro valor (CAMBIO 16). */
 function diferenciasExperto(tipado, regenerado) {
   const a = tipado.replace(/=/g, "").split(/\s+/).filter(Boolean);
   const b = regenerado.replace(/=/g, "").split(/\s+/).filter(Boolean);
   const difs = [];
   if (a.join(" ") === b.join(" ")) return difs;
-  const n = Math.max(a.length, b.length);
-  let contadas = 0;
-  for (let i = 0; i < n && contadas < 6; i++) {
-    if (a[i] === b[i]) continue;
-    contadas++;
-    if (a[i] == null) difs.push("Según las reglas falta el grupo \"" + b[i] + "\" (posición " + (i + 1) + ").");
-    else if (b[i] == null) difs.push("El grupo \"" + a[i] + "\" sobra según las reglas (posición " + (i + 1) + ").");
-    else difs.push("Escribiste \"" + a[i] + "\" y según las reglas va \"" + b[i] + "\" (posición " + (i + 1) + ").");
+  // El encabezado (AAXX, día/hora, estación, iRiXhVV, Nddff) va igual
+  // en los dos; si cambia, se dice de frente, sin cascada.
+  const CAB = 5;
+  let cabezaDistinta = false;
+  for (let i = 0; i < Math.min(CAB, a.length, b.length); i++) {
+    if (a[i] !== b[i]) { cabezaDistinta = true; break; }
   }
+  if (cabezaDistinta || a.length < CAB || b.length < CAB) {
+    difs.push("El encabezado cambia según las reglas: escribiste \"" + a.slice(0, CAB).join(" ") + "\" y va \"" + b.slice(0, CAB).join(" ") + "\".");
+    return difs;
+  }
+  const mapa = (tokens) => {
+    const m = new Map(); let sec = 1, nCapa = 0;
+    for (let i = CAB; i < tokens.length; i++) {
+      const t = tokens[i];
+      if (t === "333") { sec = 3; m.set("m333", t); continue; }
+      if (t === "555") { sec = 5; m.set("m555", t); continue; }
+      if (t[0] === "8" && sec === 3) nCapa++;
+      const k = claveDifExperto(t, sec, nCapa);
+      if (!m.has(k)) m.set(k, t);
+    }
+    return m;
+  };
+  const ma = mapa(a), mb = mapa(b);
+  let contadas = 0;
+  const empuja = (txt) => { if (contadas < 6) { difs.push(txt); contadas++; } };
+  ma.forEach((tok, k) => {
+    if (!mb.has(k)) empuja("El grupo \"" + tok + "\" sobra según las reglas.");
+    else if (mb.get(k) !== tok) empuja("El grupo \"" + tok + "\" debería ser \"" + mb.get(k) + "\".");
+  });
+  mb.forEach((tok, k) => {
+    if (!ma.has(k)) empuja("Según las reglas falta el grupo \"" + tok + "\".");
+  });
   if (contadas >= 6) difs.push("…y más diferencias.");
   return difs;
 }
@@ -1265,6 +1354,11 @@ function revisarExperto(texto, fecha) {
   let seccion = 1, tiene333 = false, tiene555 = false, avisoNieve = false;
   const vistos = {};
   const pres1 = {}, pres3 = {};
+  // Orden de los grupos dentro de cada sección (CAMBIO 16): cada grupo
+  // va después del anterior; solo las capas (8 de la Sección 3) se
+  // repiten en el mismo sitio.
+  const ultimoOrden = { 1: -1, 3: -1, 5: -1 };
+  const ultimoGrupo = { 1: null, 3: null, 5: null };
   for (const grp of resto) {
     if (grp === "333") {
       if (seccion !== 1) { res.estado = "error"; res.errores.push("El 333 aparece dos veces."); return res; }
@@ -1286,6 +1380,14 @@ function revisarExperto(texto, fecha) {
       }
       vistos[clave] = true;
     }
+    const oc = claveOrdenExperto(grp, seccion);
+    const esCapa = seccion === 3 && grp[0] === "8";
+    if (oc < ultimoOrden[seccion] || (oc === ultimoOrden[seccion] && !esCapa)) {
+      res.estado = "error";
+      res.errores.push("El grupo \"" + grp + "\" está fuera de orden: debería ir antes que \"" + ultimoGrupo[seccion] + "\".");
+      return res;
+    }
+    if (oc >= ultimoOrden[seccion]) { ultimoOrden[seccion] = oc; ultimoGrupo[seccion] = grp; }
     if (seccion === 1) pres1[grp[0]] = true;
     else if (seccion === 3) {
       if (grp.indexOf("56") === 0) pres3["56"] = true;
@@ -1350,6 +1452,80 @@ function revisarExperto(texto, fecha) {
     errores.push("Falta: dirección y velocidad de las nubes bajas (grupo 1 de la Sección 5).");
   if (obs.sec5g2 && (obs.sec5DirMedias == null || obs.sec5DirAltas == null))
     errores.push("Falta: dirección de las nubes medias y altas (grupo 2 de la Sección 5).");
+  // --- Coherencia entre los grupos escritos (CAMBIO 16, Henry 30 nov
+  // 2026): el revisor ya no se fía del iR/iX escrito ni del orden en
+  // que vienen los grupos; cada contradicción es un error en rojo. ---
+  const esPrin = esPrincipal(hora);
+  let yaErrorLluvia = false;
+  // 1) Grupo 6 de la Sección 1 con 0 mm en hora intermedia: no va
+  // (solo va si llovió, hay traza o falta el dato).
+  if (!esPrin && pres1["6"] && obs.lluvia6h === 0 && !obs.lluvia6hTraza && !obs.faltaLluvia6h) {
+    if (iR === "0" || iR === "1") errores.push("El grupo 6 de la Sección 1 no va en hora intermedia con 0 mm: quítalo (y el iR pasa a 3, o a 2 si hay lluvia de 3 h).");
+    else errores.push("El grupo 6 de la Sección 1 no va con iR=" + iR + " (y menos con 0 mm en hora intermedia): quítalo.");
+    yaErrorLluvia = true;
+  }
+  // 2) Grupo 6 de la Sección 3 con 0 mm: no va en ninguna hora.
+  if (pres3["6"] && obs.lluvia3h === 0 && !obs.lluvia3hTraza && !obs.faltaLluvia3h) {
+    errores.push("El grupo 6 de la Sección 3 no va con 0 mm: quítalo.");
+    yaErrorLluvia = true;
+  }
+  // 3) Máxima/mínima en hora intermedia: solo van en las principales.
+  if (!esPrin && (pres3["1"] || pres3["2"])) {
+    const cuales = [];
+    if (pres3["1"]) cuales.push("el grupo 1 (temperatura máxima)");
+    if (pres3["2"]) cuales.push("el grupo 2 (temperatura mínima)");
+    errores.push("En hora intermedia " + cuales.join(" y ") + (cuales.length > 1 ? " no van" : " no va") + ": la máxima/mínima solo va en horas principales (00, 06, 12, 18 UTC).");
+  }
+  // 4) Grupo 7 con iX=2 o 3: el grupo se pierde al guardar.
+  if (pres1["7"] && iX !== "1")
+    errores.push("El grupo 7 no va con iX=" + iX + ": quítalo o pon iX=1.");
+  // En hora principal el grupo 6 de la Sección 1 siempre va (como en
+  // la lista de lo que falta, CAMBIO 9, pero con el código ya completo).
+  if (esPrin && (iR === "0" || iR === "1") && !pres1["6"])
+    errores.push("Falta el grupo 6 de la Sección 1 (lluvia de 6 horas): en hora principal siempre va.");
+  // 5) El iR escrito no cuadra con los grupos que de verdad van.
+  if (!yaErrorLluvia) {
+    const errIR = errorIRCoherencia(iR, derivarIRIX(obs).iR, pres1, pres3);
+    if (errIR) errores.push(errIR);
+  }
+  // 6) Las lluvias no cuadran entre periodos: la de 3 h no puede ser
+  // mayor que la de 6 h, ni la de 6 h mayor que la de 24 h. (Una traza
+  // vale 0 al comparar, pero se nombra como traza en el mensaje.)
+  const mm = (v, traza) => (traza ? "traza" : v + " mm");
+  if (obs.lluvia3h != null && obs.lluvia6h != null && obs.lluvia3h > obs.lluvia6h)
+    errores.push("La lluvia de 3 h (" + mm(obs.lluvia3h, obs.lluvia3hTraza) + ") no puede ser mayor que la de 6 h (" + mm(obs.lluvia6h, obs.lluvia6hTraza) + ").");
+  if (obs.lluvia6h != null && obs.lluvia24h != null && obs.lluvia6h > obs.lluvia24h)
+    errores.push("La lluvia de 6 h (" + mm(obs.lluvia6h, obs.lluvia6hTraza) + ") no puede ser mayor que la de 24 h (" + mm(obs.lluvia24h, obs.lluvia24hTraza) + ").");
+  if (obs.lluvia3h != null && obs.lluvia24h != null && obs.lluvia3h > obs.lluvia24h)
+    errores.push("La lluvia de 3 h (" + mm(obs.lluvia3h, obs.lluvia3hTraza) + ") no puede ser mayor que la de 24 h (" + mm(obs.lluvia24h, obs.lluvia24hTraza) + ").");
+  if (obs.lluvia3hTraza && obs.lluvia6h === 0 && !obs.lluvia6hTraza)
+    errores.push("Hay traza de lluvia en 3 h pero 0 mm en 6 h: no cuadra.");
+  if (obs.lluvia6hTraza && obs.lluvia24h === 0 && !obs.lluvia24hTraza)
+    errores.push("Hay traza de lluvia en 6 h pero 0 mm en 24 h: no cuadra.");
+  // 7) Nubosidad total contra el grupo 8 (nubes).
+  const numOB = (v) => (v == null || v === "/" ? null : Number(v));
+  const nhN = numOB(obs.nh), clN = numOB(obs.cl), cmN = numOB(obs.cm), chN = numOB(obs.ch);
+  const nTot = obs.nubTotal == null ? null : Number(obs.nubTotal);
+  if (nhN != null && nTot != null && nhN > nTot)
+    errores.push("La nubosidad de nubes bajas (Nh=" + nhN + ") no puede ser mayor que la nubosidad total (N=" + nTot + ").");
+  if (nTot === 0) {
+    const nubes = [["CL", clN, "nubes bajas"], ["CM", cmN, "nubes medias"], ["CH", chN, "nubes altas"]];
+    nubes.forEach(([nom, v, txt]) => {
+      if (v != null && v !== 0) errores.push("Con nubosidad total 0 (despejado) no puede haber " + txt + " (" + nom + "=" + v + ").");
+    });
+  }
+  if (nTot === 9) {
+    if (nhN != null && nhN !== 9) errores.push("Con el cielo oscurecido (N=9) la nubosidad baja es 9, no " + nhN + ".");
+    [["CL", clN], ["CM", cmN], ["CH", chN]].forEach(([nom, v]) => {
+      if (v != null) errores.push("Con el cielo oscurecido (N=9) no se ven las nubes: " + nom + " va con barritas.");
+    });
+  }
+  // 9) Viento: dirección 00 es calma (velocidad 0), y velocidad 0 no
+  // lleva dirección.
+  if (obs.vientoDir === 0 && obs.vientoVel != null && obs.vientoVel !== 0 && !obs.vientoCalma)
+    errores.push("La dirección 00 es calma: la velocidad debe ser 0.");
+  if (obs.vientoVel === 0 && obs.vientoDir != null && obs.vientoDir !== 0 && !obs.vientoCalma)
+    errores.push("Con velocidad 0 (calma) la dirección debe ser 00.");
   res.errores = errores;
   if (errores.length) {
     res.estado = "error";
@@ -1368,6 +1544,13 @@ function revisarExperto(texto, fecha) {
   if (avisoNieve) res.avisos.push("El grupo 4 de la Sección 3 (nieve) no lo genera la página: no se guardaría.");
   if (despuesIgual && despuesIgual !== "NNNN")
     res.avisos.push("Después del = hay más texto (se ignora): \"" + despuesIgual.slice(0, 40) + (despuesIgual.length > 40 ? "…" : "") + "\".");
+  // 8) Visibilidad contra el tiempo presente (CAMBIO 16): ámbar, no
+  // rojo, porque el tiempo y la visibilidad pueden variar.
+  const wwN = obs.ww == null ? null : Number(obs.ww);
+  if (wwN != null && wwN >= 40 && wwN <= 49 && obs.visKm != null && obs.visKm > 1)
+    res.avisos.push("Con niebla (ww=" + obs.ww + ") la visibilidad debería ser 1 km o menos (aquí " + obs.visKm + " km).");
+  if (wwN != null && wwN >= 0 && wwN <= 3 && obs.visKm != null && obs.visKm < 0.5)
+    res.avisos.push("Con el cielo despejado o casi (ww=" + obs.ww + ") la visibilidad no debería ser tan baja (" + obs.visKm + " km).");
   res.diferencias = diferenciasExperto(t, gen.synop);
   res.avisos = res.avisos.concat(res.diferencias);
   // Lectura en palabras (sin la línea de fecha del resumen: la fecha
