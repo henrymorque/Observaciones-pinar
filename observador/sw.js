@@ -8,7 +8,7 @@
    - NO se confía en Background Sync: el envío se reintenta al abrir
      la página, cuando vuelve la conexión (evento online) y con el
      botón "Sincronizar ahora". */
-const CACHE = "synop-pinar-gh-v16"; // v16 (29 nov 2026): el generador ya no pega "null" en el código cuando un campo está vacío (Henry vio "8nullnullnullnull" y "3null///" en la barra en vivo); el dato que falta sale con "/"
+const CACHE = "synop-pinar-gh-v17"; // v17 (29 nov 2026): el modo experto para escribir el código AAXX a mano, dentro de la misma página (Henry). v16 arregló el "null" del código (8nullnullnullnull, 3null///).
 const ARCHIVOS = [
   "./",
   "./index.html",

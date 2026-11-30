@@ -276,3 +276,55 @@ html[data-tema="oscuro"] .lista-local li { background: #22303f; }
   box-shadow: 0 2px 8px rgba(26, 152, 80, .35);
 }
 .btn-guardar-fijo:active { transform: scale(.98); }
+
+/* ---------- Modo experto (Henry, 29 nov 2026) ----------
+   Un botón arriba cambia toda la pantalla entre el formulario de
+   siempre y la caja para escribir el código AAXX a mano. La caja se
+   pone azul si está bien, roja si hay un error y ámbar si falta algo
+   o hay un aviso. */
+.modo-toggle { display: flex; gap: 8px; margin: 4px 0 12px; }
+.modo-btn {
+  flex: 1; font-size: 17px; font-weight: 700; padding: 12px;
+  border-radius: 10px; border: 1.5px solid var(--azul-claro);
+  background: var(--tarjeta); color: var(--azul-claro); cursor: pointer;
+}
+.modo-btn.activo { background: var(--azul); border-color: var(--azul); color: #fff; }
+/* En modo experto se esconde el formulario y su botón Guardar fijo;
+   quedan el encabezado, la clave, el botón de cambiar de modo, la
+   confirmación y la zona de sincronizar + lista de pendientes. */
+body[data-modo="experto"] #progreso,
+body[data-modo="experto"] .botones-arriba,
+body[data-modo="experto"] #sec-quien,
+body[data-modo="experto"] #sec-1,
+body[data-modo="experto"] #sec-3,
+body[data-modo="experto"] #sec-5,
+body[data-modo="experto"] #barra-codigo,
+body[data-modo="experto"] .barra-guardar,
+body[data-modo="experto"] #sec-codigo #resumenPrevio,
+body[data-modo="experto"] #sec-codigo #errores { display: none; }
+.envoltorio-experto {
+  display: none; max-width: 720px; margin: 0 auto; padding: 0 12px 40px;
+}
+body[data-modo="experto"] .envoltorio-experto { display: block; }
+#codigoExperto {
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 15px; min-height: 150px; line-height: 1.5;
+}
+#codigoExperto.estado-bien { border: 2px solid var(--azul-claro); background: #e8f1fa; }
+#codigoExperto.estado-error { border: 2px solid var(--rojo); background: #fdecea; }
+#codigoExperto.estado-aviso { border: 2px solid var(--amarillo); background: var(--amarillo-claro); }
+html[data-tema="oscuro"] #codigoExperto.estado-bien { background: #16283a; }
+html[data-tema="oscuro"] #codigoExperto.estado-error { background: #3a1d1d; }
+.lectura {
+  background: var(--fondo); border: 1px solid var(--borde);
+  border-radius: 10px; padding: 12px; margin: 0 0 12px;
+}
+.lectura h3 { margin: 0 0 8px; font-size: 16px; color: var(--azul-claro); }
+.lectura p { margin: 4px 0; font-size: 15px; }
+.regenerado code {
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 13px; word-break: break-all;
+}
+.botones-experto { display: flex; gap: 8px; flex-wrap: wrap; }
+.botones-experto .btn-sec { flex: 1; min-width: 0; margin-bottom: 0; }
+.btn-grande:disabled, .btn-sec:disabled { opacity: .45; cursor: not-allowed; }

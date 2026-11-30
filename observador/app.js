@@ -749,7 +749,11 @@ function guardarBorrador() {
   temporizadorBorrador = setTimeout(() => {
     const datos = {};
     document.querySelectorAll("input, select, textarea").forEach((el) => {
-      if (el.id) datos[el.id] = el.type === "checkbox" ? el.checked : el.value;
+      if (!el.id) return;
+      // Los campos del modo experto tienen su propio borrador
+      // (CLAVE_BORRADOR_EXPERTO): no se mezclan con el del formulario.
+      if (CAMPOS_EXPERTO.includes(el.id)) return;
+      datos[el.id] = el.type === "checkbox" ? el.checked : el.value;
     });
     datos.capas = [];
     document.querySelectorAll("#lista-capas .capa").forEach((c) => {
@@ -769,6 +773,9 @@ function restaurarBorrador() {
   if (!datos) return false;
   Object.keys(datos).forEach((id) => {
     if (id === "capas") return;
+    // Los campos del modo experto no viven en este borrador (tienen el
+    // suyo: CLAVE_BORRADOR_EXPERTO).
+    if (CAMPOS_EXPERTO.includes(id)) return;
     const el = $(id);
     if (!el) return;
     if (el.type === "checkbox") el.checked = !!datos[id];
@@ -994,6 +1001,259 @@ async function respaldoWhatsApp() {
   }
 }
 
+/* ---------------- Modo experto: escribir el código AAXX a mano --------
+   Henry, 29 nov 2026: el observador experto se sabe los códigos de
+   memoria y escribe el AAXX directamente, sin el formulario. Todo vive
+   en la MISMA página (no una página aparte): así comparte la clave de
+   GitHub, las pendientes, el sincronizar, el tema y la estación
+   guardada, sin duplicar nada, y se cambia de modo sin perder el
+   borrador. Un botón arriba ("Formulario | Experto") cambia toda la
+   pantalla; el modo se recuerda en este teléfono.
+   La revisión la hace revisarExperto() (synop.js) con las MISMAS reglas
+   del panel: el mismo decodificador, el mismo validar() y el mismo
+   generador. La caja se pone azul si está bien, roja si hay errores y
+   ámbar si falta algo o hay avisos. Solo se puede guardar en azul o
+   ámbar. Lo que se guarda es el código REGENERADO (según las reglas),
+   no el texto tal cual: si el experto escribió algo que las reglas
+   cambian (orden, máx/mín fuera de hora, iX=2 con grupo 7...), el aviso
+   se lo dice antes de guardar.
+   El borrador experto es APARTE del borrador del formulario
+   (CLAVE_BORRADOR_EXPERTO): así "Limpiar todo" del formulario no borra
+   el código que el experto lleva escrito, ni al revés. */
+const CLAVE_MODO = "synop_modo";
+const CLAVE_BORRADOR_EXPERTO = "synop_borrador_experto";
+const CAMPOS_EXPERTO = ["codigoExperto", "fechaExperto", "notaExperto"];
+function modoActual() {
+  return document.body.dataset.modo === "experto" ? "experto" : "formulario";
+}
+function cambiarModo(modo) {
+  const m = modo === "experto" ? "experto" : "formulario";
+  document.body.dataset.modo = m;
+  try { localStorage.setItem(CLAVE_MODO, m); } catch (e) {}
+  const bf = $("btnModoFormulario"), be = $("btnModoExperto");
+  if (bf) bf.classList.toggle("activo", m === "formulario");
+  if (be) be.classList.toggle("activo", m === "experto");
+  if (m === "experto") {
+    if (!$("fechaExperto").value) $("fechaExperto").value = new Date().toISOString().slice(0, 10);
+    restaurarBorradorExperto();
+    actualizarExperto();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else {
+    actualizarVista();
+  }
+}
+/* La caja experta: colores y mensajes según la revisión en vivo. */
+function actualizarExperto() {
+  const ta = $("codigoExperto");
+  if (!ta) return;
+  const res = revisarExperto(ta.value, $("fechaExperto").value);
+  ta.classList.remove("estado-bien", "estado-error", "estado-aviso");
+  if (res.estado === "bien") ta.classList.add("estado-bien");
+  else if (res.estado === "error") ta.classList.add("estado-error");
+  else if (res.estado === "aviso") ta.classList.add("estado-aviso");
+  const ayuda = $("ayudaExperto");
+  if (ayuda) {
+    ayuda.textContent =
+      res.estado === "vacio" ? "Escribe el código AAXX completo, como lo sabes de memoria. Empieza por AAXX, el día y la hora." :
+      res.estado === "incompleto" ? "Te falta: " + res.faltan.join(", ") + "." :
+      res.estado === "error" ? "Hay " + res.errores.length + " error(es): arréglalos para poder guardar." :
+      res.estado === "aviso" ? "El código se lee, pero revisa los avisos de abajo." :
+      "✓ El código está bien.";
+  }
+  const divErr = $("erroresExperto");
+  if (divErr) {
+    let html = "";
+    if (res.estado === "error") html = res.errores.map((e) => "<p>• " + e + "</p>").join("");
+    else if (res.estado === "aviso") html = '<p class="ok">✓ El código se lee.</p>' + res.avisos.map((a) => '<p class="aviso">⚠️ ' + a + "</p>").join("");
+    else if (res.estado === "bien") html = '<p class="ok">✓ El código está completo y bien formado.</p>';
+    else if (res.estado === "incompleto") html = res.faltan.map((f) => "<p>• Falta " + f + ".</p>").join("");
+    divErr.innerHTML = html;
+  }
+  const lec = $("lecturaExperto");
+  if (lec) {
+    if (res.lectura && res.lectura.length && res.decodificado) {
+      lec.innerHTML = "<h3>Lo que dice el código</h3>" +
+        "<p><strong>" + ($("fechaExperto").value || "") + " · " + res.decodificado.hora + ":00 UTC</strong></p>" +
+        res.lectura.map((l) => "<p>• " + l + "</p>").join("");
+      lec.hidden = false;
+    } else { lec.innerHTML = ""; lec.hidden = true; }
+  }
+  const reg = $("regeneradoExperto");
+  if (reg) {
+    if (res.regenerado && res.diferencias.length) {
+      reg.innerHTML = "Según las reglas, el código que se guarda es:<br><code>" +
+        res.regenerado.split("\n").join(" ") + "</code>";
+      reg.hidden = false;
+    } else { reg.innerHTML = ""; reg.hidden = true; }
+  }
+  const btn = $("btnGuardarExperto");
+  if (btn) btn.disabled = !(res.estado === "bien" || res.estado === "aviso");
+}
+let temporizadorExperto = null;
+function programarRevisionExperto() {
+  clearTimeout(temporizadorExperto);
+  temporizadorExperto = setTimeout(() => { actualizarExperto(); guardarBorradorExperto(); }, 250);
+}
+/* Borrador experto aparte (ver el comentario de arriba). */
+let temporizadorBorradorExperto = null;
+function guardarBorradorExperto() {
+  clearTimeout(temporizadorBorradorExperto);
+  temporizadorBorradorExperto = setTimeout(() => {
+    try {
+      localStorage.setItem(CLAVE_BORRADOR_EXPERTO, JSON.stringify({
+        texto: $("codigoExperto").value,
+        fecha: $("fechaExperto").value,
+        nota: $("notaExperto").value,
+      }));
+    } catch (e) { /* sin espacio */ }
+  }, 300);
+}
+function restaurarBorradorExperto() {
+  let datos = null;
+  try { datos = JSON.parse(localStorage.getItem(CLAVE_BORRADOR_EXPERTO) || "null"); } catch (e) {}
+  if (!datos) return false;
+  if (!$("codigoExperto").value && datos.texto) $("codigoExperto").value = datos.texto;
+  if (!$("fechaExperto").value && datos.fecha) $("fechaExperto").value = datos.fecha;
+  if (!$("notaExperto").value && datos.nota) $("notaExperto").value = datos.nota;
+  return true;
+}
+/* Guardar desde el modo experto: mismo archivo, misma sincronización
+   que el formulario (dbGuardar + sincronizar). El synop guardado es el
+   REGENERADO (según las reglas); los avisos ya se lo dijeron antes. */
+async function guardarExperto() {
+  const res = revisarExperto($("codigoExperto").value, $("fechaExperto").value);
+  if (res.estado !== "bien" && res.estado !== "aviso") {
+    $("mensajeExperto").textContent = "Revisa los errores de arriba antes de guardar.";
+    return;
+  }
+  const obs = res.obs;
+  obs.nota = $("notaExperto").value.trim();
+  const r = generarSynop(obs);
+  const rec = {
+    id: idObservacion(obs),
+    estacion: obs.estacion,
+    fecha: obs.fecha,
+    hora_utc: obs.hora,
+    synop: r.synop,
+    datos: obs,
+    nota: obs.nota,
+    estado: "pendiente",
+    creado: new Date().toISOString(),
+  };
+  await dbGuardar(rec);
+  $("codigoExperto").value = "";
+  $("notaExperto").value = "";
+  guardarBorradorExperto();
+  const est = ESTACIONES.find((e) => e.codigo === obs.estacion);
+  $("confirmacionTitulo").textContent = "✓ Guardada · " + String(obs.hora).padStart(2, "0") + ":00 UTC";
+  $("confirmacionDetalle").innerHTML = (est ? est.nombre : obs.estacion) + " · " + obs.fecha +
+    " · pendiente de envío<br><code>" + r.synop.split("\n").join(" ") + "</code>";
+  $("confirmacion").hidden = false;
+  $("confirmacion").scrollIntoView({ behavior: "smooth", block: "center" });
+  $("btnSincronizar").textContent = "Sincronizar ahora";
+  $("mensajeEstado").textContent = "";
+  $("mensajeExperto").textContent = "";
+  await refrescarLista();
+  actualizarExperto();
+  sincronizar();
+}
+/* Cargar la anterior en la caja experta: el mismo "último dato" que el
+   formulario (la pendiente más reciente, o la última enviada). El
+   experto la edita para la hora siguiente. */
+async function cargarAnteriorExperto() {
+  let d = null, etiqueta = "";
+  try {
+    const todas = await dbTodos();
+    if (todas.length) {
+      todas.sort((a, b) => (a.fecha + String(a.hora_utc).padStart(2, "0")) < (b.fecha + String(b.hora_utc).padStart(2, "0")) ? 1 : -1);
+      d = todas[0].datos;
+      etiqueta = todas[0].fecha + " " + String(todas[0].hora_utc).padStart(2, "0") + ":00 UTC";
+    }
+  } catch (e) { d = null; }
+  if (!d) {
+    try {
+      const u = JSON.parse(localStorage.getItem(CLAVE_ULTIMA) || "null");
+      if (u) { d = u; etiqueta = "la última enviada"; }
+    } catch (e) {}
+  }
+  if (!d) {
+    $("mensajeExperto").textContent = "Todavía no hay ninguna observación guardada en este teléfono.";
+    return;
+  }
+  const r = generarSynop(d);
+  $("codigoExperto").value = r.synop;
+  $("fechaExperto").value = d.fecha;
+  $("notaExperto").value = d.nota || "";
+  $("mensajeExperto").textContent = "Cargada la observación de " + etiqueta + ": edítala para la hora siguiente.";
+  actualizarExperto();
+  guardarBorradorExperto();
+  $("codigoExperto").focus();
+}
+/* Plantilla: el esqueleto del código de hoy, con la estación guardada y
+   la hora sinóptica más cercana, todo con barritas (los datos que
+   faltan van marcados, como en el formulario vacío). Se arma con el
+   generador, así que siempre está bien formada. */
+function plantillaExperto() {
+  const ahora = new Date();
+  const fecha = ahora.toISOString().slice(0, 10);
+  const hora = horaSinopticaMasCercana(ahora);
+  let estacion = "";
+  try { estacion = localStorage.getItem(CLAVE_ESTACION) || ""; } catch (e) {}
+  if (!estacion) estacion = "78314";
+  const obsVacio = {
+    estacion, fecha, hora, nota: "",
+    vientoCalma: false, vientoDir: null, vientoVel: null,
+    visKm: null, vv: null, h: null, nubTotal: null,
+    temp: null, rocio: null, pEst: null, pMar: null,
+    tendA: null, tendCambio: null,
+    lluvia6h: null, lluvia6hTraza: false,
+    lluvia3h: null, lluvia3hTraza: false,
+    sinTiempo: false, ww: null, w1: null, w2: null,
+    nh: null, cl: null, cm: null, ch: null,
+    tMax: null, tMin: null, cambio24h: null,
+    lluvia24h: null, lluvia24hTraza: false,
+    evap: null, evapInstr: "0",
+    cs: "/", dl: "9", dm: "9", dh: "9",
+    dirBajas: null, dirMedias: null, dirAltas: null,
+    sueloE: null, sueloTmin: null,
+    g57: false, g57C: null, g57Da: null, g57Ec: null,
+    sec5g1: false, sec5DirBajas: null, sec5VelBajas: null,
+    sec5g2: false, sec5DirMedias: null, sec5DirAltas: null,
+    capas: [], iR: null, iX: null, iRModo: "auto", iXModo: "auto",
+    // Los que faltan van marcados (el código sale con ///, no con error):
+    faltaTMax: true, faltaTMin: true, faltaLluvia6h: true, faltaCambio24h: true,
+  };
+  const r = generarSynop(obsVacio);
+  $("codigoExperto").value = r.synop;
+  $("fechaExperto").value = fecha;
+  $("notaExperto").value = "";
+  $("mensajeExperto").textContent = "Plantilla de hoy (" + fecha + " " + String(hora).padStart(2, "0") + ":00 UTC): cambia las barritas por los datos.";
+  actualizarExperto();
+  guardarBorradorExperto();
+  $("codigoExperto").focus();
+}
+/* Ejemplo real (La Ceniza, 25 nov 03:00 UTC): para ver cómo reacciona
+   la página con un código completo y bien formado. */
+function ejemploExperto() {
+  $("codigoExperto").value = "AAXX 25031 78315 21440 70000 10230 20220 30051 40116 58002 76166 8724/ 333 01999 31/// 69967 87818=";
+  $("fechaExperto").value = "2026-11-25";
+  $("notaExperto").value = "";
+  $("mensajeExperto").textContent = "Ejemplo real: La Ceniza, 25 nov 03:00 UTC. Cámbialo y mira cómo reacciona la página.";
+  actualizarExperto();
+  guardarBorradorExperto();
+}
+/* Limpiar la caja experta (pregunta solo si hay algo escrito). */
+function limpiarExperto() {
+  const sucio = $("codigoExperto").value.trim() !== "" || $("notaExperto").value.trim() !== "";
+  if (sucio && !window.confirm("¿Limpiar el código experto? Se borrará lo que llevas escrito sin guardar.")) return;
+  $("codigoExperto").value = "";
+  $("notaExperto").value = "";
+  $("fechaExperto").value = new Date().toISOString().slice(0, 10);
+  $("mensajeExperto").textContent = "";
+  actualizarExperto();
+  guardarBorradorExperto();
+}
+
 /* ---------------- Copiar la anterior ---------------- */
 async function copiarAnterior() {
   const todas = await dbTodos();
@@ -1179,6 +1439,42 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnCopiarAnterior").addEventListener("click", copiarAnterior);
   $("btnSincronizar").addEventListener("click", sincronizar);
   $("btnRespaldo").addEventListener("click", respaldoWhatsApp);
+  // Modo experto (Henry, 29 nov 2026): escribir el código AAXX a mano.
+  // Los botones de la caja experta y la revisión en vivo (con una pausa
+  // breve mientras se escribe); el modo guardado se recupera al abrir.
+  $("btnModoFormulario").addEventListener("click", () => cambiarModo("formulario"));
+  $("btnModoExperto").addEventListener("click", () => cambiarModo("experto"));
+  CAMPOS_EXPERTO.forEach((id) => {
+    const el = $(id);
+    if (el) {
+      el.addEventListener("input", programarRevisionExperto);
+      el.addEventListener("change", programarRevisionExperto);
+    }
+  });
+  $("btnGuardarExperto").addEventListener("click", guardarExperto);
+  $("btnCopiarExperto").addEventListener("click", async () => {
+    const res = revisarExperto($("codigoExperto").value, $("fechaExperto").value);
+    const txt = res.regenerado || $("codigoExperto").value.trim();
+    if (!txt) { $("mensajeExperto").textContent = "Todavía no hay código para copiar."; return; }
+    try {
+      await navigator.clipboard.writeText(txt);
+      $("btnCopiarExperto").textContent = "✓ Copiado";
+    } catch (e) {
+      const ta = $("codigoExperto");
+      ta.select();
+      try { document.execCommand("copy"); $("btnCopiarExperto").textContent = "✓ Copiado"; }
+      catch (e2) { $("btnCopiarExperto").textContent = "No se pudo copiar"; }
+    }
+    setTimeout(() => { $("btnCopiarExperto").textContent = "📋 Copiar"; }, 2000);
+  });
+  $("btnCargarAnteriorExperto").addEventListener("click", cargarAnteriorExperto);
+  $("btnPlantillaExperto").addEventListener("click", plantillaExperto);
+  $("btnEjemploExperto").addEventListener("click", ejemploExperto);
+  $("btnLimpiarExperto").addEventListener("click", limpiarExperto);
+  // Modo guardado (por defecto, el formulario de siempre).
+  let modoGuardado = "formulario";
+  try { modoGuardado = localStorage.getItem(CLAVE_MODO) || "formulario"; } catch (e) {}
+  cambiarModo(modoGuardado);
   // Modo noche (Henry, 28 nov 2026): para las observaciones de la
   // madrugada; la preferencia se guarda en este teléfono.
   const CLAVE_TEMA = "synop_tema";
@@ -1216,6 +1512,20 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Nueva observación: limpiar el formulario (la estación se queda)
   // y proponer fecha y hora nuevas.
   function nuevaObservacion() {
+    // En modo experto, "Nueva observación" limpia la caja experta (el
+    // formulario no se toca: está escondido y tiene su propio borrador).
+    if (modoActual() === "experto") {
+      $("codigoExperto").value = "";
+      $("notaExperto").value = "";
+      $("fechaExperto").value = new Date().toISOString().slice(0, 10);
+      $("confirmacion").hidden = true;
+      $("mensajeEstado").textContent = "";
+      $("mensajeExperto").textContent = "";
+      actualizarExperto();
+      guardarBorradorExperto();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     document.querySelectorAll("main input, main select").forEach((el) => {
       if (["estacion", "fecha", "hora"].includes(el.id)) return;
       if (el.type === "checkbox") el.checked = false;

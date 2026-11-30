@@ -818,6 +818,555 @@ function resumenDecodificado(d) {
   return L;
 }
 
+/* ---------------- Modo experto: escribir el código AAXX a mano --------
+   Henry, 29 nov 2026: el observador experto se sabe los códigos de
+   memoria y quiere escribir el AAXX directamente, sin el formulario.
+   La página lo lee al momento y le dice si está bien (azul), qué error
+   tiene (rojo) o qué le falta / qué aviso hay (ámbar), con las MISMAS
+   reglas del panel principal: el mismo decodificador, el mismo
+   validar() y el mismo generador. Nada de una segunda copia de las
+   reglas que se pueda desviar.
+
+   ORDEN LÓGICO de la revisión (revisarExperto):
+   1. Forma (sintaxis): el texto debe empezar por AAXX, traer el
+      encabezado de 5 cifras, la estación, el grupo iRiXhVV y el Nddff,
+      y cada grupo con su longitud y sus caracteres (dígitos y /). Un
+      grupo mal formado es ERROR y se dice cuál es. Un texto a medias
+      (sin =) es INCOMPLETO, no un error: el experto todavía está
+      escribiendo.
+   2. Decodificación: el texto se lee con decodificar(). Si no se puede
+      leer, es ERROR.
+   3. Adaptación: lo decodificado pasa a la forma del formulario
+      (obsDesdeDecodificado), con sus flags falta*: un grupo con
+      barritas ("10///") es dato faltante MARCADO (válido); un grupo
+      AUSENTE es un error de validar() (el dato no está ni marcado).
+   4. Validación: validar(obs) + los mismos chequeos extra que el panel
+      muestra en vivo (grupo 56 fuera de temporada, grupo 57 y grupos
+      nacionales incompletos). Cada error es ERROR (rojo, no deja guardar).
+   5. Regeneración: generarSynop(obs) rearma el código según las reglas
+      y se compara grupo a grupo con lo escrito. Sus advertencias y las
+      diferencias son AVISOS (ámbar, no bloquean): el dato está, pero el
+      código que se guarda es el regenerado (orden canónico, máx/mín
+      fuera de las principales, etc.).
+   Estado: "vacio" | "incompleto" | "error" | "aviso" | "bien".
+   Solo "aviso" y "bien" dejan guardar. */
+
+/** Del objeto decodificado a la forma del formulario (leerFormulario).
+    Reglas del adaptador (mismas que el panel):
+    - Un grupo con barritas ("10///") es dato FALTANTE marcado
+      (falta*=true): es la forma del experto de decir "falta el dato".
+    - Un grupo AUSENTE es un error de validar() (falta*=false, valor
+      null): el dato no está ni marcado como faltante.
+    - "/" en un campo es un VALOR ("no se observa / se desconoce"), no
+      un faltante: nh="/", cl="/", h="/", tendA="/" pasan la validación.
+    - N="/" (nubosidad total) y vv="//" (visibilidad) NO son valores del
+      formulario: van como null + faltaNub/faltaVis (como la opción
+      "Sin dato" de sus menús).
+    - iR/iX se toman del encabezado tal como los escribió el experto
+      (iRModo/iXModo = "manual"): mandan sobre los grupos, como cuando
+      se eligen a mano en el panel.
+    - El cambio de presión en 24 h (58/59) es el único grupo que se
+      OMITE cuando falta el dato: si no hay grupo 58/59, faltaCambio24h
+      es true (así lo codifica el generador).
+    - La fecha viene de la casilla de fecha de la página (el código solo
+      trae el número del día); el día del código debe coincidir con ella.
+    - horaReal (grupo 9) se conserva para que el generador lo re-emita. */
+function obsDesdeDecodificado(d, fecha) {
+  const s1 = d.sec1 || {};
+  const sec3 = d.sec3 || [];
+  const sec5 = d.sec5 || [];
+  const obs = {
+    estacion: d.estacion,
+    fecha: fecha,
+    hora: Number(d.hora),
+    nota: "",
+    vientoCalma: d.vientoCalma === true,
+    vientoDir: d.vientoCalma ? null : d.vientoDir,
+    vientoVel: d.vientoCalma ? 0 : d.vientoVel,
+    visKm: d.visKm,
+    vv: (d.vv === "//" ? null : d.vv),
+    h: d.h,
+    nubTotal: (d.nubTotal === "/" ? null : d.nubTotal),
+    temp: ("temp" in s1) ? s1.temp : null,
+    rocio: ("rocio" in s1) ? s1.rocio : null,
+    pEst: ("pEst" in s1) ? s1.pEst : null,
+    pMar: ("pMar" in s1) ? s1.pMar : null,
+    tendA: (s1.tendA != null ? s1.tendA : null),
+    // La tendencia (a) dice el signo del cambio: en el código el ppp es
+    // siempre positivo (el signo lo lleva la 'a'); en el formulario el
+    // cambio lleva su signo. Aquí se repone el signo desde la 'a' para
+    // que validar() vea lo mismo que con el panel (a=4 con ppp≠0 queda
+    // como error, como en el formulario).
+    tendCambio: ("tendCambio" in s1)
+      ? (s1.tendCambio == null ? null
+        : (s1.tendA === "4" ? s1.tendCambio
+          : ("5678".includes(s1.tendA) ? -s1.tendCambio : s1.tendCambio)))
+      : null,
+    lluvia6h: ("lluvia" in s1) ? s1.lluvia : null,
+    lluvia6hTraza: s1.lluviaTraza === true,
+    lluvia3h: null,
+    lluvia3hTraza: false,
+    sinTiempo: d.iX === "2",
+    ww: (s1.ww != null && s1.ww !== "//") ? s1.ww : null,
+    w1: (s1.w1 != null && s1.w1 !== "/") ? s1.w1 : null,
+    w2: (s1.w2 != null && s1.w2 !== "/") ? s1.w2 : null,
+    nh: (s1.nh != null ? s1.nh : null),
+    cl: (s1.cl != null ? s1.cl : null),
+    cm: (s1.cm != null ? s1.cm : null),
+    ch: (s1.ch != null ? s1.ch : null),
+    tMax: null,
+    tMin: null,
+    cambio24h: null,
+    lluvia24h: null,
+    lluvia24hTraza: false,
+    evap: null,
+    evapInstr: "0",
+    cs: null, dl: null, dm: null, dh: null,
+    dirBajas: null, dirMedias: null, dirAltas: null,
+    sueloE: null, sueloTmin: null,
+    g57: false, g57C: null, g57Da: null, g57Ec: null,
+    sec5g1: false, sec5DirBajas: null, sec5VelBajas: null,
+    sec5g2: false, sec5DirMedias: null, sec5DirAltas: null,
+    horaReal: (s1.horaReal ? s1.horaReal.slice(0, 2) + ":" + s1.horaReal.slice(2, 4) : null),
+    capas: [],
+    iR: d.iR, iX: d.iX, iRModo: "manual", iXModo: "manual",
+    faltaTemp: ("temp" in s1) && s1.temp == null,
+    faltaRocio: ("rocio" in s1) && s1.rocio == null,
+    faltaPEst: ("pEst" in s1) && s1.pEst == null,
+    faltaPMar: ("pMar" in s1) && s1.pMar == null,
+    faltaTendCambio: ("tendCambio" in s1) && s1.tendCambio == null,
+    faltaVis: d.vv === "//",
+    faltaNub: d.nubTotal === "/",
+    faltaVientoDir: d.vientoCalma !== true && d.vientoDir == null,
+    faltaVientoVel: d.vientoCalma !== true && d.vientoVel == null,
+    faltaLluvia6h: ("lluvia" in s1) && s1.lluvia == null && !s1.lluviaTraza,
+    faltaLluvia3h: false,
+    faltaLluvia24h: false,
+    faltaTMax: false,
+    faltaTMin: false,
+    faltaCambio24h: true, // si no hay grupo 58/59, el dato falta
+    faltaWw: ("ww" in s1) && (s1.ww == null || s1.ww === "//"),
+    faltaW1: ("w1" in s1) && (s1.w1 == null || s1.w1 === "/"),
+    faltaW2: ("w2" in s1) && (s1.w2 == null || s1.w2 === "/"),
+    faltaDirBajas: false,
+    faltaDirMedias: false,
+    faltaDirAltas: false,
+  };
+  // Si falta la dirección o la velocidad, no puede ser calma (misma
+  // regla que leerFormulario): "calma" y "falta el dato" no van juntas.
+  if (obs.faltaVientoDir || obs.faltaVientoVel) obs.vientoCalma = false;
+  // Sección 3: el decodificador no extrae estos grupos; se leen aquí.
+  sec3.forEach((grp) => {
+    if (grp[0] === "0") {
+      obs.cs = grp[1]; obs.dl = grp[2]; obs.dm = grp[3]; obs.dh = grp[4];
+    } else if (grp.indexOf("56") === 0) {
+      const lee = (s) => (s === "//" ? null : Number(s) * 10);
+      obs.dirBajas = lee(grp.slice(1, 3)); obs.dirMedias = lee(grp.slice(3, 5)); obs.dirAltas = lee(grp.slice(5, 7));
+      obs.faltaDirBajas = grp.slice(1, 3) === "//";
+      obs.faltaDirMedias = grp.slice(3, 5) === "//";
+      obs.faltaDirAltas = grp.slice(5, 7) === "//";
+    } else if (grp[0] === "1") {
+      const v = numFalta(grp.slice(2, 5));
+      obs.tMax = v == null ? null : (grp[1] === "1" ? -1 : 1) * v / 10;
+      obs.faltaTMax = v == null;
+    } else if (grp[0] === "2") {
+      const v = numFalta(grp.slice(2, 5));
+      obs.tMin = v == null ? null : (grp[1] === "1" ? -1 : 1) * v / 10;
+      obs.faltaTMin = v == null;
+    } else if (grp[0] === "3") {
+      obs.sueloE = grp[1];
+      if (grp.length === 6) {
+        const v = numFalta(grp.slice(3, 6));
+        obs.sueloTmin = v == null ? null : (grp[2] === "1" ? -1 : 1) * v / 10;
+      }
+    } else if (grp[0] === "5" && grp[1] === "8") {
+      obs.cambio24h = Number(grp.slice(2, 5)) / 10;
+      obs.faltaCambio24h = false;
+    } else if (grp[0] === "5" && grp[1] === "9") {
+      obs.cambio24h = -Number(grp.slice(2, 5)) / 10;
+      obs.faltaCambio24h = false;
+    } else if (grp[0] === "5" && grp[1] !== "7") {
+      obs.evap = Number(grp.slice(1, 4)) / 10;
+      obs.evapInstr = grp[4] || "0";
+    } else if (grp.indexOf("57") === 0) {
+      obs.g57 = true; obs.g57C = grp[2]; obs.g57Da = grp[3]; obs.g57Ec = grp[4];
+    } else if (grp[0] === "6") {
+      obs.lluvia3h = rrrAMm(grp.slice(1, 4));
+      obs.lluvia3hTraza = esTrazaRRR(grp.slice(1, 4));
+      obs.faltaLluvia3h = obs.lluvia3h == null && !obs.lluvia3hTraza;
+    } else if (grp[0] === "7") {
+      const v = numFalta(grp.slice(1, 5));
+      obs.lluvia24h = grp.slice(1, 5) === "9999" ? 0 : (v == null ? null : v / 10);
+      obs.lluvia24hTraza = grp.slice(1, 5) === "9999";
+      obs.faltaLluvia24h = v == null && !obs.lluvia24hTraza;
+    } else if (grp[0] === "8") {
+      obs.capas.push({ nivel: "", tipo: grp[2], n: grp[1], baseM: hhAMetros(grp.slice(3, 5)) });
+    }
+  });
+  // Sección 5 (nacional).
+  sec5.forEach((grp) => {
+    if (grp[0] === "1") {
+      obs.sec5g1 = true;
+      obs.sec5DirBajas = Number(grp.slice(1, 3)) * 10;
+      obs.sec5VelBajas = grp.slice(3); // 2 cifras (o "/" si falta)
+    } else if (grp[0] === "2") {
+      obs.sec5g2 = true;
+      obs.sec5DirMedias = Number(grp.slice(1, 3)) * 10;
+      obs.sec5DirAltas = Number(grp.slice(3, 5)) * 10;
+    }
+  });
+  return obs;
+}
+
+/** Un grupo, su forma: null si está bien formado, o el texto del error.
+    La forma es la del FM-12 tal como la genera esta página: longitud
+    exacta y solo cifras y barritas. El grupo 4 de la Sección 3 (nieve)
+    pasa la forma pero se avisa aparte: el generador no lo emite. */
+function errorGrupoExperto(grp, seccion) {
+  const mal = (porque) => "El grupo \"" + grp + "\" " + porque;
+  if (!/^[\d\/]+$/.test(grp))
+    return mal("solo lleva cifras y barritas (sin letras ni otros signos).");
+  if (seccion === 1) {
+    switch (grp[0]) {
+      case "1": case "2":
+        // Temperatura/rocío: signo + 3 cifras (o 3 barritas si falta el
+        // valor), o 4 barritas si falta todo (el "1////" también se lee).
+        if (!/^[12]([01](\d{3}|\/\/\/)|\/\/\/\/)$/.test(grp)) return mal("debe tener 5 cifras (temperatura o rocío: signo + 3 cifras).");
+        break;
+      case "3": case "4":
+        if (!/^[34](\d{4}|\/\/\/\/)$/.test(grp)) return mal("debe tener 5 cifras (presión: 4 cifras).");
+        break;
+      case "5":
+        if (!/^5[0-8\/](\d{3}|\/\/\/)$/.test(grp)) return mal("debe tener 5 cifras (tendencia + cambio en 3 h).");
+        break;
+      case "6":
+        if (!/^6(\d{3}|\/\/\/|999)[1-7]$/.test(grp)) return mal("debe tener 5 cifras (lluvia + duración).");
+        if (grp[4] !== "1") return mal("en la Sección 1 lleva tR=1 (6 horas).");
+        break;
+      case "7":
+        if (!/^7(\d{2}|\/\/)[\d\/][\d\/]$/.test(grp)) return mal("debe tener 5 cifras (tiempo presente y pasado).");
+        break;
+      case "8":
+        if (!/^8[\d\/]{4}$/.test(grp)) return mal("debe tener 5 cifras (nubes).");
+        break;
+      case "9":
+        if (!/^9\d{4}$/.test(grp)) return mal("debe tener 5 cifras (hora real: 9 + hora y minutos).");
+        break;
+      case "0":
+        return mal("no va en la Sección 1 (el grupo 0 es de la Sección 3: ¿falta el 333?).");
+      default:
+        return mal("no se conoce en la Sección 1.");
+    }
+  } else if (seccion === 3) {
+    if (grp[0] === "0") {
+      if (!/^0[\d\/]{4}$/.test(grp)) return mal("debe tener 5 cifras (estado del cielo).");
+    } else if (grp.indexOf("56") === 0) {
+      if (!/^56(\d{2}|\/\/){3}$/.test(grp)) return mal("debe tener 8 cifras (dirección de las nubes).");
+    } else if (grp.indexOf("57") === 0) {
+      if (!/^57[\d\/]{3}$/.test(grp)) return mal("debe tener 5 cifras (grupo 57).");
+    } else if (grp[0] === "5" && (grp[1] === "8" || grp[1] === "9")) {
+      if (!/^5[89]\d{3}$/.test(grp)) return mal("debe tener 5 cifras (cambio de presión en 24 h).");
+    } else if (grp[0] === "5") {
+      if (!/^5\d{4}$/.test(grp)) return mal("debe tener 5 cifras (evaporación).");
+    } else if (grp[0] === "1" || grp[0] === "2") {
+      // Máxima/mínima: signo + 3 cifras (o 3 barritas si falta el
+      // valor), o 4 barritas si falta todo (el generador emite "1////").
+      if (!/^[12]([01](\d{3}|\/\/\/)|\/\/\/\/)$/.test(grp)) return mal("debe tener 5 cifras (máxima/mínima).");
+    } else if (grp[0] === "3") {
+      if (!/^3[\d\/](\d{3}|\/\/\/)$/.test(grp) && !/^3[\d\/][01](\d{3}|\/\/\/)$/.test(grp))
+        return mal("debe tener 5 o 6 cifras (estado del suelo).");
+    } else if (grp[0] === "4") {
+      if (!/^4[\d\/]{4}$/.test(grp)) return mal("debe tener 5 cifras (nieve).");
+    } else if (grp[0] === "6") {
+      if (!/^6(\d{3}|\/\/\/|999)7$/.test(grp)) return mal("debe tener 5 cifras (lluvia en 3 h, tR=7).");
+    } else if (grp[0] === "7") {
+      if (!/^7(\d{4}|\/\/\/\/|9999)$/.test(grp)) return mal("debe tener 5 cifras (lluvia en 24 h).");
+    } else if (grp[0] === "8") {
+      if (!/^8[\d\/][\d\/](\d{2}|\/\/)$/.test(grp)) return mal("debe tener 5 cifras (capa de nubes).");
+    } else {
+      return mal("no se conoce en la Sección 3.");
+    }
+  } else { // Sección 5
+    // Grupo 1 nacional: "1" + dirección (2 cifras) + velocidad relativa
+    // (2 cifras, de la tabla VEL_NUBES; "/" si falta) = 5 cifras, o 4
+    // si la velocidad es "/". El generador lo arma así.
+    if (grp[0] === "1") {
+      if (!/^1\d{2}(\d{2}|\/\/|\/)$/.test(grp)) return mal("debe tener 5 cifras (nubes bajas nacionales: dirección + velocidad).");
+    } else if (grp[0] === "2") {
+      if (!/^2\d{4}$/.test(grp)) return mal("debe tener 5 cifras (nubes medias y altas nacionales).");
+    } else {
+      return mal("no se conoce en la Sección 5 (nacional).");
+    }
+  }
+  return null;
+}
+
+/** Clave de un grupo para detectar duplicados (los grupos que solo
+    pueden aparecer una vez). El 8 de la Sección 3 es repetible (capas)
+    y no entra aquí. */
+function claveGrupoExperto(grp, seccion) {
+  if (seccion === 1) return "1:" + grp[0];
+  if (seccion === 5) return "5:" + grp[0];
+  if (grp.indexOf("56") === 0) return "3:56";
+  if (grp.indexOf("57") === 0) return "3:57";
+  if (grp[0] === "5" && (grp[1] === "8" || grp[1] === "9")) return "3:58/59";
+  if (grp[0] === "8") return null; // capas: repetible
+  return "3:" + grp[0];
+}
+
+/** Compara el código escrito con el regenerado, grupo a grupo.
+    Devuelve las diferencias en palabras (vacío si son iguales). */
+function diferenciasExperto(tipado, regenerado) {
+  const a = tipado.replace(/=/g, "").split(/\s+/).filter(Boolean);
+  const b = regenerado.replace(/=/g, "").split(/\s+/).filter(Boolean);
+  const difs = [];
+  if (a.join(" ") === b.join(" ")) return difs;
+  const n = Math.max(a.length, b.length);
+  let contadas = 0;
+  for (let i = 0; i < n && contadas < 6; i++) {
+    if (a[i] === b[i]) continue;
+    contadas++;
+    if (a[i] == null) difs.push("Según las reglas falta el grupo \"" + b[i] + "\" (posición " + (i + 1) + ").");
+    else if (b[i] == null) difs.push("El grupo \"" + a[i] + "\" sobra según las reglas (posición " + (i + 1) + ").");
+    else difs.push("Escribiste \"" + a[i] + "\" y según las reglas va \"" + b[i] + "\" (posición " + (i + 1) + ").");
+  }
+  if (contadas >= 6) difs.push("…y más diferencias.");
+  return difs;
+}
+
+/** Revisa el código AAXX escrito a mano en el modo experto.
+    texto: lo que escribió el experto. fecha: "AAAA-MM-DD" de la
+    casilla de fecha (el código solo trae el número del día).
+    Devuelve { estado, errores[], avisos[], faltan[], lectura[],
+    diferencias[], regenerado, obs, decodificado }.
+    - estado "vacio": nada escrito todavía.
+    - estado "incompleto": texto a medias (sin = o con grupos
+      obligatorios sin escribir): no es un error, es que sigue
+      escribiendo. "faltan" dice qué grupos faltan.
+    - estado "error": hay errores (rojo): no se puede guardar.
+    - estado "aviso": se lee y se puede guardar, pero hay avisos
+      (ámbar): advertencias del generador o diferencias con el código
+      regenerado.
+    - estado "bien": se lee, sin errores ni avisos (azul). */
+function revisarExperto(texto, fecha) {
+  const res = {
+    estado: "vacio", errores: [], avisos: [], faltan: [],
+    lectura: [], diferencias: [], regenerado: null, obs: null, decodificado: null,
+  };
+  const limpio = String(texto == null ? "" : texto).trim();
+  if (!limpio) return res;
+  // Normalizar: mayúsculas; el = marca el final (lo que venga después
+  // se ignora, salvo que sea otro código); un NNNN final se quita.
+  const partesIgual = limpio.toUpperCase().split("=");
+  const tieneIgual = partesIgual.length > 1;
+  const despuesIgual = partesIgual.slice(1).join("=").trim();
+  let t = partesIgual[0].trim();
+  while (/\sNNNN\s*$/.test(t) || t === "NNNN") t = t.replace(/\s*NNNN\s*$/, "").trim();
+  const tokens = t.split(/\s+/).filter(Boolean);
+  if (!tokens.length) return res;
+  if (tokens[0] !== "AAXX") {
+    res.estado = "error";
+    res.errores.push("El código debe empezar por AAXX.");
+    return res;
+  }
+  if (tokens.length === 1) {
+    res.estado = "incompleto";
+    res.faltan.push("el día y la hora (AAXX DDHHH)");
+    return res;
+  }
+  // Encabezado DDHHH (día, hora sinóptica, iw).
+  const cab = tokens[1];
+  if (!/^\d+$/.test(cab)) {
+    res.estado = "error";
+    res.errores.push("El encabezado (día, hora e iw) solo lleva cifras: escribiste \"" + cab + "\".");
+    return res;
+  }
+  if (cab.length < 5) {
+    res.estado = "incompleto";
+    res.faltan.push("completar el encabezado: día, hora e iw (5 cifras)");
+    return res;
+  }
+  if (cab.length > 5) {
+    res.estado = "error";
+    res.errores.push("El encabezado tiene " + cab.length + " cifras, deben ser 5 (día, hora e iw).");
+    return res;
+  }
+  const dia = cab.slice(0, 2), horaTxt = cab.slice(2, 4), iw = cab[4];
+  const hora = Number(horaTxt);
+  if (Number(dia) < 1 || Number(dia) > 31) {
+    res.estado = "error";
+    res.errores.push("El día " + dia + " no existe (01 a 31).");
+    return res;
+  }
+  if (!HORAS_SINOPTICAS.includes(hora)) {
+    res.estado = "error";
+    res.errores.push("La hora " + horaTxt + " no es sinóptica (00, 03, 06, 09, 12, 15, 18, 21 UTC).");
+    return res;
+  }
+  if (iw !== "0" && iw !== "1") {
+    res.estado = "error";
+    res.errores.push("El iw debe ser 0 o 1 (aquí siempre 1: viento en m/s).");
+    return res;
+  }
+  // El día del código debe ser el día de la fecha puesta.
+  if (fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && Number(fecha.slice(8, 10)) !== Number(dia)) {
+    res.estado = "error";
+    res.errores.push("El código dice día " + dia + " pero la fecha puesta es " + fecha + ".");
+    return res;
+  }
+  // Estación.
+  if (tokens.length === 2) {
+    res.estado = "incompleto";
+    res.faltan.push("la estación (código de 5 cifras, 78310–78317)");
+    return res;
+  }
+  const est = tokens[2];
+  if (!/^\d{5}$/.test(est)) {
+    res.estado = "error";
+    res.errores.push("La estación debe ser un código de 5 cifras: escribiste \"" + est + "\".");
+    return res;
+  }
+  if (!ESTACIONES.some((e) => e.codigo === est && !e.pendiente)) {
+    res.estado = "error";
+    res.errores.push("La estación " + est + " no es de Pinar del Río (78310, 78312, 78313, 78314, 78315, 78316, 78317).");
+    return res;
+  }
+  // Grupo iRiXhVV.
+  if (tokens.length === 3) {
+    res.estado = "incompleto";
+    res.faltan.push("el grupo iRiXhVV (iR, iX, altura de la nube y visibilidad)");
+    return res;
+  }
+  const irix = tokens[3];
+  if (!/^[0-4][1-3][\d\/](\d\d|\/\/)$/.test(irix)) {
+    res.estado = "error";
+    res.errores.push("El grupo iRiXhVV \"" + irix + "\" no tiene 5 cifras válidas (iR 0–4, iX 1–3, h, VV).");
+    return res;
+  }
+  const iR = irix[0], iX = irix[1];
+  // Grupo Nddff.
+  if (tokens.length === 4) {
+    res.estado = "incompleto";
+    res.faltan.push("el grupo Nddff (nubosidad total y viento)");
+    return res;
+  }
+  const nddff = tokens[4];
+  if (!/^[\d\/](\d{2}|\/\/)(\d{2}|\/\/)$/.test(nddff)) {
+    res.estado = "error";
+    res.errores.push("El grupo Nddff \"" + nddff + "\" no tiene 5 cifras válidas (nubosidad, dirección y velocidad del viento).");
+    return res;
+  }
+  // Resto de grupos, separados por 333 y 555.
+  const resto = tokens.slice(5);
+  let seccion = 1, tiene333 = false, tiene555 = false, avisoNieve = false;
+  const vistos = {};
+  const pres1 = {}, pres3 = {};
+  for (const grp of resto) {
+    if (grp === "333") {
+      if (seccion !== 1) { res.estado = "error"; res.errores.push("El 333 aparece dos veces."); return res; }
+      seccion = 3; tiene333 = true; continue;
+    }
+    if (grp === "555") {
+      if (seccion === 5) { res.estado = "error"; res.errores.push("El 555 aparece dos veces."); return res; }
+      if (seccion === 1) { res.estado = "error"; res.errores.push("El 555 va después del 333 (la Sección 5 va después de la 3)."); return res; }
+      seccion = 5; tiene555 = true; continue;
+    }
+    const err = errorGrupoExperto(grp, seccion);
+    if (err) { res.estado = "error"; res.errores.push(err); return res; }
+    const clave = claveGrupoExperto(grp, seccion);
+    if (clave) {
+      if (vistos[clave]) {
+        res.estado = "error";
+        res.errores.push("El grupo \"" + grp + "\" aparece dos veces.");
+        return res;
+      }
+      vistos[clave] = true;
+    }
+    if (seccion === 1) pres1[grp[0]] = true;
+    else if (seccion === 3) {
+      if (grp.indexOf("56") === 0) pres3["56"] = true;
+      else if (grp.indexOf("57") === 0) pres3["57"] = true;
+      else if (grp[0] === "5" && (grp[1] === "8" || grp[1] === "9")) pres3["58/59"] = true;
+      else pres3[grp[0]] = true;
+    }
+    if (seccion === 3 && grp[0] === "4") avisoNieve = true;
+  }
+  // Texto a medias (sin =): decir qué grupos obligatorios faltan, sin
+  // gritar errores: el experto todavía está escribiendo.
+  if (!tieneIgual) {
+    const faltan = [];
+    if (!pres1["1"]) faltan.push("el grupo 1 (temperatura)");
+    if (!pres1["2"]) faltan.push("el grupo 2 (punto de rocío)");
+    if (!pres1["3"]) faltan.push("el grupo 3 (presión en la estación)");
+    if (!pres1["4"]) faltan.push("el grupo 4 (presión al nivel del mar)");
+    if (!pres1["5"]) faltan.push("el grupo 5 (tendencia de la presión)");
+    if (!pres1["8"]) faltan.push("el grupo 8 (nubes)");
+    if (iX === "1" && !pres1["7"]) faltan.push("el grupo 7 (tiempo presente y pasado)");
+    if (!tiene333) faltan.push("el 333 (inicio de la Sección 3)");
+    if (!pres3["3"]) faltan.push("el grupo 3 de la Sección 3 (estado del suelo)");
+    if (esPrincipal(hora)) {
+      if (!pres3["1"]) faltan.push("el grupo 1 de la Sección 3 (temperatura máxima)");
+      if (!pres3["2"]) faltan.push("el grupo 2 de la Sección 3 (temperatura mínima)");
+    }
+    faltan.push("el = del final");
+    res.estado = "incompleto";
+    res.faltan = faltan;
+    return res;
+  }
+  // Código completo: decodificar, validar y regenerar.
+  let d = null;
+  try { d = decodificar(t + "="); } catch (e) { d = null; }
+  if (!d) {
+    res.estado = "error";
+    res.errores.push("No se pudo leer el código: revisa el encabezado y los grupos.");
+    return res;
+  }
+  const obs = obsDesdeDecodificado(d, fecha);
+  res.obs = obs;
+  res.decodificado = d;
+  const errores = validar(obs);
+  // Mismos chequeos extra que el panel muestra en vivo (actualizarVista
+  // en app.js): no están en validar() para no cambiar el guardado del
+  // formulario, pero en el modo experto sí cuentan como errores.
+  const mes = fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? Number(fecha.slice(5, 7)) : 0;
+  if (!enTemporadaCiclonica(mes)) {
+    if (obs.dirBajas == null && !obs.faltaDirBajas) errores.push("Falta: dirección de las nubes bajas (grupo 56).");
+    if (obs.dirMedias == null && !obs.faltaDirMedias) errores.push("Falta: dirección de las nubes medias (grupo 56).");
+    if (obs.dirAltas == null && !obs.faltaDirAltas) errores.push("Falta: dirección de las nubes altas (grupo 56).");
+  }
+  if (obs.g57 && (!obs.g57C || !obs.g57Da || !obs.g57Ec))
+    errores.push("Falta: completa el tipo, la dirección y la altura de la nube (grupo 57).");
+  if (obs.sec5g1 && (obs.sec5DirBajas == null || !obs.sec5VelBajas))
+    errores.push("Falta: dirección y velocidad de las nubes bajas (grupo 1 de la Sección 5).");
+  if (obs.sec5g2 && (obs.sec5DirMedias == null || obs.sec5DirAltas == null))
+    errores.push("Falta: dirección de las nubes medias y altas (grupo 2 de la Sección 5).");
+  res.errores = errores;
+  if (errores.length) {
+    res.estado = "error";
+    return res;
+  }
+  let gen = null;
+  try { gen = generarSynop(obs); } catch (e) { gen = null; }
+  if (!gen) {
+    res.estado = "error";
+    res.errores.push("No se pudo armar el código desde lo escrito.");
+    return res;
+  }
+  res.regenerado = gen.synop;
+  res.avisos = gen.advertencias.slice();
+  if (!tiene333) res.avisos.push("Falta el 333 (inicio de la Sección 3): sin él, los grupos siguientes se leen como Sección 1.");
+  if (avisoNieve) res.avisos.push("El grupo 4 de la Sección 3 (nieve) no lo genera la página: no se guardaría.");
+  if (despuesIgual && despuesIgual !== "NNNN")
+    res.avisos.push("Después del = hay más texto (se ignora): \"" + despuesIgual.slice(0, 40) + (despuesIgual.length > 40 ? "…" : "") + "\".");
+  res.diferencias = diferenciasExperto(t, gen.synop);
+  res.avisos = res.avisos.concat(res.diferencias);
+  // Lectura en palabras (sin la línea de fecha del resumen: la fecha
+  // ya está en la casilla y la pone la página).
+  res.lectura = resumenDecodificado(d).filter((l) => l.indexOf("Fecha: día") !== 0);
+  res.estado = res.avisos.length ? "aviso" : "bien";
+  return res;
+}
+
 /* Hora sinóptica más cercana a una fecha/hora (UTC). */
 function horaSinopticaMasCercana(fecha) {
   const h = fecha.getUTCHours() + fecha.getUTCMinutes() / 60;
@@ -837,5 +1386,6 @@ if (typeof module !== "undefined" && module.exports) {
     vvDeKm, vvAKm, rrrDeMm, rrrAMm, esTrazaRRR, tempCod, presCod,
     hhDeMetros, hhAMetros, validar, generarSynop, derivarIRIX, decodificar,
     resumenDecodificado, horaSinopticaMasCercana, numFalta,
+    obsDesdeDecodificado, revisarExperto,
   };
 }

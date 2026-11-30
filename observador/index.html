@@ -56,6 +56,13 @@
 </div>
 
 <main>
+  <!-- Modo de la página (Henry, 29 nov 2026): el formulario de siempre
+       o el modo experto para escribir el código AAXX a mano. -->
+  <div class="modo-toggle">
+    <button type="button" id="btnModoFormulario" class="modo-btn activo">📋 Formulario</button>
+    <button type="button" id="btnModoExperto" class="modo-btn">⚡ Experto</button>
+  </div>
+
   <p class="aviso-conexion" id="avisoConexion">Sin conexión: la observación se guarda en el teléfono y se envía sola cuando vuelva la conexión.</p>
 
   <!-- Barra de progreso: cuántos datos van listos -->
@@ -381,6 +388,42 @@
     <ul id="listaLocal" class="lista-local"></ul>
   </section>
 </main>
+
+<!-- ============ MODO EXPERTO (Henry, 29 nov 2026) ============ -->
+<!-- Fuera de <main> a propósito: nuevaObservacion y fotoFormulario solo
+     miran lo que está dentro de main, así no tocan esta caja. -->
+<div class="envoltorio-experto" id="envoltorioExperto">
+  <section class="tarjeta" id="sec-experto">
+    <h2>⚡ Modo experto · escribir el código a mano</h2>
+    <p class="ayuda">Escribe el código AAXX completo, como lo sabes de memoria. La página lo lee al momento: azul si está bien, rojo si hay un error, ámbar si falta algo o hay un aviso. Las mismas reglas del formulario.</p>
+    <div class="fila">
+      <label>Fecha
+        <input type="date" id="fechaExperto">
+      </label>
+      <label>Nota del observador (opcional)
+        <input type="text" id="notaExperto" maxlength="120" placeholder="Ej.: pluviómetro roto, sin corriente">
+      </label>
+    </div>
+    <label>Código AAXX
+      <textarea id="codigoExperto" rows="6" spellcheck="false" placeholder="AAXX 29121 78314 13/// ///// 10/// 20/// 3//// 4//// 5//// 6///1 8//// 333 0/999 3////="></textarea>
+    </label>
+    <p class="ayuda" id="ayudaExperto">Escribe el código AAXX completo, como lo sabes de memoria. Empieza por AAXX, el día y la hora.</p>
+    <div id="erroresExperto" class="errores"></div>
+    <div id="lecturaExperto" class="lectura" hidden></div>
+    <p class="ayuda regenerado" id="regeneradoExperto" hidden></p>
+    <div class="botones">
+      <button type="button" class="btn-grande btn-enviar" id="btnGuardarExperto" disabled>✓ Guardar y sincronizar</button>
+    </div>
+    <div class="botones-experto">
+      <button type="button" class="btn-sec" id="btnCopiarExperto">📋 Copiar</button>
+      <button type="button" class="btn-sec" id="btnCargarAnteriorExperto">↩ Cargar la anterior</button>
+      <button type="button" class="btn-sec" id="btnPlantillaExperto">📝 Plantilla</button>
+      <button type="button" class="btn-sec" id="btnEjemploExperto">👀 Ejemplo</button>
+      <button type="button" class="btn-sec" id="btnLimpiarExperto">🗑 Limpiar</button>
+    </div>
+    <p class="ayuda" id="mensajeExperto"></p>
+  </section>
+</div>
 
 <!-- Botón Guardar grande, verde y fijo abajo (siempre visible) -->
 <div class="barra-guardar">
