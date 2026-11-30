@@ -1,0 +1,77 @@
+{
+  "id": "obs-78317-2023-08-29-12",
+  "estacion": "78317",
+  "fecha": "2023-08-29",
+  "hora_utc": 12,
+  "synop": "AAXX 29121 78317 01458 81903 10248 20243 30034 40084 53/// 60211 76166 8692/ 333 08999 10268 20231 32/// 57941 58022 60217 70655 82716 84819 88460 829// 90411 91118 91519 =",
+  "datos": {
+    "estacion": "78317",
+    "fecha": "2023-08-29",
+    "hora": 12,
+    "vientoDir": 190,
+    "vientoVel": 3,
+    "vientoCalma": false,
+    "vientoFalta": false,
+    "temp": 24.8,
+    "rocio": 24.3,
+    "pEst": 1003.4,
+    "pMar": 1008.4,
+    "tendA": "3",
+    "tendCambio": null,
+    "visKm": 8,
+    "h": "4",
+    "nubTotal": "8",
+    "ww": "61",
+    "w1": "6",
+    "w2": "6",
+    "nh": "6",
+    "cl": "9",
+    "cm": "2",
+    "ch": "/",
+    "lluvia6h": 21,
+    "lluvia6hTraza": false,
+    "lluviaTR": "1",
+    "tMax": 26.8,
+    "tMin": 23.1,
+    "cambio24h": 2.2,
+    "lluvia24h": 65.5,
+    "lluvia24hTraza": false,
+    "lluvia3h": 21,
+    "lluvia3hTraza": false,
+    "evap": null,
+    "faltaTendCambio": true,
+    "cs": "8",
+    "dl": "9",
+    "dm": "9",
+    "dh": "9",
+    "sueloE": "2",
+    "g57": true,
+    "g57C": "9",
+    "g57Da": "4",
+    "g57Ec": "1",
+    "capas": [
+      {
+        "n": "2",
+        "tipo": "7",
+        "baseM": 480
+      },
+      {
+        "n": "4",
+        "tipo": "8",
+        "baseM": 570
+      },
+      {
+        "n": "8",
+        "tipo": "4",
+        "baseM": 3000
+      },
+      {
+        "n": "2",
+        "tipo": "9",
+        "baseM": null
+      }
+    ]
+  },
+  "nota": "",
+  "creado": "2026-11-30T23:14:04.915Z"
+}
