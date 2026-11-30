@@ -1185,13 +1185,31 @@ function renderEstadisticaMes() {
   hacerOrdenable($("vista-estadistica-mes"));
 }
 
+// CAMBIO 19 (30 nov 2026, Minato): descargar los códigos SYNOP de un
+// día desde el Archivo histórico. Henry: "en el apartado de archivo de
+// datos no tengo la opción de descargar las observaciones". El CSV del
+// día ya existía en la barra inferior (bi-csv -> descargarDiaCSV, para
+// el día seleccionado), pero en el Archivo no había nada por día: el
+// botón ⬇️ de cada día baja un .txt con los códigos SYNOP de ese día
+// (uno por observación + NNNN, igual que los archivos del ZIP y que el
+// formato SYNOP del bloque "Descargar lo que elegiste" que quitó el
+// CAMBIO 13). Es el formato que Henry comparte por WhatsApp/correo.
+async function descargarDiaSynop(fecha) {
+  const lista = await cargarDia(fecha);
+  if (!lista.length) { showToast("Sin observaciones este día"); return; }
+  const contenido = lista.map((o) => o.synop + "\nNNNN\n").join("");
+  descargarArchivo("observaciones_pinar_" + fecha + ".txt", contenido, "text/plain;charset=utf-8");
+  showToast("✓ Códigos SYNOP del día descargados (" + lista.length + ")");
+}
+
 async function renderArchivo() {
   await cargarArbol();
   // Días con datos: salen de la lista de archivos del repositorio
   const fechas = fechasConDatos().sort().reverse();
   if (!fechas.length) { $("lista-archivo").innerHTML = vacioHTML("🗄️", "No hay días guardados."); return; }
   $("lista-archivo").innerHTML = fechas.map((f) =>
-    '<button class="dia-archivo" data-fecha="' + f + '">' + f + "</button>").join(" ");
+    '<span class="fila-archivo"><button class="dia-archivo" data-fecha="' + f + '">' + f + '</button>' +
+    '<button class="btn-sec btn-descargar-dia" data-fecha="' + f + '" title="Descargar los códigos SYNOP de este día" aria-label="Descargar observaciones del ' + f + '">⬇️</button></span>').join(" ");
   document.querySelectorAll(".dia-archivo").forEach((b) => {
     // 29 nov 2026 (Minato): el día ya no salta a su resumen, sino a
     // "Todas las observaciones" filtrada por ese día, donde se pueden
@@ -1203,6 +1221,13 @@ async function renderArchivo() {
       $("obs-desde").value = b.dataset.fecha;
       $("obs-hasta").value = b.dataset.fecha;
       mostrarVista("observaciones");
+    });
+  });
+  // CAMBIO 19: el botón ⬇️ descarga el día sin salir del Archivo.
+  document.querySelectorAll(".btn-descargar-dia").forEach((b) => {
+    b.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      descargarDiaSynop(b.dataset.fecha);
     });
   });
 }

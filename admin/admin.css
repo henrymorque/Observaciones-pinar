@@ -248,6 +248,11 @@ html[data-tema="oscuro"] .temp-muy-caliente { color: #ef5350; }
 .btn-sec { background: var(--tarjeta) !important; color: var(--azul-claro) !important; border-color: var(--azul-claro) !important; }
 .btn-peligro { background: var(--rojo) !important; color: #fff !important; border-color: var(--rojo) !important; }
 .dia-archivo { background: var(--tarjeta); color: var(--azul-claro); margin: 0 6px 6px 0; }
+/* CAMBIO 19 (30 nov 2026, Minato): cada día del Archivo lleva su botón
+   ⬇️ de descarga; la fila no rompe el flujo de botones del archivo. */
+.fila-archivo { display: inline-flex; gap: 4px; margin: 0 6px 6px 0; }
+.fila-archivo .dia-archivo { margin: 0; }
+.btn-descargar-dia { padding: 11px 12px; margin: 0; }
 .select-oculto { display: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
