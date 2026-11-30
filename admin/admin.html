@@ -110,9 +110,18 @@
     <div id="tabla-resumen"></div>
   </section>
 
+  <!-- CAMBIO 13 (29 nov 2026, Minato): "Todas las observaciones" simplificado
+       a petición de Henry: solo quedan los botones de estación, las fechas
+       Desde/Hasta y la hora UTC, más la barra de borrar (la única forma de
+       eliminar observaciones desde la página). Se quitó: Estado, Tiempo
+       presente, Lluvia 6 h mínima, Temperatura entre, Buscar texto, los
+       botones Buscar / Todo el archivo / Limpiar filtros, la franja de
+       resumen, el bloque "Descargar lo que elegiste" (CSV/Excel/SYNOP) y
+       el bloque "Copia de seguridad". Como ya no hay botón Buscar, cambiar
+       Desde o Hasta carga el rango solo (change -> cargarObservaciones). -->
   <section class="vista" id="vista-observaciones" hidden>
     <h2>Todas las observaciones</h2>
-    <p class="ayuda">Cada fila es una observación. Filtra por estación y fechas, marca las que quieras y descarga solo esas: CSV, Excel o el texto SYNOP.</p>
+    <p class="ayuda">Cada fila es una observación. Filtra por estación, fechas y hora; marca las que quieras borrar.</p>
     <div class="fila-form">
       <label>Estación</label>
       <div class="chips" id="chips-obs-estacion"></div>
@@ -132,28 +141,7 @@
           <option value="21">21:00</option>
         </select>
       </label>
-      <label>Estado
-        <select id="obs-estado">
-          <option value="">Todas</option>
-          <option value="completa">Completas</option>
-          <option value="faltas">Con datos que faltan</option>
-          <option value="sospechosa">Marcadas sospechosas</option>
-        </select>
-      </label>
-      <label>Tiempo presente <select id="obs-ww"></select></label>
     </div>
-    <div class="fila-form">
-      <label>Lluvia 6 h mínima (mm) <input type="number" id="obs-lluvia" min="0" step="0.1" placeholder="0"></label>
-      <label>Temperatura entre (°C) <input type="number" id="obs-temp-min" step="0.1" placeholder="mín."></label>
-      <label>y (°C) <input type="number" id="obs-temp-max" step="0.1" placeholder="máx."></label>
-      <label>Buscar texto <input type="search" id="obs-texto" placeholder="Estación, nota o código…"></label>
-    </div>
-    <div class="botones">
-      <button id="btn-obs-buscar">🔍 Buscar</button>
-      <button id="btn-obs-todo" class="btn-sec">Todo el archivo</button>
-      <button id="btn-obs-limpiar" class="btn-sec">Limpiar filtros</button>
-    </div>
-    <div id="resumen-obs" class="franja-resumen"></div>
     <div class="barra-seleccion">
       <span id="texto-seleccion">0 seleccionadas</span>
       <button id="btn-obs-sel-todo" class="btn-mini">Seleccionar todo lo filtrado</button>
@@ -162,19 +150,6 @@
     </div>
     <p id="msg-obs-eliminar" class="ayuda"></p>
     <div id="tabla-obs"></div>
-    <h3>Descargar lo que elegiste</h3>
-    <p class="ayuda">Si no marcas nada, se descarga todo lo filtrado. Si marcas filas, solo esas.</p>
-    <div class="botones">
-      <button id="btn-obs-csv">Descargar CSV</button>
-      <button id="btn-obs-xlsx">Descargar Excel</button>
-      <button id="btn-obs-synop">Descargar texto SYNOP</button>
-    </div>
-    <p id="msg-obs-descarga" class="ayuda"></p>
-    <h3>Copia de seguridad de todo el repositorio</h3>
-    <p class="ayuda">Descarga TODOS los datos y las páginas en un solo archivo, directo de GitHub (el repositorio completo en formato .tar.gz). No hace falta clave.</p>
-    <div class="botones">
-      <a class="btn-enlace-grande" href="https://codeload.github.com/henrymorque/Observaciones-pinar/tar.gz/refs/heads/main" target="_blank" rel="noopener">⬇️ Descargar copia de seguridad (.tar.gz)</a>
-    </div>
   </section>
 
   <section class="vista" id="vista-ver-codigo" hidden>

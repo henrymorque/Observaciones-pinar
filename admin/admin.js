@@ -638,50 +638,22 @@ function estadoObs(o) {
 function textoEstado(e) {
   return e === "sospechosa" ? "⚑ Sospechosa" : (e === "faltas" ? "Datos que faltan" : "Completa");
 }
+// CAMBIO 13 (29 nov 2026, Minato): solo quedan estación, Desde/Hasta y
+// hora UTC; se quitaron Estado, Tiempo presente, lluvia, temperatura y
+// buscar texto (ver admin.html).
 function filtrosObs() {
   return {
     estacion: $("obs-estacion").value,
     desde: $("obs-desde").value,
     hasta: $("obs-hasta").value,
     hora: $("obs-hora").value,
-    estado: $("obs-estado").value,
-    ww: $("obs-ww").value,
-    lluviaMin: Number($("obs-lluvia").value || 0),
-    tMin: $("obs-temp-min").value === "" ? null : Number($("obs-temp-min").value),
-    tMax: $("obs-temp-max").value === "" ? null : Number($("obs-temp-max").value),
-    texto: ($("obs-texto").value || "").trim().toLowerCase(),
   };
 }
 function aplicarFiltrosObs(f) {
   let lista = obsLista.slice();
   if (f.estacion) lista = lista.filter((o) => o.estacion === f.estacion);
   if (f.hora !== "") lista = lista.filter((o) => o.hora_utc === Number(f.hora));
-  if (f.estado) lista = lista.filter((o) => estadoObs(o) === f.estado);
-  if (f.ww) lista = lista.filter((o) => o.dec && o.dec.sec1 && o.dec.sec1.ww === f.ww);
-  if (f.lluviaMin > 0) lista = lista.filter((o) => o.dec && o.dec.sec1 && (o.dec.sec1.lluvia || 0) >= f.lluviaMin);
-  if (f.tMin != null) lista = lista.filter((o) => o.dec && o.dec.sec1 && o.dec.sec1.temp != null && o.dec.sec1.temp >= f.tMin);
-  if (f.tMax != null) lista = lista.filter((o) => o.dec && o.dec.sec1 && o.dec.sec1.temp != null && o.dec.sec1.temp <= f.tMax);
-  if (f.texto) lista = lista.filter((o) =>
-    (NOMBRE_EST[o.estacion] || o.estacion).toLowerCase().includes(f.texto) ||
-    (o.nota || "").toLowerCase().includes(f.texto) ||
-    (o.synop || "").toLowerCase().includes(f.texto.replace(/\s+/g, " ")) ||
-    o.fecha.includes(f.texto) || o.id.toLowerCase().includes(f.texto));
   return lista;
-}
-function resumenObsHTML(lista) {
-  if (!lista.length) return "";
-  const temps = lista.map((o) => o.dec.sec1.temp).filter((v) => v != null);
-  const ll6 = lista.reduce((s, o) => s + (o.dec.sec1.lluvia || 0), 0);
-  const ll24 = lista.map((o) => o.dec.lluvia24h).filter((v) => v != null);
-  const ests = new Set(lista.map((o) => o.estacion)).size;
-  const dias = new Set(lista.map((o) => o.fecha)).size;
-  const media = temps.length ? (temps.reduce((s, v) => s + v, 0) / temps.length).toFixed(1) : "—";
-  const min = temps.length ? Math.min.apply(null, temps).toFixed(1) : "—";
-  const max = temps.length ? Math.max.apply(null, temps).toFixed(1) : "—";
-  const rango = obsRangoCargado ? "Rango cargado: " + obsRangoCargado.desde + " a " + obsRangoCargado.hasta + " · " : "";
-  return rango + "<strong>" + lista.length + " observación(es)</strong> · " + ests + " estación(es) · " + dias + " día(s) · " +
-    "temp. mínima " + min + " °C · máxima " + max + " °C · media " + media + " °C · " +
-    "lluvia 6 h (suma) " + ll6.toFixed(1) + " mm · lluvia 24 h (máxima) " + (ll24.length ? Math.max.apply(null, ll24).toFixed(1) : "—") + " mm";
 }
 function renderTablaObs() {
   const f = filtrosObs();
@@ -690,7 +662,6 @@ function renderTablaObs() {
   Object.keys(obsSeleccion).forEach((id) => { if (!obsLista.some((o) => o.id === id)) delete obsSeleccion[id]; });
   const nSel = Object.keys(obsSeleccion).length;
   $("texto-seleccion").textContent = nSel + " seleccionada(s) de " + obsFiltradas.length + " filtrada(s)";
-  $("resumen-obs").innerHTML = resumenObsHTML(obsFiltradas);
   if (!obsFiltradas.length) {
     $("tabla-obs").innerHTML = vacioHTML("🗂️", "No hay observaciones con esos filtros en este rango.");
     return;
@@ -729,7 +700,6 @@ async function cargarObservaciones() {
   if (!desde || !hasta) return;
   if (desde > hasta) { const t = desde; desde = hasta; hasta = t; $("obs-desde").value = desde; $("obs-hasta").value = hasta; }
   $("tabla-obs").innerHTML = '<p class="ayuda">Cargando observaciones…</p>';
-  $("resumen-obs").innerHTML = "";
   try {
     obsLista = await cargarRango(desde, hasta, null);
     obsRangoCargado = { desde, hasta };
@@ -792,62 +762,11 @@ async function verObservacion(id, fecha) {
   obsVerId = id;
   mostrarVista("ver-codigo");
 }
-function listaADescargar() {
-  const sel = obsLista.filter((o) => obsSeleccion[o.id]);
-  const lista = sel.length ? sel : obsFiltradas;
-  return lista.slice().sort((a, b) => (a.fecha + String(a.hora_utc).padStart(2, "0")) < (b.fecha + String(b.hora_utc).padStart(2, "0")) ? -1 : 1);
-}
-function filasExcel(lista) {
-  const cab = ["id", "estación", "nombre", "fecha", "hora UTC", "hora Cuba",
-    "temp °C", "rocío °C", "p. estación hPa", "p. mar hPa",
-    "tendencia", "cambio 3 h hPa", "viento dir°", "viento m/s",
-    "vis km", "nubosidad /8", "ww", "W1", "W2", "lluvia 6 h mm",
-    "lluvia 24 h mm", "t. máx °C", "t. mín °C",
-    "cambio 24 h hPa", "evap. 24 h mm", "nota", "SYNOP"];
-  const datos = lista.map((o) => {
-    const d = o.dec, s1 = d.sec1 || {};
-    return [o.id, o.estacion, NOMBRE_EST[o.estacion] || "", o.fecha, o.hora_utc,
-      (o.hora_utc - 4 + 24) % 24, s1.temp, s1.rocio, s1.pEst, s1.pMar,
-      s1.tendA, cambioConSignoJS(s1), d.vientoDir, d.vientoVel, d.visKm,
-      d.nubTotal, s1.ww, s1.w1, s1.w2, s1.lluvia, d.lluvia24h, d.tMax, d.tMin,
-      d.cambio24h, d.evap, o.nota || "", o.synop.replace(/\n/g, " ")];
-  });
-  return { cab, datos };
-}
-async function descargarObs(formato) {
-  const lista = listaADescargar();
-  const msg = $("msg-obs-descarga");
-  if (!lista.length) { msg.textContent = "No hay observaciones para descargar con esos filtros."; return; }
-  const soloSel = Object.keys(obsSeleccion).length > 0;
-  const desde = (obsRangoCargado && obsRangoCargado.desde) || lista[0].fecha;
-  const hasta = (obsRangoCargado && obsRangoCargado.hasta) || lista[lista.length - 1].fecha;
-  const base = "observaciones_pinar_" + desde + "_a_" + hasta + (soloSel ? "_seleccion" : "");
-  const hoyTxt = new Date().toISOString().slice(0, 10);
-  const tamano = (s) => formatearTamano(new TextEncoder().encode(s).length);
-  if (formato === "synop") {
-    const contenido = lista.map((o) => o.synop + "\nNNNN\n").join("");
-    descargarArchivo(base + ".txt", contenido, "text/plain;charset=utf-8");
-    msg.textContent = "✓ Descargado el texto SYNOP (" + lista.length + " observación(es)" + (soloSel ? ", solo las marcadas" : "") + ") · " + tamano(contenido) + " · " + hoyTxt + ".";
-  } else if (formato === "xlsx") {
-    const ok = await cargarSheetJS();
-    if (!ok || !window.XLSX) {
-      const csv = aCSV(lista);
-      descargarArchivo(base + ".csv", csv, "text/csv;charset=utf-8");
-      msg.textContent = "No se pudo cargar la librería de Excel (hace falta conexión). Se descargó el CSV, que Excel abre igual · " + tamano(csv) + " · " + hoyTxt + ".";
-      return;
-    }
-    const ex = filasExcel(lista);
-    const ws = XLSX.utils.aoa_to_sheet([ex.cab].concat(ex.datos));
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Observaciones");
-    XLSX.writeFile(wb, base + ".xlsx");
-    msg.textContent = "✓ Descargado el Excel (" + lista.length + " observación(es)" + (soloSel ? ", solo las marcadas" : "") + ") · " + hoyTxt + ".";
-  } else {
-    const csv = aCSV(lista);
-    descargarArchivo(base + ".csv", csv, "text/csv;charset=utf-8");
-    msg.textContent = "✓ Descargado el CSV (" + lista.length + " observación(es)" + (soloSel ? ", solo las marcadas" : "") + ") · " + tamano(csv) + " · " + hoyTxt + ".";
-  }
-}
+// CAMBIO 13 (29 nov 2026, Minato): se quitó el bloque "Descargar lo que
+// elegiste" (CSV/Excel/SYNOP) junto con descargarObs, listaADescargar,
+// filasExcel y cargarSheetJS, que solo servían a ese bloque. El CSV del
+// día de la barra inferior (descargarDiaCSV) sigue, con aCSV y
+// descargarArchivo intactos.
 async function descargarDiaCSV() {
   // Botón rápido de la barra inferior: el CSV del día cargado.
   const lista = await cargarRango(fechaSel, fechaSel, null);
@@ -1399,17 +1318,6 @@ function descargarArchivo(nombre, contenido, tipo) {
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
-function cargarSheetJS() {
-  // Carga la librería de Excel (SheetJS) desde internet, solo si hace falta.
-  return new Promise((resolve) => {
-    if (window.XLSX) return resolve(true);
-    const s = document.createElement("script");
-    s.src = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
-    s.onload = () => resolve(true);
-    s.onerror = () => resolve(false);
-    document.head.appendChild(s);
-  });
-}
 function fechasEntre(desde, hasta) {
   const out = [];
   const d0 = new Date(desde + "T00:00:00Z"), d1 = new Date(hasta + "T00:00:00Z");
@@ -1482,9 +1390,6 @@ function llenarSelectsFijos() {
   ["obs-estacion", "g-estacion"].forEach((id) => { $(id).innerHTML = optsEst; });
   const optsHora = HORAS.map((h) => '<option value="' + h + '">' + String(h).padStart(2, "0") + ":00 UTC (" + HORA_CUBA(h) + " Cuba)</option>").join("");
   $("c-hora").innerHTML = optsHora;
-  const optsWw = '<option value="">Cualquiera</option>' +
-    Object.keys(WW).map((k) => '<option value="' + k + '">' + k + " – " + WW[k] + "</option>").join("");
-  $("obs-ww").innerHTML = optsWw;
   const ultHora = Math.max.apply(null, HORAS.filter((h) => {
     const hoy = new Date().getUTCHours();
     return h <= hoy;
@@ -1540,30 +1445,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("sel-obs").addEventListener("change", renderVerCodigo);
   $("g-estacion").addEventListener("change", renderGraficas);
   $("c-hora").addEventListener("change", renderComparar);
-  // Lista de observaciones: el rango se carga con "Buscar"; los demás
-  // filtros se aplican en memoria, al instante.
-  $("btn-obs-buscar").addEventListener("click", cargarObservaciones);
-  $("btn-obs-todo").addEventListener("click", async () => {
-    const fechas = fechasConDatos();
-    if (!fechas.length) return;
-    $("obs-desde").value = fechas[0];
-    $("obs-hasta").value = fechas[fechas.length - 1];
-    await cargarObservaciones();
+  // CAMBIO 13 (29 nov 2026, Minato): ya no hay botón Buscar — cambiar
+  // Desde o Hasta carga el rango solo; la estación y la hora se aplican
+  // en memoria, al instante.
+  ["obs-desde", "obs-hasta"].forEach((id) => {
+    $(id).addEventListener("change", cargarObservaciones);
   });
-  $("btn-obs-limpiar").addEventListener("click", () => {
-    $("obs-estacion").value = "";
-    $("obs-hora").value = ""; $("obs-estado").value = ""; $("obs-ww").value = "";
-    $("obs-lluvia").value = ""; $("obs-temp-min").value = ""; $("obs-temp-max").value = "";
-    $("obs-texto").value = "";
-    construirChips("obs-estacion", "chips-obs-estacion", renderTablaObs);
-    renderTablaObs();
-  });
-  ["obs-hora", "obs-estado", "obs-ww"].forEach((id) => {
-    $(id).addEventListener("change", renderTablaObs);
-  });
-  ["obs-lluvia", "obs-temp-min", "obs-temp-max", "obs-texto"].forEach((id) => {
-    $(id).addEventListener("input", renderTablaObs);
-  });
+  $("obs-hora").addEventListener("change", renderTablaObs);
   $("btn-obs-sel-todo").addEventListener("click", () => {
     obsFiltradas.forEach((o) => { obsSeleccion[o.id] = true; });
     renderTablaObs();
@@ -1573,9 +1461,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderTablaObs();
   });
   $("btn-obs-eliminar").addEventListener("click", eliminarSeleccionadas);
-  $("btn-obs-csv").addEventListener("click", () => descargarObs("csv"));
-  $("btn-obs-xlsx").addEventListener("click", () => descargarObs("xlsx"));
-  $("btn-obs-synop").addEventListener("click", () => descargarObs("synop"));
   $("btn-copiar-pronostico").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(textoPronostico()); $("btn-copiar-pronostico").textContent = "Copiado ✓"; }
     catch (e) { $("btn-copiar-pronostico").textContent = "No se pudo copiar"; }
