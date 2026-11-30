@@ -1223,6 +1223,98 @@ function diferenciasExperto(tipado, regenerado) {
   return difs;
 }
 
+/* Coherencia en vivo (CAMBIO 17, Henry 30 nov 2026): los mismos
+   chequeos del CAMBIO 16 que se pueden hacer con lo ya escrito, sin
+   esperar a que el código esté completo. Solo usa los grupos escritos
+   (str1/str3), la hora, el iR/iX y el Nddff: un grupo que todavía no
+   se escribió no puede dar error (sale en "Te falta"). El iR no se
+   chequea en vivo: hasta que el código no está completo no se sabe
+   si un grupo que falta es que no va o que todavía no se escribió.
+   Devuelve { errores, avisos } con los mismos mensajes que el código
+   completo, para que el error sea el mismo antes y después del =. */
+function coherenciaEnVivo(hora, iR, iX, irix, nddff, str1, str3) {
+  const errores = [], avisos = [];
+  const esPrin = esPrincipal(hora);
+  const numOB = (v) => (v == null || v === "/" ? null : Number(v));
+  const mm = (v, traza) => (traza ? "traza" : v + " mm");
+  // Lluvias escritas (null si el grupo no está o es "///").
+  const g6s1 = str1["6"] || null, g6s3 = str3["6"] || null, g7s3 = str3["7"] || null;
+  const r6 = g6s1 ? g6s1.slice(1, 4) : null, r3 = g6s3 ? g6s3.slice(1, 4) : null;
+  const ll6 = r6 == null ? null : rrrAMm(r6);
+  const ll3 = r3 == null ? null : rrrAMm(r3);
+  const tr6 = r6 != null && esTrazaRRR(r6), tr3 = r3 != null && esTrazaRRR(r3);
+  const f6 = r6 === "///", f3 = r3 === "///";
+  let ll24 = null, tr24 = false;
+  if (g7s3) {
+    const r24 = g7s3.slice(1, 5);
+    tr24 = r24 === "9999";
+    ll24 = tr24 ? 0 : (() => { const v = numFalta(r24); return v == null ? null : v / 10; })();
+  }
+  // 1) Grupo 6 de la Sección 1 con 0 mm en hora intermedia.
+  if (!esPrin && g6s1 && ll6 === 0 && !tr6 && !f6) {
+    if (iR === "0" || iR === "1") errores.push("El grupo 6 de la Sección 1 no va en hora intermedia con 0 mm: quítalo (y el iR pasa a 3, o a 2 si hay lluvia de 3 h).");
+    else errores.push("El grupo 6 de la Sección 1 no va con iR=" + iR + " (y menos con 0 mm en hora intermedia): quítalo.");
+  }
+  // 2) Grupo 6 de la Sección 3 con 0 mm.
+  if (g6s3 && ll3 === 0 && !tr3 && !f3)
+    errores.push("El grupo 6 de la Sección 3 no va con 0 mm: quítalo.");
+  // 3) Máxima/mínima en hora intermedia.
+  if (!esPrin && (str3["1"] || str3["2"])) {
+    const cuales = [];
+    if (str3["1"]) cuales.push("el grupo 1 (temperatura máxima)");
+    if (str3["2"]) cuales.push("el grupo 2 (temperatura mínima)");
+    errores.push("En hora intermedia " + cuales.join(" y ") + (cuales.length > 1 ? " no van" : " no va") + ": la máxima/mínima solo va en horas principales (00, 06, 12, 18 UTC).");
+  }
+  // 4) Grupo 7 con iX=2 o 3.
+  if (str1["7"] && iX !== "1")
+    errores.push("El grupo 7 no va con iX=" + iX + ": quítalo o pon iX=1.");
+  // 6) Lluvias que no cuadran entre periodos.
+  if (ll3 != null && ll6 != null && ll3 > ll6)
+    errores.push("La lluvia de 3 h (" + mm(ll3, tr3) + ") no puede ser mayor que la de 6 h (" + mm(ll6, tr6) + ").");
+  if (ll6 != null && ll24 != null && ll6 > ll24)
+    errores.push("La lluvia de 6 h (" + mm(ll6, tr6) + ") no puede ser mayor que la de 24 h (" + mm(ll24, tr24) + ").");
+  if (ll3 != null && ll24 != null && ll3 > ll24)
+    errores.push("La lluvia de 3 h (" + mm(ll3, tr3) + ") no puede ser mayor que la de 24 h (" + mm(ll24, tr24) + ").");
+  if (tr3 && ll6 === 0 && !tr6)
+    errores.push("Hay traza de lluvia en 3 h pero 0 mm en 6 h: no cuadra.");
+  if (tr6 && ll24 === 0 && !tr24)
+    errores.push("Hay traza de lluvia en 6 h pero 0 mm en 24 h: no cuadra.");
+  // 7) Nubosidad total contra el grupo 8 (nubes).
+  const g8 = str1["8"] || null;
+  const nTot = numOB(nddff[0]);
+  const nhN = g8 ? numOB(g8[1]) : null;
+  const clN = g8 ? numOB(g8[2]) : null, cmN = g8 ? numOB(g8[3]) : null, chN = g8 ? numOB(g8[4]) : null;
+  if (nhN != null && nTot != null && nhN > nTot)
+    errores.push("La nubosidad de nubes bajas (Nh=" + nhN + ") no puede ser mayor que la nubosidad total (N=" + nTot + ").");
+  if (nTot === 0) {
+    const nubes = [["CL", clN, "nubes bajas"], ["CM", cmN, "nubes medias"], ["CH", chN, "nubes altas"]];
+    nubes.forEach(([nom, v, txt]) => {
+      if (v != null && v !== 0) errores.push("Con nubosidad total 0 (despejado) no puede haber " + txt + " (" + nom + "=" + v + ").");
+    });
+  }
+  if (nTot === 9) {
+    if (nhN != null && nhN !== 9) errores.push("Con el cielo oscurecido (N=9) la nubosidad baja es 9, no " + nhN + ".");
+    [["CL", clN], ["CM", cmN], ["CH", chN]].forEach(([nom, v]) => {
+      if (v != null) errores.push("Con el cielo oscurecido (N=9) no se ven las nubes: " + nom + " va con barritas.");
+    });
+  }
+  // 8) Visibilidad contra el tiempo presente (ámbar).
+  const ww = str1["7"] ? str1["7"].slice(1, 3) : null;
+  const wwN = ww == null || ww === "//" ? null : Number(ww);
+  const visKm = vvAKm(irix.slice(3, 5));
+  if (wwN != null && wwN >= 40 && wwN <= 49 && visKm != null && visKm > 1)
+    avisos.push("Con niebla (ww=" + ww + ") la visibilidad debería ser 1 km o menos (aquí " + visKm + " km).");
+  if (wwN != null && wwN >= 0 && wwN <= 3 && visKm != null && visKm < 0.5)
+    avisos.push("Con el cielo despejado o casi (ww=" + ww + ") la visibilidad no debería ser tan baja (" + visKm + " km).");
+  // 9) Viento: dirección 00 es calma, y velocidad 0 no lleva dirección.
+  const dd = nddff.slice(1, 3), ff = nddff.slice(3, 5);
+  if (dd === "00" && ff !== "00" && ff !== "//")
+    errores.push("La dirección 00 es calma: la velocidad debe ser 0.");
+  if (ff === "00" && dd !== "00" && dd !== "//")
+    errores.push("Con velocidad 0 (calma) la dirección debe ser 00.");
+  return { errores, avisos };
+}
+
 /** Revisa el código AAXX escrito a mano en el modo experto.
     texto: lo que escribió el experto. fecha: "AAAA-MM-DD" de la
     casilla de fecha (el código solo trae el número del día).
@@ -1230,8 +1322,9 @@ function diferenciasExperto(tipado, regenerado) {
     diferencias[], regenerado, obs, decodificado }.
     - estado "vacio": nada escrito todavía.
     - estado "incompleto": texto a medias (sin = o con grupos
-      obligatorios sin escribir): no es un error, es que sigue
-      escribiendo. "faltan" dice qué grupos faltan.
+      obligatorios sin escribir): "faltan" dice qué grupos faltan.
+      Si lo ya escrito tiene un error (CAMBIO 17), sale en rojo en
+      "errores" aunque el código no esté terminado.
     - estado "error": hay errores (rojo): no se puede guardar.
     - estado "aviso": se lee y se puede guardar, pero hay avisos
       (ámbar): advertencias del generador o diferencias con el código
@@ -1354,6 +1447,10 @@ function revisarExperto(texto, fecha) {
   let seccion = 1, tiene333 = false, tiene555 = false, avisoNieve = false;
   const vistos = {};
   const pres1 = {}, pres3 = {};
+  // El grupo escrito de cada clave (para la coherencia en vivo, CAMBIO
+  // 17): pres1/pres3 solo dicen si el grupo está; str1/str3 guardan
+  // el texto ("60001", "70500"...) para leer sus cifras sin decodificar.
+  const str1 = {}, str3 = {};
   // Orden de los grupos dentro de cada sección (CAMBIO 16): cada grupo
   // va después del anterior; solo las capas (8 de la Sección 3) se
   // repiten en el mismo sitio.
@@ -1388,17 +1485,19 @@ function revisarExperto(texto, fecha) {
       return res;
     }
     if (oc >= ultimoOrden[seccion]) { ultimoOrden[seccion] = oc; ultimoGrupo[seccion] = grp; }
-    if (seccion === 1) pres1[grp[0]] = true;
+    if (seccion === 1) { pres1[grp[0]] = true; str1[grp[0]] = grp; }
     else if (seccion === 3) {
       if (grp.indexOf("56") === 0) pres3["56"] = true;
       else if (grp.indexOf("57") === 0) pres3["57"] = true;
       else if (grp[0] === "5" && (grp[1] === "8" || grp[1] === "9")) pres3["58/59"] = true;
-      else pres3[grp[0]] = true;
+      else { pres3[grp[0]] = true; str3[grp[0]] = grp; }
     }
     if (seccion === 3 && grp[0] === "4") avisoNieve = true;
   }
-  // Texto a medias (sin =): decir qué grupos obligatorios faltan, sin
-  // gritar errores: el experto todavía está escribiendo.
+  // Texto a medias (sin =): decir qué grupos obligatorios faltan y, de
+  // paso, los errores que ya se ven con lo escrito (CAMBIO 17): el
+  // experto no tiene que terminar el código para que le salga el error
+  // en rojo; lo que todavía no se escribió sale en "Te falta".
   if (!tieneIgual) {
     const faltan = [];
     if (!pres1["1"]) faltan.push("el grupo 1 (temperatura)");
@@ -1421,6 +1520,9 @@ function revisarExperto(texto, fecha) {
       if (!pres3["2"]) faltan.push("el grupo 2 de la Sección 3 (temperatura mínima)");
     }
     faltan.push("el = del final");
+    const vivo = coherenciaEnVivo(hora, iR, iX, irix, nddff, str1, str3);
+    res.errores = vivo.errores;
+    res.avisos = vivo.avisos;
     res.estado = "incompleto";
     res.faltan = faltan;
     return res;

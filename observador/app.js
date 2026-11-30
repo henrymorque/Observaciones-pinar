@@ -1067,14 +1067,16 @@ function actualizarExperto() {
   // El letrero de arriba sigue a la estación del código.
   actualizarEstacionGrandeExperto(res.estacion);
   ta.classList.remove("estado-bien", "estado-error", "estado-aviso");
-  if (res.estado === "bien") ta.classList.add("estado-bien");
-  else if (res.estado === "error") ta.classList.add("estado-error");
+  // Con errores en vivo el cuadro se pone rojo aunque el código
+  // todavía esté incompleto (CAMBIO 17).
+  if (res.errores.length) ta.classList.add("estado-error");
+  else if (res.estado === "bien") ta.classList.add("estado-bien");
   else if (res.estado === "aviso") ta.classList.add("estado-aviso");
   const ayuda = $("ayudaExperto");
   if (ayuda) {
     ayuda.textContent =
       res.estado === "vacio" ? "Escribe el código AAXX completo, como lo sabes de memoria. Empieza por AAXX, el día y la hora." :
-      res.estado === "incompleto" ? "Te falta: " + res.faltan.join(", ") + "." :
+      res.estado === "incompleto" ? (res.errores.length ? "Hay " + res.errores.length + " error(es): arréglalos. Te falta: " + res.faltan.join(", ") + "." : "Te falta: " + res.faltan.join(", ") + ".") :
       res.estado === "error" ? "Hay " + res.errores.length + " error(es): arréglalos para poder guardar." :
       res.estado === "aviso" ? "El código se lee, pero revisa los avisos de abajo." :
       "✓ El código está bien.";
@@ -1085,7 +1087,7 @@ function actualizarExperto() {
     if (res.estado === "error") html = res.errores.map((e) => "<p>• " + e + "</p>").join("");
     else if (res.estado === "aviso") html = '<p class="ok">✓ El código se lee.</p>' + res.avisos.map((a) => '<p class="aviso">⚠️ ' + a + "</p>").join("");
     else if (res.estado === "bien") html = '<p class="ok">✓ El código está completo y bien formado.</p>';
-    else if (res.estado === "incompleto") html = res.faltan.map((f) => "<p>• Falta " + f + ".</p>").join("");
+    else if (res.estado === "incompleto") html = res.errores.map((e) => "<p>• " + e + "</p>").join("") + res.avisos.map((a) => '<p class="aviso">⚠️ ' + a + "</p>").join("") + res.faltan.map((f) => "<p>• Falta " + f + ".</p>").join("");
     divErr.innerHTML = html;
   }
   const lec = $("lecturaExperto");
