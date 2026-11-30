@@ -1,0 +1,71 @@
+{
+  "id": "obs-78314-2025-09-10-03",
+  "estacion": "78314",
+  "fecha": "2025-09-10",
+  "hora_utc": 3,
+  "synop": "AAXX 10031 78314 31440 60201 10250 20237 30119 40153 52016 71792 82933 333 06999 31/// 57933 82819 85078 819// =",
+  "datos": {
+    "estacion": "78314",
+    "fecha": "2025-09-10",
+    "hora": 3,
+    "vientoDir": 20,
+    "vientoVel": 1,
+    "vientoCalma": false,
+    "vientoFalta": false,
+    "temp": 25,
+    "rocio": 23.7,
+    "pEst": 1011.9,
+    "pMar": 1015.3,
+    "tendA": "2",
+    "tendCambio": 1.6,
+    "visKm": 4,
+    "h": "4",
+    "nubTotal": "6",
+    "ww": "17",
+    "w1": "9",
+    "w2": "2",
+    "nh": "2",
+    "cl": "9",
+    "cm": "3",
+    "ch": "3",
+    "lluvia6h": null,
+    "lluvia6hTraza": false,
+    "lluviaTR": null,
+    "tMax": null,
+    "tMin": null,
+    "cambio24h": null,
+    "lluvia24h": null,
+    "lluvia24hTraza": false,
+    "lluvia3h": null,
+    "lluvia3hTraza": false,
+    "evap": null,
+    "cs": "6",
+    "dl": "9",
+    "dm": "9",
+    "dh": "9",
+    "sueloE": "1",
+    "g57": true,
+    "g57C": "9",
+    "g57Da": "3",
+    "g57Ec": "3",
+    "capas": [
+      {
+        "n": "2",
+        "tipo": "8",
+        "baseM": 570
+      },
+      {
+        "n": "5",
+        "tipo": "0",
+        "baseM": 8400
+      },
+      {
+        "n": "1",
+        "tipo": "9",
+        "baseM": null
+      }
+    ]
+  },
+  "nota": "",
+  "creado": "2026-11-30T23:14:04.915Z"
+}

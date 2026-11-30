@@ -1,0 +1,61 @@
+{
+  "id": "obs-78312-2025-02-17-09",
+  "estacion": "78312",
+  "fecha": "2025-02-17",
+  "hora_utc": 9,
+  "synop": "AAXX 17091 78312 32507 60000 10212 20191 30125 40152 56006 82202 333 30/// 56909 82820 86070 =",
+  "datos": {
+    "estacion": "78312",
+    "fecha": "2025-02-17",
+    "hora": 9,
+    "vientoDir": 0,
+    "vientoVel": 0,
+    "vientoCalma": true,
+    "vientoFalta": false,
+    "temp": 21.2,
+    "rocio": 19.1,
+    "pEst": 1012.5,
+    "pMar": 1015.2,
+    "tendA": "6",
+    "tendCambio": 0.6,
+    "visKm": 0.7,
+    "h": "5",
+    "nubTotal": "6",
+    "ww": null,
+    "w1": null,
+    "w2": null,
+    "nh": "2",
+    "cl": "2",
+    "cm": "0",
+    "ch": "2",
+    "lluvia6h": null,
+    "lluvia6hTraza": false,
+    "lluviaTR": null,
+    "tMax": null,
+    "tMin": null,
+    "cambio24h": null,
+    "lluvia24h": null,
+    "lluvia24hTraza": false,
+    "lluvia3h": null,
+    "lluvia3hTraza": false,
+    "evap": null,
+    "dirBajas": null,
+    "dirMedias": null,
+    "dirAltas": null,
+    "sueloE": "0",
+    "capas": [
+      {
+        "n": "2",
+        "tipo": "8",
+        "baseM": 600
+      },
+      {
+        "n": "6",
+        "tipo": "0",
+        "baseM": 6000
+      }
+    ]
+  },
+  "nota": "",
+  "creado": "2026-11-30T23:14:04.915Z"
+}

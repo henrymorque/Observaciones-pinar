@@ -1,0 +1,62 @@
+{
+  "id": "obs-78313-2025-04-22-12",
+  "estacion": "78313",
+  "fecha": "2025-04-22",
+  "hora_utc": 12,
+  "synop": "AAXX 22121 78313 11460 51203 10220 20194 30129 40161 53005 60001 70511 82202 333 10306 20194 30/// 50850 56909 59013 82819 83075 =",
+  "datos": {
+    "estacion": "78313",
+    "fecha": "2025-04-22",
+    "hora": 12,
+    "vientoDir": 120,
+    "vientoVel": 3,
+    "vientoCalma": false,
+    "vientoFalta": false,
+    "temp": 22,
+    "rocio": 19.4,
+    "pEst": 1012.9,
+    "pMar": 1016.1,
+    "tendA": "3",
+    "tendCambio": 0.5,
+    "visKm": 10,
+    "h": "4",
+    "nubTotal": "5",
+    "ww": "05",
+    "w1": "1",
+    "w2": "1",
+    "nh": "2",
+    "cl": "2",
+    "cm": "0",
+    "ch": "2",
+    "lluvia6h": 0,
+    "lluvia6hTraza": false,
+    "lluviaTR": "1",
+    "tMax": 30.6,
+    "tMin": 19.4,
+    "cambio24h": -1.3,
+    "lluvia24h": null,
+    "lluvia24hTraza": false,
+    "lluvia3h": null,
+    "lluvia3hTraza": false,
+    "evap": 8.5,
+    "dirBajas": null,
+    "dirMedias": null,
+    "dirAltas": null,
+    "sueloE": "0",
+    "evapInstr": "0",
+    "capas": [
+      {
+        "n": "2",
+        "tipo": "8",
+        "baseM": 570
+      },
+      {
+        "n": "3",
+        "tipo": "0",
+        "baseM": 7500
+      }
+    ]
+  },
+  "nota": "",
+  "creado": "2026-11-30T23:14:04.915Z"
+}

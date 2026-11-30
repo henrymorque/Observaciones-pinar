@@ -1,0 +1,53 @@
+{
+  "id": "obs-78312-2025-11-25-15",
+  "estacion": "78312",
+  "fecha": "2025-11-25",
+  "hora_utc": 15,
+  "synop": "AAXX 25151 78312 31562 10601 10280 20181 30151 40178 53018 70500 81200 333 0190/ 30/// 81820 =",
+  "datos": {
+    "estacion": "78312",
+    "fecha": "2025-11-25",
+    "hora": 15,
+    "vientoDir": 60,
+    "vientoVel": 1,
+    "vientoCalma": false,
+    "vientoFalta": false,
+    "temp": 28,
+    "rocio": 18.1,
+    "pEst": 1015.1,
+    "pMar": 1017.8,
+    "tendA": "3",
+    "tendCambio": 1.8,
+    "visKm": 12,
+    "h": "5",
+    "nubTotal": "1",
+    "ww": "05",
+    "w1": "0",
+    "w2": "0",
+    "nh": "1",
+    "cl": "2",
+    "cm": "0",
+    "ch": "0",
+    "lluvia6h": null,
+    "lluvia6hTraza": false,
+    "lluviaTR": null,
+    "tMax": null,
+    "tMin": null,
+    "cambio24h": null,
+    "lluvia24h": null,
+    "lluvia24hTraza": false,
+    "lluvia3h": null,
+    "lluvia3hTraza": false,
+    "evap": null,
+    "sueloE": "0",
+    "capas": [
+      {
+        "n": "1",
+        "tipo": "8",
+        "baseM": 600
+      }
+    ]
+  },
+  "nota": "",
+  "creado": "2026-11-30T23:14:04.915Z"
+}
