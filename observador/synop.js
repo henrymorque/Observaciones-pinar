@@ -1152,6 +1152,7 @@ function revisarExperto(texto, fecha) {
   const res = {
     estado: "vacio", errores: [], avisos: [], faltan: [],
     lectura: [], diferencias: [], regenerado: null, obs: null, decodificado: null,
+    estacion: null, // la estación del código (cuando ya se escribió y es válida)
   };
   const limpio = String(texto == null ? "" : texto).trim();
   if (!limpio) return res;
@@ -1231,6 +1232,9 @@ function revisarExperto(texto, fecha) {
     res.errores.push("La estación " + est + " no es de Pinar del Río (78310, 78312, 78313, 78314, 78315, 78316, 78317).");
     return res;
   }
+  // Estación válida: desde aquí el letrero de arriba ya puede seguirla
+  // (en modo experto, aunque el código todavía esté incompleto).
+  res.estacion = est;
   // Grupo iRiXhVV.
   if (tokens.length === 3) {
     res.estado = "incompleto";

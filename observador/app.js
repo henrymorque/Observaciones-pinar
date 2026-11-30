@@ -638,6 +638,23 @@ function actualizarEstacionGrande() {
     ? "📍 " + est.nombre + (est.municipio && est.municipio !== "—" ? " · " + est.municipio : "")
     : "📍 Elige la estación";
 }
+/* En modo experto, el letrero de arriba sigue a la estación que se
+   escribe en el código (Henry, 29 nov 2026): el formulario queda en
+   Paso Real, pero si el código dice 78313, arriba dice Isabel Rubio.
+   Solo es el letrero: NO toca la estación guardada del formulario
+   (al volver al formulario, el letrero vuelve a la de siempre). */
+function actualizarEstacionGrandeExperto(cod) {
+  const el = $("estacionGrande");
+  if (!el) return;
+  if (cod) {
+    const est = ESTACIONES.find((e) => e.codigo === cod);
+    if (est) {
+      el.textContent = "📍 " + est.nombre + (est.municipio && est.municipio !== "—" ? " · " + est.municipio : "");
+      return;
+    }
+  }
+  if ($("estacion")) actualizarEstacionGrande();
+}
 // Temperatura y rocío con número grande y color según el valor
 // absoluto (frío azul, cálido naranja, muy cálido rojo); los
 // negativos (cambios de presión) se ven en naranja.
@@ -1047,6 +1064,8 @@ function actualizarExperto() {
   const ta = $("codigoExperto");
   if (!ta) return;
   const res = revisarExperto(ta.value, $("fechaExperto").value);
+  // El letrero de arriba sigue a la estación del código.
+  actualizarEstacionGrandeExperto(res.estacion);
   ta.classList.remove("estado-bien", "estado-error", "estado-aviso");
   if (res.estado === "bien") ta.classList.add("estado-bien");
   else if (res.estado === "error") ta.classList.add("estado-error");
