@@ -56,7 +56,7 @@
       }
     ]
   },
-  "nota": "Importado del chat Reportes redmet · Yunieski · 24/10/2026 20:51 · Correcciones: estación inferida por vecino (2.7 h) · Original: AXX 25001 12/50 10204 10250 20201 30113 40148 51003 60001 81340 333 06990 10289 20207 31/// 57945 58011 79999 818//",
+  "nota": "Correcciones: estación inferida por vecino (2.7 h) · Original: AXX 25001 12/50 10204 10250 20201 30113 40148 51003 60001 81340 333 06990 10289 20207 31/// 57945 58011 79999 818//",
   "creado": "2026-10-25T00:51:00.000Z",
   "estacionFuente": "vecino (2.7 h)",
   "fechaFuente": "código",

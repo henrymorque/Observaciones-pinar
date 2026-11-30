@@ -64,7 +64,7 @@
     "sec5DirBajas": 60,
     "sec5VelBajas": 2
   },
-  "nota": "Importado del chat Reportes redmet · +53 5 8744987 · 23/10/2026 18:12 · Correcciones: fecha/hora inferida del mensaje (2026-10-23 21:00 UTC); estación inferida por remitente · Original: AXX 21460 73102 10239 20218 30090 40124 56012 79598 8794/ 333 06199 31/// 57991 60077 82819 85920 555 10602",
+  "nota": "Correcciones: fecha/hora inferida del mensaje (2026-10-23 21:00 UTC); estación inferida por remitente · Original: AXX 21460 73102 10239 20218 30090 40124 56012 79598 8794/ 333 06199 31/// 57991 60077 82819 85920 555 10602",
   "creado": "2026-10-23T22:12:00.000Z",
   "estacionFuente": "remitente",
   "fechaFuente": "hora del mensaje",

@@ -53,7 +53,7 @@
       }
     ]
   },
-  "nota": "Importado del chat Reportes redmet · +53 63888615 · 22/10/2026 09:12 · Correcciones: fecha/hora inferida del mensaje (2026-10-22 12:00 UTC); estación inferida por remitente · Original: AXX 12/70 13302 10202 20192 30107 40138 51005 60001 81140 333 00990 10298 20202 31/// 50560 58004 818//",
+  "nota": "Correcciones: fecha/hora inferida del mensaje (2026-10-22 12:00 UTC); estación inferida por remitente · Original: AXX 12/70 13302 10202 20192 30107 40138 51005 60001 81140 333 00990 10298 20202 31/// 50560 58004 818//",
   "creado": "2026-10-22T13:12:00.000Z",
   "estacionFuente": "remitente",
   "fechaFuente": "hora del mensaje",

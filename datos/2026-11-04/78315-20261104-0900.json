@@ -52,7 +52,7 @@
       }
     ]
   },
-  "nota": "Importado del chat Reportes redmet · Yunieski · 04/11/2026 05:53 · Correcciones: fecha/hora inferida del mensaje (2026-11-04 09:00 UTC); estación inferida por vecino (2.2 h) · Original: AXX 12/40 10000 10229 20221 30061 40125 58012 60001 81100 333 00900 10326 20212 31/// 58001 818//",
+  "nota": "Correcciones: fecha/hora inferida del mensaje (2026-11-04 09:00 UTC); estación inferida por vecino (2.2 h) · Original: AXX 12/40 10000 10229 20221 30061 40125 58012 60001 81100 333 00900 10326 20212 31/// 58001 818//",
   "creado": "2026-11-04T10:53:00.000Z",
   "estacionFuente": "vecino (2.2 h)",
   "fechaFuente": "hora del mensaje",
