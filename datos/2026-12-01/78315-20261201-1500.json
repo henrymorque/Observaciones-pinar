@@ -1,0 +1,73 @@
+{
+  "id": "obs-78315-20261201-15",
+  "estacion": "78315",
+  "fecha": "2026-12-01",
+  "hora_utc": "15",
+  "synop": "AAXX 01151 78315 31568 60701 10286 20248 30116 40181 51015 70511 82931 333 31/// 56499 57965 81820 85078 819// 555 11701 =",
+  "datos": {
+    "estacion": "78315",
+    "fecha": "2026-12-01",
+    "hora": "15",
+    "vientoDir": 70,
+    "vientoVel": 1,
+    "vientoCalma": false,
+    "vientoFalta": false,
+    "temp": 28.6,
+    "rocio": 24.8,
+    "pEst": 1011.6,
+    "pMar": 1018.1,
+    "tendA": "1",
+    "tendCambio": 1.5,
+    "visKm": 18,
+    "h": "5",
+    "nubTotal": "6",
+    "ww": "05",
+    "w1": "1",
+    "w2": "1",
+    "nh": "2",
+    "cl": "9",
+    "cm": "3",
+    "ch": "1",
+    "lluvia6h": null,
+    "lluvia6hTraza": false,
+    "lluviaTR": null,
+    "tMax": null,
+    "tMin": null,
+    "cambio24h": null,
+    "lluvia24h": null,
+    "lluvia24hTraza": false,
+    "lluvia3h": null,
+    "lluvia3hTraza": false,
+    "evap": null,
+    "dirBajas": 180,
+    "dirMedias": null,
+    "dirAltas": null,
+    "sueloE": "1",
+    "g57": true,
+    "g57C": "9",
+    "g57Da": "6",
+    "g57Ec": "5",
+    "capas": [
+      {
+        "n": "1",
+        "tipo": "8",
+        "baseM": 600
+      },
+      {
+        "n": "5",
+        "tipo": "0",
+        "baseM": 8400
+      },
+      {
+        "n": "1",
+        "tipo": "9",
+        "baseM": null
+      }
+    ],
+    "sec5g1": true,
+    "sec5DirBajas": 170,
+    "sec5VelBajas": 1
+  },
+  "nota": "En el código el grupo 56 va después del grupo 3 (el revisor lo marca fuera de orden; se guarda tal cual, como en la importación del ZIP).",
+  "creado": "2026-12-01T20:30:00.000Z"
+}
