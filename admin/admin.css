@@ -256,6 +256,14 @@ html[data-tema="oscuro"] .temp-muy-caliente { color: #ef5350; }
 /* CAMBIO 20 (1 dic 2026): el Archivo agrupa los días por año. */
 .grupo-anio { margin: 10px 0; }
 .grupo-anio summary { cursor: pointer; font-weight: 700; font-size: 17px; padding: 8px 4px; }
+/* CAMBIO 22 (1 dic 2026): dentro de cada año, por mes; arriba, ir al
+   día y los últimos días. */
+.grupo-mes { margin: 6px 0 6px 10px; }
+.grupo-mes summary { cursor: pointer; font-weight: 600; font-size: 15px; padding: 6px 4px; }
+.ir-dia { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.ir-dia input[type="date"] { font-size: 16px; padding: 6px; }
+.fila-recientes { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px 0 12px; }
+.recientes-titulo { font-weight: 700; }
 .select-oculto { display: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {

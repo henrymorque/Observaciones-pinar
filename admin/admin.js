@@ -109,7 +109,7 @@ function leerLocal(clave) {
 }
 async function cargarDias() {
   // CAMBIO 21 (1 dic 2026): la API de GitHub CORTA el árbol recursivo
-  // (git/trees/main?recursive=1): con 88.569 archivos devuelve
+  // (git/trees/main con recursive=1): con 88.569 archivos devuelve
   // truncated:true y se queda en 2025-02-07 — 2026 NO viene nunca. Por
   // eso el CAMBIO 20 (que guardaba ese árbol) tampoco podía mostrar
   // 2026. Ahora el árbol entero NO se pide: la lista de días sale de
@@ -1358,15 +1358,23 @@ async function descargarDiaSynop(fecha) {
   showToast("✓ Códigos SYNOP del día descargados (" + lista.length + ")");
 }
 
-/* Agrupar las fechas (ordenadas de más nueva a más vieja) por año, el
-   año más nuevo primero. (Pura, con pruebas en test_arbol_cache.js.) */
-function agruparFechasPorAnio(fechas) {
+/* Agrupar las fechas (ordenadas de más nueva a más vieja) por año y
+   dentro de cada año por mes, el año y el mes más nuevos primero.
+   (Pura, con pruebas en test_archivo_organizado.js.) */
+function agruparFechasPorAnioMes(fechas) {
   const grupos = [];
   fechas.forEach((f) => {
     const anio = f.slice(0, 4);
-    const g = grupos[grupos.length - 1];
-    if (g && g.anio === anio) g.fechas.push(f);
-    else grupos.push({ anio, fechas: [f] });
+    const mes = f.slice(0, 7);
+    let g = grupos[grupos.length - 1];
+    if (!g || g.anio !== anio) { g = { anio, total: 0, meses: [] }; grupos.push(g); }
+    let m = g.meses[g.meses.length - 1];
+    if (!m || m.mes !== mes) {
+      m = { mes, nombre: NOMBRE_MES[Number(mes.slice(5, 7)) - 1] + " de " + anio, fechas: [] };
+      g.meses.push(m);
+    }
+    m.fechas.push(f);
+    g.total++;
   });
   return grupos;
 }
@@ -1375,20 +1383,33 @@ async function renderArchivo() {
   // Días con datos: salen de la lista de archivos del repositorio
   const fechas = fechasConDatos().sort().reverse();
   if (!fechas.length) { $("lista-archivo").innerHTML = vacioHTML("🗄️", "No hay días guardados."); return; }
-  // CAMBIO 20 (1 dic 2026): con 2.058 días, la lista entera de botones
-  // no se ve ni se carga bien en el teléfono. Ahora va por año (el año
-  // en curso abierto, los demás cerrados); dentro, los días igual que
-  // antes, con su botón ⬇️ para descargar (CAMBIO 19).
-  const grupos = agruparFechasPorAnio(fechas);
-  const anioActual = String(new Date().getUTCFullYear());
+  // CAMBIO 22 (1 dic 2026): con 2.059 días, la lista entera de botones
+  // no se encuentra en el teléfono. Ahora va por año y por mes (el año
+  // y el mes en curso abiertos, los demás cerrados), con los últimos
+  // días arriba y una casilla para ir directo a un día. Dentro, los
+  // días igual que antes, con su botón ⬇️ para descargar (CAMBIO 19).
+  const grupos = agruparFechasPorAnioMes(fechas);
+  const hoy = new Date();
+  const anioActual = String(hoy.getUTCFullYear());
+  const mesActual = anioActual + "-" + String(hoy.getUTCMonth() + 1).padStart(2, "0");
   const botonDia = (f) =>
     '<span class="fila-archivo"><button class="dia-archivo" data-fecha="' + f + '">' + f + '</button>' +
     '<button class="btn-sec btn-descargar-dia" data-fecha="' + f + '" title="Descargar los códigos SYNOP de este día" aria-label="Descargar observaciones del ' + f + '">⬇️</button></span>';
-  $("lista-archivo").innerHTML = grupos.map((g) =>
-    '<details class="grupo-anio"' + (g.anio === anioActual ? " open" : "") + '>' +
-    "<summary>" + g.anio + " (" + g.fechas.length + " días)</summary>" +
-    g.fechas.map(botonDia).join(" ") +
-    "</details>").join("");
+  const recientes = fechas.slice(0, 7);
+  $("lista-archivo").innerHTML =
+    '<div class="ir-dia"><label for="ir-dia-fecha">Ir al día:</label> <input type="date" id="ir-dia-fecha"> <button class="btn-sec" id="btn-ir-dia">Ir</button></div>' +
+    '<div class="fila-recientes"><span class="recientes-titulo">Últimos días:</span> ' +
+    recientes.map((f) => '<button class="dia-archivo" data-fecha="' + f + '">' + f.slice(5) + '</button>').join(" ") +
+    '</div>' +
+    grupos.map((g) =>
+      '<details class="grupo-anio" data-anio="' + g.anio + '"' + (g.anio === anioActual ? " open" : "") + '>' +
+      "<summary>" + g.anio + " (" + g.total + " días)</summary>" +
+      g.meses.map((m) =>
+        '<details class="grupo-mes" data-mes="' + m.mes + '"' + (m.mes === mesActual ? " open" : "") + '>' +
+        "<summary>" + m.nombre + " (" + m.fechas.length + " días)</summary>" +
+        m.fechas.map(botonDia).join(" ") +
+        "</details>").join("") +
+      "</details>").join("");
   document.querySelectorAll(".dia-archivo").forEach((b) => {
     // 29 nov 2026 (Minato): el día ya no salta a su resumen, sino a
     // "Todas las observaciones" filtrada por ese día, donde se pueden
@@ -1408,6 +1429,18 @@ async function renderArchivo() {
       ev.stopPropagation();
       descargarDiaSynop(b.dataset.fecha);
     });
+  });
+  // CAMBIO 22: ir directo a un día: se abre su año y su mes y se baja
+  // hasta el botón del día. Si ese día no tiene observaciones, avisa.
+  $("btn-ir-dia").addEventListener("click", () => {
+    const fecha = $("ir-dia-fecha").value;
+    if (!fecha) return;
+    const g = document.querySelector('.grupo-anio[data-anio="' + fecha.slice(0, 4) + '"]');
+    const m = document.querySelector('.grupo-mes[data-mes="' + fecha.slice(0, 7) + '"]');
+    const b = document.querySelector('.dia-archivo[data-fecha="' + fecha + '"]');
+    if (!g || !m || !b) { showToast("No hay observaciones ese día"); return; }
+    g.open = true; m.open = true;
+    b.scrollIntoView({ block: "center" });
   });
 }
 
