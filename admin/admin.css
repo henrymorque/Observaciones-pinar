@@ -253,6 +253,9 @@ html[data-tema="oscuro"] .temp-muy-caliente { color: #ef5350; }
 .fila-archivo { display: inline-flex; gap: 4px; margin: 0 6px 6px 0; }
 .fila-archivo .dia-archivo { margin: 0; }
 .btn-descargar-dia { padding: 11px 12px; margin: 0; }
+/* CAMBIO 20 (1 dic 2026): el Archivo agrupa los días por año. */
+.grupo-anio { margin: 10px 0; }
+.grupo-anio summary { cursor: pointer; font-weight: 700; font-size: 17px; padding: 8px 4px; }
 .select-oculto { display: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
