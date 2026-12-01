@@ -14,7 +14,10 @@
    88.569 archivos y se descargaba cada vez; ahora se guarda en
    IndexedDB con el sha del último commit como versión y solo se vuelve
    a descargar cuando el repo cambió, y el Archivo agrupa los días por
-   año. La clave de GitHub NUNCA va en este archivo: vive en localStorage
+   año. CAMBIO 21 (1 dic 2026): la API CORTA ese árbol (truncated:true,
+   se queda en 2025-02-07), así que el árbol entero ya no se pide: la
+   lista de días sale de datos/ y los archivos de cada día se piden
+   cuando hacen falta. La clave de GitHub NUNCA va en este archivo: vive en localStorage
    y se escribe en la página (ver "Clave de GitHub").
    ===================================================================== */
 "use strict";
@@ -32,8 +35,8 @@ let ultimas = {};       // última observación por estación
 let resumenDia = null;
 let enLinea = true;
 let ultimoErrorApi = null; // último error de la API (para decir por qué falló)
-let arbolDeCache = false;  // CAMBIO 20: el árbol en uso viene de la copia guardada sin comprobar si cambió
-let arbolCacheFecha = null; // CAMBIO 20: cuándo se guardó esa copia (ms)
+let diasDeCache = false;  // CAMBIO 21: la lista de días en uso viene de la copia guardada sin comprobar si cambió
+let diasCacheFecha = null; // CAMBIO 21: cuándo se guardó esa copia (ms)
 let idsVistos = null;   // ids ya vistos (para avisar de observaciones nuevas)
 let calMes = null;      // mes del calendario, "AAAA-MM"
 // Lista de observaciones (vista "Todas las observaciones"): rango cargado,
@@ -51,9 +54,10 @@ let temporizadorToast = null;
    No hay servidor: las observaciones viven como archivos JSON en el
    repositorio henrymorque/Observaciones-pinar, en la carpeta
    datos/<fecha>/, con el nombre <estación>-<AAAAMMDD>-<HHMM>.json.
-   Se leen con la API de GitHub. La lista de archivos (árbol) y cada
-   archivo se guardan en este navegador por su número de versión
+   Se leen con la API de GitHub. La lista de días y los archivos de
+   cada día se guardan en este navegador por su número de versión
    (sha): sin conexión se muestran los últimos datos guardados.
+   (CAMBIO 21: el árbol entero ya no se pide porque la API lo corta.)
    IMPORTANTE (27 nov 2026): la clave de GitHub NUNCA va escrita en
    este archivo. GitHub la detecta en los repositorios públicos y la
    revoca en minutos. La clave se escribe UNA VEZ en la propia página
@@ -73,7 +77,8 @@ const GH_API = "https://api.github.com";
 const GH_RAMA = "main";
 const DIAS_ATRAS_ULTIMAS = 30; // hasta cuántos días atrás se busca el último dato de cada estación
 
-let arbolCache = null; // lista de archivos del repositorio
+let listaDias = null; // CAMBIO 21: [{ fecha: "2026-12-01", sha }] — carpetas de días en datos/
+let archivosDiaCache = {}; // CAMBIO 21: fecha -> { sha, archivos: [{ path, sha }] }
 
 function ghCabeceras() {
   const h = { "Accept": "application/vnd.github+json" };
@@ -102,76 +107,110 @@ function leerLocal(clave) {
     return j && j.data !== undefined ? j : null;
   } catch (e) { return null; }
 }
-async function cargarArbol() {
-  // CAMBIO 20 (1 dic 2026): el árbol entero son ~20 MB con 88.569
-  // archivos y se descargaba CADA vez que se abría la página y cada vez
-  // que se entraba al Archivo. Ahora se guarda en IndexedDB (en
-  // localStorage no cabe: el límite ronda 5 MB) con el número del último
-  // commit (sha) como versión, y solo se vuelve a descargar cuando el
-  // repo cambió. La consulta del sha es chica (~1 KB).
+async function cargarDias() {
+  // CAMBIO 21 (1 dic 2026): la API de GitHub CORTA el árbol recursivo
+  // (git/trees/main?recursive=1): con 88.569 archivos devuelve
+  // truncated:true y se queda en 2025-02-07 — 2026 NO viene nunca. Por
+  // eso el CAMBIO 20 (que guardaba ese árbol) tampoco podía mostrar
+  // 2026. Ahora el árbol entero NO se pide: la lista de días sale de
+  // la carpeta datos/ (un árbol SIN recursividad: 2.058 carpetas, una
+  // por día) y los archivos de cada día se piden cuando hacen falta
+  // (archivosDelDia). La lista se guarda en IndexedDB con el número
+  // del último commit (sha) como versión, y solo se vuelve a pedir
+  // cuando el repo cambió. La consulta del sha es chica (~1 KB).
   let cache = null;
-  try { cache = await idbLeerArbol(); } catch (e) { cache = null; }
+  try { cache = await idbLeerDias(); } catch (e) { cache = null; }
   let shaCabeza = null;
   try {
     const ref = await ghGet("/repos/" + GH_OWNER + "/" + GH_REPO + "/git/refs/heads/main");
     shaCabeza = ref && ref.object && ref.object.sha;
   } catch (e) { shaCabeza = null; }
-  const decision = decidirArbolCache(shaCabeza, cache);
+  const decision = decidirCacheDias(shaCabeza, cache);
   if (decision === "usar") {
-    arbolCache = cache.entradas;
-    arbolDeCache = false; arbolCacheFecha = null;
+    listaDias = cache.dias;
+    diasDeCache = false; diasCacheFecha = null;
     enLinea = true; ultimoErrorApi = null;
-    return arbolCache;
+    return listaDias;
   }
   if (decision === "usar-sin-comprobar") {
     // No se pudo preguntar si cambió el repo: se usa la copia y se
     // avisa (el letrero amarillo, en cargarTodo).
-    arbolCache = cache.entradas;
-    arbolDeCache = true; arbolCacheFecha = cache.guardadoEn;
+    listaDias = cache.dias;
+    diasDeCache = true; diasCacheFecha = cache.guardadoEn;
     enLinea = false; ultimoErrorApi = null;
-    return arbolCache;
+    return listaDias;
   }
   try {
-    const j = await ghGet("/repos/" + GH_OWNER + "/" + GH_REPO + "/git/trees/" + GH_RAMA + "?recursive=1");
-    arbolCache = (j.tree || []).filter((e) => e.type === "blob");
-    guardarLocal("gh_arbol", arbolCache);
-    arbolDeCache = false; arbolCacheFecha = null;
-    try { await idbGuardarArbol(shaCabeza, arbolCache); } catch (e) {}
+    // Árbol de la raíz (sin recursividad) -> sha de la carpeta datos.
+    const raiz = await ghGet("/repos/" + GH_OWNER + "/" + GH_REPO + "/git/trees/" + GH_RAMA);
+    const datos = (raiz.tree || []).find((e) => e.path === "datos" && e.type === "tree");
+    if (!datos) throw new Error("no hay carpeta datos");
+    // Árbol de datos/ (sin recursividad) -> una entrada por día.
+    const j = await ghGet("/repos/" + GH_OWNER + "/" + GH_REPO + "/git/trees/" + datos.sha);
+    listaDias = (j.tree || []).filter((e) => e.type === "tree").map((e) => ({ fecha: e.path, sha: e.sha }));
+    diasDeCache = false; diasCacheFecha = null;
+    try { await idbGuardarDias(shaCabeza, listaDias); } catch (e) {}
     enLinea = true;
     ultimoErrorApi = null;
-    return arbolCache;
+    return listaDias;
   } catch (e) {
     enLinea = false;
     ultimoErrorApi = e;
     if (cache) {
-      arbolCache = cache.entradas;
-      arbolDeCache = true; arbolCacheFecha = cache.guardadoEn;
-      return arbolCache;
+      listaDias = cache.dias;
+      diasDeCache = true; diasCacheFecha = cache.guardadoEn;
+      return listaDias;
     }
-    const c = leerLocal("gh_arbol");
-    arbolCache = c ? c.data : [];
-    arbolDeCache = !!c; arbolCacheFecha = c ? c.ts : null;
-    return arbolCache;
+    listaDias = [];
+    diasDeCache = false; diasCacheFecha = null;
+    return listaDias;
   }
 }
-/* ¿Hay que descargar el árbol, o vale la copia guardada? (pura, con
-   pruebas en test_arbol_cache.js). cache: null o { sha, guardadoEn }. */
-function decidirArbolCache(shaCabeza, cache) {
+/* ¿Hay que pedir la lista de días, o vale la copia guardada? (pura,
+   con pruebas en test_lista_dias.js). cache: null o { sha, guardadoEn }. */
+function decidirCacheDias(shaCabeza, cache) {
   if (!cache) return "descargar";
   if (!shaCabeza) return "usar-sin-comprobar";
   return cache.sha === shaCabeza ? "usar" : "descargar";
 }
 /* Texto del letrero amarillo cuando se usa la copia guardada sin
    comprobar si cambió el repo. (Pura, con pruebas.) */
-function textoAvisoArbolCache(guardadoEn) {
-  if (!guardadoEn) return "Viendo la lista de archivos guardada: toca Actualizar para traer lo nuevo";
+function textoAvisoCacheDias(guardadoEn) {
+  if (!guardadoEn) return "Viendo la lista de días guardada: toca Actualizar para traer lo nuevo";
   const f = new Date(guardadoEn);
-  return "Viendo la lista de archivos guardada del " + f.toLocaleDateString("es-ES") + ": toca Actualizar para traer lo nuevo";
+  return "Viendo la lista de días guardada del " + f.toLocaleDateString("es-ES") + ": toca Actualizar para traer lo nuevo";
 }
-/* IndexedDB para la lista de archivos (CAMBIO 20): la lista entera
-   son ~20 MB y en localStorage no cabe (límite ~5 MB), así que vive
-   aquí. Solo se guardan ruta y sha de cada archivo. Si IndexedDB
-   falla (navegador viejo, modo privado), todo sigue como antes. */
+/* Archivos de un día (ruta + sha de cada JSON). Se piden por su propio
+   árbol (chico: un día trae como mucho 16 archivos) y se guardan en
+   memoria y en IndexedDB por día; si el sha de la carpeta cambió, se
+   vuelven a pedir. */
+async function archivosDelDia(fecha) {
+  const dia = (listaDias || []).find((d) => d.fecha === fecha);
+  if (!dia) return [];
+  const enMemoria = archivosDiaCache[fecha];
+  if (enMemoria && enMemoria.sha === dia.sha) return enMemoria.archivos;
+  try {
+    const guardado = await idbLeerDia(fecha);
+    if (guardado && guardado.sha === dia.sha) {
+      archivosDiaCache[fecha] = guardado;
+      return guardado.archivos;
+    }
+  } catch (e) {}
+  let j;
+  try {
+    j = await ghGet("/repos/" + GH_OWNER + "/" + GH_REPO + "/git/trees/" + dia.sha);
+  } catch (e) { return []; /* sin la lista del día, cargarDia usa la copia guardada del día si la hay */ }
+  const archivos = (j.tree || []).filter((e) => e.type === "blob").map((e) => ({ path: "datos/" + fecha + "/" + e.path, sha: e.sha }));
+  const registro = { sha: dia.sha, archivos };
+  archivosDiaCache[fecha] = registro;
+  try { await idbGuardarDia(fecha, registro); } catch (e) {}
+  return archivos;
+}
+/* IndexedDB para la lista de días y los archivos de cada día (CAMBIO
+   21; el CAMBIO 20 guardaba el árbol entero, que la API corta). La
+   lista de días son ~2.058 entradas y cada día trae pocos archivos:
+   todo cabe sin problema. Si IndexedDB falla (navegador viejo, modo
+   privado), todo sigue como antes. */
 function idbAbrir() {
   return new Promise((res, rej) => {
     const rq = indexedDB.open("synop-admin", 1);
@@ -180,47 +219,54 @@ function idbAbrir() {
     rq.onerror = () => rej(rq.error);
   });
 }
-async function idbLeerArbol() {
+async function idbLeerDias() {
   try {
     const db = await idbAbrir();
     return await new Promise((res, rej) => {
-      const rq = db.transaction("cache").objectStore("cache").get("arbol");
+      const rq = db.transaction("cache").objectStore("cache").get("dias");
       rq.onsuccess = () => res(rq.result || null);
       rq.onerror = () => rej(rq.error);
     });
   } catch (e) { return null; }
 }
-async function idbGuardarArbol(sha, entradas) {
+async function idbGuardarDias(sha, dias) {
   const db = await idbAbrir();
-  const compactas = entradas.map((e) => ({ path: e.path, sha: e.sha }));
   await new Promise((res, rej) => {
-    const rq = db.transaction("cache", "readwrite").objectStore("cache").put({ sha, guardadoEn: Date.now(), entradas: compactas }, "arbol");
+    const rq = db.transaction("cache", "readwrite").objectStore("cache").put({ sha, guardadoEn: Date.now(), dias }, "dias");
     rq.onsuccess = () => res();
     rq.onerror = () => rej(rq.error);
   });
 }
-async function idbBorrarArbol() {
+async function idbBorrarDias() {
   try {
     const db = await idbAbrir();
     await new Promise((res, rej) => {
-      const rq = db.transaction("cache", "readwrite").objectStore("cache").delete("arbol");
+      const rq = db.transaction("cache", "readwrite").objectStore("cache").delete("dias");
       rq.onsuccess = () => res();
       rq.onerror = () => rej(rq.error);
     });
   } catch (e) {}
 }
-function rutasDatos() {
-  return (arbolCache || [])
-    .filter((e) => e.path.indexOf("datos/") === 0 && e.path.slice(-5) === ".json")
-    .map((e) => e.path);
+async function idbLeerDia(fecha) {
+  try {
+    const db = await idbAbrir();
+    return await new Promise((res, rej) => {
+      const rq = db.transaction("cache").objectStore("cache").get("dia:" + fecha);
+      rq.onsuccess = () => res(rq.result || null);
+      rq.onerror = () => rej(rq.error);
+    });
+  } catch (e) { return null; }
+}
+async function idbGuardarDia(fecha, registro) {
+  const db = await idbAbrir();
+  await new Promise((res, rej) => {
+    const rq = db.transaction("cache", "readwrite").objectStore("cache").put(registro, "dia:" + fecha);
+    rq.onsuccess = () => res();
+    rq.onerror = () => rej(rq.error);
+  });
 }
 function fechasConDatos() {
-  const fechas = {};
-  rutasDatos().forEach((p) => { fechas[p.split("/")[1]] = true; });
-  return Object.keys(fechas).sort();
-}
-function rutasDelDia(fecha) {
-  return rutasDatos().filter((p) => p.indexOf("datos/" + fecha + "/") === 0).sort();
+  return (listaDias || []).map((d) => d.fecha).sort();
 }
 async function cargarArchivoContenido(path, sha) {
   const clave = "gh_archivo_" + sha;
@@ -252,19 +298,18 @@ async function enParalelo(items, limite, fn) {
   return out;
 }
 async function cargarDia(fecha) {
-  const rutas = rutasDelDia(fecha);
+  const rutas = await archivosDelDia(fecha);
   const claveDia = "gh_dia_" + fecha;
   const c = leerLocal(claveDia);
   if (!rutas.length) return c ? c.data.obs : [];
-  const shas = rutas.map((p) => (arbolCache.find((e) => e.path === p) || {}).sha || "").join(",");
+  const shas = rutas.map((e) => e.sha).join(",");
   if (c && c.data && c.data.shas === shas) return c.data.obs;
-  const lista = (await enParalelo(rutas, 6, async (p) => {
+  const lista = (await enParalelo(rutas, 6, async (e) => {
     try {
-      const sha = (arbolCache.find((e) => e.path === p) || {}).sha || "";
-      const obs = await cargarArchivoContenido(p, sha);
+      const obs = await cargarArchivoContenido(e.path, e.sha);
       const dec = decodificar(obs.synop);
       return dec ? { ...obs, dec } : null;
-    } catch (e) { return null; /* un archivo roto no tumba el día entero */ }
+    } catch (e2) { return null; /* un archivo roto no tumba el día entero */ }
   })).filter((o) => o);
   lista.sort((a, b) => (a.hora_utc - b.hora_utc) || (a.estacion < b.estacion ? -1 : 1));
   guardarLocal(claveDia, { shas, obs: lista });
@@ -342,9 +387,9 @@ async function cargarTodo() {
   const c = $("cargando");
   if (c) c.hidden = false;
   try {
-    await cargarArbol();
+    await cargarDias();
     let fallo = null;
-    if (!enLinea) fallo = ultimoErrorApi; // el árbol no cargó: sin red o clave mala
+    if (!enLinea) fallo = ultimoErrorApi; // la lista de días no cargó: sin red o clave mala
     try {
       ultimas = await cargarUltimas();
       datosDia = await cargarDia(fechaSel);
@@ -359,10 +404,11 @@ async function cargarTodo() {
     if (fallo) {
       const cc = leerLocal("gh_dia_" + fechaSel);
       mostrarAvisoCache(true, cc ? cc.ts : null, mensajeFallo(fallo));
-    } else if (arbolDeCache) {
-      // CAMBIO 20: el árbol viene de la copia guardada sin comprobar si
-      // cambió el repo: los datos pueden estar desactualizados.
-      mostrarAvisoCache(true, null, textoAvisoArbolCache(arbolCacheFecha));
+    } else if (diasDeCache) {
+      // CAMBIO 21: la lista de días viene de la copia guardada sin
+      // comprobar si cambió el repo: los datos pueden estar
+      // desactualizados.
+      mostrarAvisoCache(true, null, textoAvisoCacheDias(diasCacheFecha));
     } else {
       mostrarAvisoCache(false);
       detectarNuevas();
@@ -584,17 +630,21 @@ function rutaArchivoObs(o) {
 function diasDelMes(anio, mes) { return new Date(Date.UTC(anio, mes, 0)).getUTCDate(); }
 // Resumen del mes solo con la lista de archivos (sin descargar contenido).
 // porEstacion[est] = cuántas observaciones tiene esa estación ese día.
-function resumenMesDesdeArbol(anio, mes) {
+// CAMBIO 21: antes salía del árbol entero; ahora se piden los archivos
+// de cada día del mes (en paralelo, y quedan guardados por día).
+async function resumenMesDesdeArbol(anio, mes) {
   const pref = String(anio) + "-" + String(mes).padStart(2, "0") + "-";
   const porDia = {};
-  rutasDatos().forEach((p) => {
-    const partes = p.split("/");
-    const fecha = partes[1];
-    if (fecha.indexOf(pref) !== 0) return;
-    const est = partes[2].slice(0, 5);
-    const d = porDia[fecha] || (porDia[fecha] = { estaciones: {}, porEstacion: {}, n: 0 });
-    d.estaciones[est] = true; d.n++;
-    d.porEstacion[est] = (d.porEstacion[est] || 0) + 1;
+  const fechas = fechasConDatos().filter((f) => f.indexOf(pref) === 0);
+  const listas = await enParalelo(fechas, 4, (f) => archivosDelDia(f));
+  listas.forEach((archivos, i) => {
+    const fecha = fechas[i];
+    archivos.forEach((e) => {
+      const est = e.path.split("/")[2].slice(0, 5);
+      const d = porDia[fecha] || (porDia[fecha] = { estaciones: {}, porEstacion: {}, n: 0 });
+      d.estaciones[est] = true; d.n++;
+      d.porEstacion[est] = (d.porEstacion[est] || 0) + 1;
+    });
   });
   return porDia;
 }
@@ -818,7 +868,7 @@ function renderObservaciones() {
 // en "Todas las observaciones". Se borra el archivo de cada una (si solo
 // se quitara de la pantalla, reaparecería al recargar). Se pide
 // confirmación con la lista exacta y se borra de una en una, avisando de
-// las que fallen. Después se limpian la caché del día y el árbol para que
+// las que fallen. Después se limpian la caché del día y la lista de días para que
 // las borradas no se sigan viendo. Borrar es un cambio en GitHub: se puede
 // recuperar desde el historial del repositorio, pero el admin no tiene
 // deshacer.
@@ -835,8 +885,9 @@ async function eliminarSeleccionadas() {
   const fallos = [];
   for (const o of sel) {
     const ruta = rutaArchivoObs(o);
-    const entrada = (arbolCache || []).find((e) => e.path === ruta);
-    if (!entrada) { fallos.push(o.id + " (no está en el árbol)"); continue; }
+    const archivos = await archivosDelDia(o.fecha);
+    const entrada = archivos.find((e) => e.path === ruta);
+    if (!entrada) { fallos.push(o.id + " (no está en la lista del día)"); continue; }
     try {
       await ghDelete(ruta, entrada.sha,
         "Eliminar admin " + o.estacion + " " + o.fecha + " " + String(o.hora_utc).padStart(2, "0") + ":00 UTC");
@@ -846,11 +897,11 @@ async function eliminarSeleccionadas() {
     } catch (e) { fallos.push(o.id + " (" + mensajeFallo(e) + ")"); }
     if (msg) msg.textContent = "Eliminando " + (ok + fallos.length) + " de " + sel.length + "…";
   }
-  // CAMBIO 20: borrar la copia guardada del árbol para que la próxima
-  // carga no sirva la lista de antes del borrado.
-  try { await idbBorrarArbol(); } catch (e) {}
-  arbolCache = null;
-  try { await cargarArbol(); } catch (e) {}
+  // CAMBIO 21: borrar la copia guardada de la lista de días para que
+  // la próxima carga no sirva la lista de antes del borrado.
+  try { await idbBorrarDias(); } catch (e) {}
+  listaDias = null;
+  try { await cargarDias(); } catch (e) {}
   if (msg) msg.textContent = ok
     ? "✓ " + ok + " eliminada(s)." + (fallos.length ? " No se pudieron eliminar " + fallos.length + ": " + fallos.join("; ") : "")
     : "No se eliminó ninguna: " + fallos.join("; ");
@@ -1027,8 +1078,9 @@ async function guardarEdicion() {
   });
   delete nuevo.dec;
   const ruta = rutaArchivoObs(o);
-  const entrada = (arbolCache || []).find((e) => e.path === ruta);
-  if (!entrada) { $("msg-edicion").textContent = "No encontré el archivo en el repositorio (¿cargó el árbol?)."; return; }
+  const archivos = await archivosDelDia(o.fecha);
+  const entrada = archivos.find((e) => e.path === ruta);
+  if (!entrada) { $("msg-edicion").textContent = "No encontré el archivo en el repositorio (¿cargó la lista de días?)."; return; }
   $("msg-edicion").textContent = "Guardando corrección en GitHub…";
   try {
     await ghPut(ruta, JSON.stringify(nuevo, null, 2), entrada.sha,
@@ -1230,10 +1282,10 @@ function renderPronostico() {
   hacerOrdenable($("vista-pronostico"));
 }
 
-function renderCalendario() {
+async function renderCalendario() {
   const [anio, mes] = calMes.split("-").map(Number);
   $("cal-titulo").textContent = NOMBRE_MES[mes - 1] + " de " + anio;
-  const resumen = resumenMesDesdeArbol(anio, mes);
+  const resumen = await resumenMesDesdeArbol(anio, mes);
   const totalDias = diasDelMes(anio, mes);
   const primerDia = new Date(Date.UTC(anio, mes - 1, 1)).getUTCDay(); // 0=domingo
   const nombresDia = ["Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sa"];
@@ -1261,12 +1313,12 @@ function renderCalendario() {
   });
 }
 
-function renderEstadisticaMes() {
+async function renderEstadisticaMes() {
   // El mes sale del campo "Mes" de esta vista; si está vacío, del calendario.
   const mesInput = $("est-mes").value;
   if (mesInput) calMes = mesInput;
   const [anio, mes] = calMes.split("-").map(Number);
-  const resumen = resumenMesDesdeArbol(anio, mes);
+  const resumen = await resumenMesDesdeArbol(anio, mes);
   const totalDias = diasDelMes(anio, mes);
   // Día completo = las 8 horas sinópticas; parcial = 1–7 observaciones.
   const filas = ESTACIONES_REAL.map((e) => {
@@ -1319,7 +1371,7 @@ function agruparFechasPorAnio(fechas) {
   return grupos;
 }
 async function renderArchivo() {
-  await cargarArbol();
+  await cargarDias();
   // Días con datos: salen de la lista de archivos del repositorio
   const fechas = fechasConDatos().sort().reverse();
   if (!fechas.length) { $("lista-archivo").innerHTML = vacioHTML("🗄️", "No hay días guardados."); return; }
@@ -1577,7 +1629,7 @@ function fechaInicial(fechas) {
 document.addEventListener("DOMContentLoaded", async () => {
   llenarSelectsFijos();
   // Fecha inicial: la de hoy en Cuba si tiene datos (CAMBIO 12).
-  await cargarArbol();
+  await cargarDias();
   const fechas = fechasConDatos();
   fechaSel = fechaInicial(fechas);
   $("fecha").value = fechaSel;
