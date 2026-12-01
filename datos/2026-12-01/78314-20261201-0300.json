@@ -1,0 +1,61 @@
+{
+  "id": "obs-78314-20261201-03",
+  "estacion": "78314",
+  "fecha": "2026-12-01",
+  "hora_utc": "03",
+  "synop": "AAXX 01031 78314 21440 70101 10242 20239 30133 40167 57005 70162 8327/ 333 31/// 56999 60027 83817 87460 =",
+  "datos": {
+    "estacion": "78314",
+    "fecha": "2026-12-01",
+    "hora": "03",
+    "vientoDir": 10,
+    "vientoVel": 1,
+    "vientoCalma": false,
+    "vientoFalta": false,
+    "temp": 24.2,
+    "rocio": 23.9,
+    "pEst": 1013.3,
+    "pMar": 1016.7,
+    "tendA": "7",
+    "tendCambio": 0.5,
+    "visKm": 4,
+    "h": "4",
+    "nubTotal": "7",
+    "ww": "01",
+    "w1": "6",
+    "w2": "2",
+    "nh": "3",
+    "cl": "2",
+    "cm": "7",
+    "ch": "/",
+    "lluvia6h": null,
+    "lluvia6hTraza": false,
+    "lluviaTR": null,
+    "tMax": null,
+    "tMin": null,
+    "cambio24h": null,
+    "lluvia24h": null,
+    "lluvia24hTraza": false,
+    "lluvia3h": 2,
+    "lluvia3hTraza": false,
+    "evap": null,
+    "dirBajas": null,
+    "dirMedias": null,
+    "dirAltas": null,
+    "sueloE": "1",
+    "capas": [
+      {
+        "n": "3",
+        "tipo": "8",
+        "baseM": 510
+      },
+      {
+        "n": "7",
+        "tipo": "4",
+        "baseM": 3000
+      }
+    ]
+  },
+  "nota": "En el código el grupo 56 va después del grupo 3 (el revisor lo marca fuera de orden; se guarda tal cual, como en la importación del ZIP).",
+  "creado": "2026-12-01T12:00:00.000Z"
+}
