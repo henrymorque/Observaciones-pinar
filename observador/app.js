@@ -555,8 +555,6 @@ function aplicarFaltaDato() {
    opcionales y la validación no las exige. */
 function camposProgreso(obs) {
   const principal = esPrincipal(obs.hora);
-  const mes = obs.fecha ? Number(obs.fecha.slice(5, 7)) : 0;
-  const fueraTemp = !enTemporadaCiclonica(mes);
   // Con iX rellenado a mano en 2 o 3 el grupo 7 se omite y sus casillas
   // se esconden: el tiempo cuenta como listo (no hay nada que llenar).
   const grupo7Omitido = obs.iXModo === "manual" && obs.iX !== "1";
@@ -588,13 +586,8 @@ function camposProgreso(obs) {
       { id: "cambio24h", listo: obs.cambio24h != null, falta: !!obs.faltaCambio24h },
     );
   }
-  if (fueraTemp) {
-    lista.push(
-      { id: "dirBajas", listo: obs.dirBajas != null, falta: !!obs.faltaDirBajas },
-      { id: "dirMedias", listo: obs.dirMedias != null, falta: !!obs.faltaDirMedias },
-      { id: "dirAltas", listo: obs.dirAltas != null, falta: !!obs.faltaDirAltas },
-    );
-  }
+  // (CAMBIO 23: las direcciones del 56 ya no cuentan en el progreso:
+  // el grupo es opcional y sin ellas la observación está lista igual.)
   return lista;
 }
 // Resumen en una línea antes de guardar ("24,1 °C · viento NE
@@ -684,14 +677,10 @@ function actualizarVista() {
   aplicarFaltaDato();
   const obs = leerFormulario();
   const errores = validar(obs);
-  // Grupo 56 (fuera de temporada): las 3 direcciones son obligatorias,
-  // salvo que se marque "Sin dato" en la que no se pudo medir.
-  const mes = obs.fecha ? Number(obs.fecha.slice(5, 7)) : 0;
-  if (!enTemporadaCiclonica(mes)) {
-    if (obs.dirBajas == null && !obs.faltaDirBajas) errores.push("Falta: dirección de las nubes bajas (grupo 56).");
-    if (obs.dirMedias == null && !obs.faltaDirMedias) errores.push("Falta: dirección de las nubes medias (grupo 56).");
-    if (obs.dirAltas == null && !obs.faltaDirAltas) errores.push("Falta: dirección de las nubes altas (grupo 56).");
-  }
+  // (CAMBIO 23: el grupo 56 es opcional — después del 333, si no hay
+  // dato el grupo no se pone, así que su ausencia ya no es un error.
+  // Antes estas tres líneas lo exigían y el observador no podía
+  // guardar sin las direcciones.)
   if (obs.g57 && (!obs.g57C || !obs.g57Da || !obs.g57Ec))
     errores.push("Falta: completa el tipo, la dirección y la altura de la nube (grupo 57).");
   if (obs.sec5g1 && (obs.sec5DirBajas == null || !obs.sec5VelBajas))

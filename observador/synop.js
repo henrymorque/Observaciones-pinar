@@ -614,12 +614,8 @@ function generarSynop(obs) {
     // 0CsDlDmDH (Región IV, temporada ciclónica). "9" = desconocida.
     const compas = (v) => (v == null || v === "" ? "9" : v);
     sec3.push("0" + compas(obs.cs) + compas(obs.dl) + compas(obs.dm) + compas(obs.dh));
-  } else {
-    // 56DLDMDH (fuera de temporada): direcciones en decenas de grados;
-    // "//" cuando falta el dato.
-    const d = (g) => (g == null || g === "" ? "//" : pad(Math.round(Number(g) / 10) % 36, 2));
-    sec3.push("56" + d(obs.dirBajas) + d(obs.dirMedias) + d(obs.dirAltas));
   }
+  // (El 56 va más abajo, tras la evaporación: CAMBIO 23.)
   // Grupos 1 y 2 (máx/mín): SOLO en las horas principales (00, 06, 12,
   // 18). En las intermedias no van, ni con barritas (Henry, 28 nov
   // 2026): las casillas ni aparecen, y un valor copiado o de un
@@ -639,6 +635,21 @@ function generarSynop(obs) {
   if (Number(obs.hora) === 12 &&
       obs.evap != null && obs.evap !== "") {
     sec3.push("5" + pad(Math.round(Number(obs.evap) * 10), 3) + (obs.evapInstr || "0"));
+  }
+  // 56DLDMDH (fuera de temporada, CAMBIO 23): direcciones en decenas
+  // de grados; "//" cuando falta el dato. Va DESPUÉS de la evaporación
+  // y ANTES del 57: el 56 es de la familia del 5 (orden FM-12 y del
+  // observador, 2 dic 2026), no va primero como el 0. Y es OPCIONAL:
+  // si no hay ninguna dirección medida, el grupo no se pone (después
+  // del 333 todos los grupos son opcionales: sin dato no se incluye).
+  if (!enTemporadaCiclonica(mes)) {
+    const hayDir = (obs.dirBajas != null && obs.dirBajas !== "") ||
+      (obs.dirMedias != null && obs.dirMedias !== "") ||
+      (obs.dirAltas != null && obs.dirAltas !== "");
+    if (hayDir) {
+      const d = (g) => (g == null || g === "" ? "//" : pad(Math.round(Number(g) / 10) % 36, 2));
+      sec3.push("56" + d(obs.dirBajas) + d(obs.dirMedias) + d(obs.dirAltas));
+    }
   }
   // 57CDaeC (opcional)
   if (obs.g57) sec3.push("57" + c1(obs.g57C) + c1(obs.g57Da) + c1(obs.g57Ec));
@@ -1153,22 +1164,24 @@ function claveGrupoExperto(grp, seccion) {
 
 /** Clave de orden de un grupo dentro de su sección (CAMBIO 16): los
     grupos van en el orden del FM-12, y el generador los emite así.
-    Sección 1: 1..9. Sección 3: 0/56, 1, 2, 3, 4 (nieve), 5
-    (evaporación), 57, 58/59, 6, 7, 8 (capas), 9. Sección 5: 1, 2. */
+    Sección 1: 1..9. Sección 3: 0, 1, 2, 3, 4 (nieve), 5
+    (evaporación, 54, 55), 56, 57, 58/59, 6, 7, 8 (capas), 9.
+    (CAMBIO 23: el 56 va tras el 5, no primero como el 0.) Sección 5: 1, 2. */
 function claveOrdenExperto(grp, seccion) {
   if (seccion === 1) return Number(grp[0]);
   if (seccion === 5) return Number(grp[0]);
-  if (grp.indexOf("56") === 0 || grp[0] === "0") return 0;
+  if (grp[0] === "0") return 0;
   if (grp[0] === "1") return 1;
   if (grp[0] === "2") return 2;
   if (grp[0] === "3") return 3;
   if (grp[0] === "4") return 4; // nieve
+  if (grp.indexOf("56") === 0) return 6; // direcciones de las nubes (CAMBIO 23)
   if (grp[0] === "5" && grp[1] !== "8" && grp[1] !== "9" && grp.indexOf("57") !== 0) return 5; // evaporación
-  if (grp.indexOf("57") === 0) return 6;
-  if (grp[0] === "5") return 7; // 58/59
-  if (grp[0] === "6") return 8;
-  if (grp[0] === "7") return 9;
-  if (grp[0] === "8") return 10; // capas
+  if (grp.indexOf("57") === 0) return 7;
+  if (grp[0] === "5") return 8; // 58/59
+  if (grp[0] === "6") return 9;
+  if (grp[0] === "7") return 10;
+  if (grp[0] === "8") return 11; // capas
   return 99;
 }
 
@@ -1579,12 +1592,10 @@ function revisarExperto(texto, fecha) {
   // Mismos chequeos extra que el panel muestra en vivo (actualizarVista
   // en app.js): no están en validar() para no cambiar el guardado del
   // formulario, pero en el modo experto sí cuentan como errores.
-  const mes = fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? Number(fecha.slice(5, 7)) : 0;
-  if (!enTemporadaCiclonica(mes)) {
-    if (obs.dirBajas == null && !obs.faltaDirBajas) errores.push("Falta: dirección de las nubes bajas (grupo 56).");
-    if (obs.dirMedias == null && !obs.faltaDirMedias) errores.push("Falta: dirección de las nubes medias (grupo 56).");
-    if (obs.dirAltas == null && !obs.faltaDirAltas) errores.push("Falta: dirección de las nubes altas (grupo 56).");
-  }
+  // (CAMBIO 23: el 56 es opcional — después del 333, si no hay dato
+  // el grupo no se pone, así que su ausencia ya no es un error. Antes
+  // estas tres líneas exigían las direcciones y el observador no podía
+  // guardar un código sin el 56.)
   if (obs.g57 && (!obs.g57C || !obs.g57Da || !obs.g57Ec))
     errores.push("Falta: completa el tipo, la dirección y la altura de la nube (grupo 57).");
   if (obs.sec5g1 && (obs.sec5DirBajas == null || !obs.sec5VelBajas))
