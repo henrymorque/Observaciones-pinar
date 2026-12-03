@@ -17,6 +17,7 @@
       <p class="sub">Página del administrador</p>
     </div>
     <div class="acciones-titulo">
+      <button id="btnPanel" class="btn-enlace" title="Volver al panel principal">Panel principal</button>
       <a class="btn-enlace" href="../observador/" target="_blank" rel="noopener" title="Abrir la página del observador">👁️ Observador</a>
       <button id="btnClaveEngranaje" class="btn-icono" title="Clave de GitHub">⚙️</button>
       <button id="btnTema" class="btn-icono" title="Cambiar entre modo claro y oscuro">🌙</button>
@@ -33,23 +34,6 @@
   </div>
 </header>
 
-<nav class="panel" id="panel" aria-label="Vistas del administrador">
-  <!-- 29 nov 2026 (Minato, CAMBIO 12): el menú muestra solo las 8 vistas
-       que eligió Henry. Las demás secciones siguen en la página (ocultas)
-       porque el Archivo salta a "Todas las observaciones" y ahí se borra. -->
-  <span class="grupo-nav">Hoy</span>
-  <button data-vista="ultimas" class="activo">📋 Último dato</button>
-  <button data-vista="alertas">⚠️ Alertas <span class="insignia" id="insignia-alertas" hidden>0</span></button>
-  <span class="grupo-nav">Datos</span>
-  <button data-vista="ver-codigo">🔢 Código y decodificado</button>
-  <button data-vista="lluvia24">🌧️ Lluvia 24 h</button>
-  <button data-vista="archivo">🗄️ Archivo histórico</button>
-  <span class="grupo-nav">Revisión</span>
-  <button data-vista="sospechosos">🔎 Datos sospechosos</button>
-  <button data-vista="notas">🗒️ Notas de los observadores</button>
-  <span class="grupo-nav">Sistema</span>
-  <button data-vista="sin-conexion">📶 Sin conexión</button>
-</nav>
 </div>
 
 <div id="ptr-indicador" class="ptr-indicador" hidden>↓ Suelta para actualizar</div>
@@ -71,7 +55,57 @@
   </section>
   <p class="clave-guardada" id="claveGuardada">⚙️ Clave de GitHub guardada ✓ <button id="btnCambiarClave">Cambiar clave</button></p>
 
-  <section class="vista" id="vista-ultimas">
+  <!-- CAMBIO 26 (3 dic 2026, Minato): panel principal con las 8 vistas
+       como tarjetas grandes con imagen (sin emojis); es la vista inicial
+       y sustituye a la barra de botones de arriba. -->
+  <section class="vista" id="vista-panel">
+    <h2>Panel principal</h2>
+    <p class="ayuda">Toca una tarjeta para abrir esa parte del administrador.</p>
+    <div class="rejilla-panel">
+      <button class="tarjeta-panel" data-vista="ultimas">
+        <img src="panel-ultimas.png" alt="Estación meteorológica con termómetro">
+        <span class="tp-titulo">Último dato</span>
+        <span class="tp-sub">La última observación de cada estación</span>
+      </button>
+      <button class="tarjeta-panel" data-vista="alertas">
+        <img src="panel-alertas.png" alt="Nube de tormenta con un rayo">
+        <span class="tp-titulo">Alertas <span class="insignia" id="insignia-alertas" hidden>0</span></span>
+        <span class="tp-sub">Tormentas, lluvia fuerte, niebla y viento</span>
+      </button>
+      <button class="tarjeta-panel" data-vista="ver-codigo">
+        <img src="panel-codigo.png" alt="Planilla con el código SYNOP y una lupa">
+        <span class="tp-titulo">Código y decodificado</span>
+        <span class="tp-sub">El código SYNOP explicado, dato a dato</span>
+      </button>
+      <button class="tarjeta-panel" data-vista="lluvia24">
+        <img src="panel-lluvia24.png" alt="Pluviómetro recogiendo lluvia">
+        <span class="tp-titulo">Lluvia 24 h</span>
+        <span class="tp-sub">Totales de lluvia del día por estación</span>
+      </button>
+      <button class="tarjeta-panel" data-vista="archivo">
+        <img src="panel-archivo.png" alt="Cajas y carpetas de archivo">
+        <span class="tp-titulo">Archivo histórico</span>
+        <span class="tp-sub">Todos los días guardados desde 2021</span>
+      </button>
+      <button class="tarjeta-panel" data-vista="sospechosos">
+        <img src="panel-sospechosos.png" alt="Lupa sobre datos que no cuadran">
+        <span class="tp-titulo">Datos sospechosos</span>
+        <span class="tp-sub">Observaciones que no cuadran, para revisar</span>
+      </button>
+      <button class="tarjeta-panel" data-vista="notas">
+        <img src="panel-notas.png" alt="Libreta de notas con lápiz">
+        <span class="tp-titulo">Notas de los observadores</span>
+        <span class="tp-sub">Lo que anotan los observadores</span>
+      </button>
+      <button class="tarjeta-panel" data-vista="sin-conexion">
+        <img src="panel-sinconexion.png" alt="Teléfono sin conexión">
+        <span class="tp-titulo">Sin conexión</span>
+        <span class="tp-sub">Los datos guardados en este teléfono</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="vista" id="vista-ultimas" hidden>
     <h2>Último dato de cada estación</h2>
     <div id="franja-resumen" class="franja-resumen"></div>
     <div class="barra-herramientas">

@@ -70,7 +70,7 @@ html[data-tema="oscuro"] body { color-scheme: dark; }
 .btn-enlace {
   color: #fff; font-size: 14px; font-weight: 600; text-decoration: none;
   border: 1.5px solid rgba(255,255,255,.6); border-radius: 20px; padding: 6px 12px;
-  white-space: nowrap;
+  white-space: nowrap; background: transparent; cursor: pointer; font-family: inherit;
 }
 .btn-enlace:hover { background: rgba(255,255,255,.15); }
 .btn-icono {
@@ -102,32 +102,26 @@ html[data-tema="oscuro"] body { color-scheme: dark; }
   max-width: 46%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-/* ---------- Barra de pestañas ---------- */
-.panel {
-  display: flex; flex-wrap: nowrap; gap: 6px; align-items: center;
-  padding: 10px 14px; background: var(--tarjeta);
-  border-bottom: 1px solid var(--borde);
-  overflow-x: auto; overflow-y: hidden;
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
+/* ---------- Panel principal (CAMBIO 26, 3 dic 2026, Minato): las 8 vistas
+   como tarjetas grandes con imagen, sombra y realce al pasar el mouse.
+   Sustituye a la barra de botones de arriba (CAMBIO 12). */
+.rejilla-panel { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+.tarjeta-panel {
+  display: block; padding: 0; border: 1px solid var(--borde); border-radius: 16px;
+  background: var(--tarjeta); box-shadow: var(--sombra-grande);
+  cursor: pointer; overflow: hidden; text-align: left;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  font-family: inherit;
 }
-.grupo-nav {
-  flex: none; font-size: 11px; font-weight: 800; letter-spacing: .08em;
-  color: var(--gris); text-transform: uppercase; padding: 0 4px 0 12px;
-  border-left: 2px solid var(--borde); margin-left: 6px;
-}
-.grupo-nav:first-child { border-left: none; margin-left: 0; padding-left: 2px; }
-.panel button {
-  flex: none; font-size: 14px; font-weight: 600; padding: 9px 13px;
-  border-radius: 20px; border: 1.5px solid var(--borde-fuerte);
-  background: var(--tarjeta); color: var(--azul-claro); cursor: pointer;
-  white-space: nowrap;
-}
-.panel button:hover { border-color: var(--azul-claro); }
-.panel button.activo {
-  background: var(--azul); color: #fff; border-color: var(--azul);
-  box-shadow: inset 0 -3px 0 var(--amarillo);
-}
+.tarjeta-panel img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; transition: transform .25s ease; }
+.tarjeta-panel:hover { transform: translateY(-6px); box-shadow: 0 12px 28px rgba(15, 42, 74, .22); border-color: var(--azul-claro); }
+.tarjeta-panel:hover img { transform: scale(1.04); }
+.tarjeta-panel:active { transform: scale(.98); }
+.tarjeta-panel:focus-visible { outline: 3px solid var(--azul-claro); outline-offset: 2px; }
+.tarjeta-panel.activo { border-color: var(--azul); box-shadow: 0 0 0 2px var(--azul-claro), var(--sombra-grande); }
+html[data-tema="oscuro"] .tarjeta-panel:hover { box-shadow: 0 12px 28px rgba(0, 0, 0, .55); }
+.tp-titulo { display: block; font-size: 18px; font-weight: 800; color: var(--azul-claro); padding: 14px 16px 2px; }
+.tp-sub { display: block; font-size: 14px; color: var(--gris); padding: 0 16px 16px; }
 .insignia {
   display: inline-block; min-width: 20px; height: 20px; line-height: 20px;
   text-align: center; font-size: 12px; font-weight: 800; color: #fff;
@@ -244,7 +238,7 @@ html[data-tema="oscuro"] .temp-muy-caliente { color: #ef5350; }
   display: inline-block;
 }
 .botones button:hover, .btn-enlace-grande:hover { filter: brightness(1.12); }
-.botones button:active, .panel button:active { transform: scale(.97); }
+.botones button:active { transform: scale(.97); }
 .btn-sec { background: var(--tarjeta) !important; color: var(--azul-claro) !important; border-color: var(--azul-claro) !important; }
 .btn-peligro { background: var(--rojo) !important; color: #fff !important; border-color: var(--rojo) !important; }
 .dia-archivo { background: var(--tarjeta); color: var(--azul-claro); margin: 0 6px 6px 0; }

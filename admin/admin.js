@@ -523,7 +523,7 @@ function detectarNuevas() {
       showToast("🆕 Llegaron " + nuevas.length + " observación(es) nueva(s)");
       let b = $("insignia-ultimas");
       if (!b) {
-        const btn = document.querySelector('#panel button[data-vista="ultimas"]');
+        const btn = document.querySelector('.tarjeta-panel[data-vista="ultimas"]');
         if (btn) {
           b = document.createElement("span");
           b.className = "insignia"; b.id = "insignia-ultimas";
@@ -1589,6 +1589,7 @@ const RENDER = {
   "calendario": renderCalendario, "estadistica-mes": renderEstadisticaMes,
 };
 const VISTAS_NOMBRES = {
+  "panel": "Panel principal",
   "ultimas": "Último dato por estación", "atrasadas": "Estaciones atrasadas",
   "resumen-dia": "Resumen del día", "observaciones": "Todas las observaciones",
   "ver-codigo": "Código y decodificado",
@@ -1600,9 +1601,13 @@ const VISTAS_NOMBRES = {
   "calendario": "Calendario del mes",
   "estadistica-mes": "Estadística del mes",
 };
+// CAMBIO 26 (3 dic 2026, Minato): la vista actual se guarda aquí porque
+// el panel de tarjetas sustituyó a la barra #panel.
+let vistaActualId = "panel";
 function mostrarVista(id) {
+  vistaActualId = id;
   document.querySelectorAll(".vista").forEach((v) => { v.hidden = true; });
-  document.querySelectorAll("#panel button").forEach((b) => {
+  document.querySelectorAll(".tarjeta-panel").forEach((b) => {
     b.classList.toggle("activo", b.dataset.vista === id);
   });
   const sec = $("vista-" + id);
@@ -1674,9 +1679,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("fecha").addEventListener("change", async () => {
     fechaSel = $("fecha").value;
     await cargarTodo();
-    mostrarVista(document.querySelector("#panel button.activo").dataset.vista);
+    mostrarVista(vistaActualId);
   });
-  document.querySelectorAll("#panel button").forEach((b) => {
+  document.querySelectorAll(".tarjeta-panel").forEach((b) => {
     b.addEventListener("click", () => mostrarVista(b.dataset.vista));
   });
   $("sel-obs").addEventListener("change", renderVerCodigo);
@@ -1758,6 +1763,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     const campo = $("claveGithub");
     if (campo) campo.focus();
   });
+  // CAMBIO 26: botón para volver al panel principal.
+  const btnPanel = $("btnPanel");
+  if (btnPanel) btnPanel.addEventListener("click", () => mostrarVista("panel"));
   // Botones Hoy / Ayer (diseño 7). Hoy y ayer en fecha de Cuba (CAMBIO 12).
   $("btnHoy").addEventListener("click", async () => {
     fechaSel = hoyCuba();
@@ -1775,7 +1783,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("bi-actualizar").addEventListener("click", async () => {
     $("bi-actualizar").textContent = "Actualizando…";
     await cargarTodo();
-    mostrarVista(document.querySelector("#panel button.activo").dataset.vista);
+    mostrarVista(vistaActualId);
     $("bi-actualizar").textContent = "↻ Actualizar";
     showToast("✓ Actualizado");
   });
@@ -1901,7 +1909,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (toqueY != null && ind && !ind.hidden && ind.textContent.indexOf("Suelta") !== -1) {
       ind.hidden = true; toqueY = null;
       await cargarTodo();
-      mostrarVista(document.querySelector("#panel button.activo").dataset.vista);
+      mostrarVista(vistaActualId);
       showToast("✓ Actualizado");
     } else if (ind) ind.hidden = true;
     toqueY = null;
@@ -1912,12 +1920,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (btnAct) btnAct.addEventListener("click", async () => {
     btnAct.textContent = "Actualizando…";
     await cargarTodo();
-    mostrarVista(document.querySelector("#panel button.activo").dataset.vista);
+    mostrarVista(vistaActualId);
     btnAct.textContent = "↻ Actualizar";
   });
-  window.addEventListener("online", () => { cargarTodo().then(() => mostrarVista(document.querySelector("#panel button.activo").dataset.vista)); });
+  window.addEventListener("online", () => { cargarTodo().then(() => mostrarVista(vistaActualId)); });
   window.addEventListener("offline", () => mostrarAvisoCache(true));
 
   await cargarTodo();
-  mostrarVista("ultimas");
+  mostrarVista("panel");
 });
