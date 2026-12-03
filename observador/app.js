@@ -1471,22 +1471,28 @@ document.addEventListener("DOMContentLoaded", async () => {
     const ta = $("codigoExperto");
     if (!ta) return;
     ta.focus();
-    ta.scrollIntoView({ block: "center" });
+    // CAMBIO 31: la misma colocación que el resto (debajo del cintillo,
+    // no centrada); al abrirse el teclado los resize la vuelven a poner.
+    centrarCampoActivo();
   });
-  // CAMBIO 29 (3 dic 2026, Henry): la caja del código se pierde cuando
-  // se abre el teclado. El botón "Escribir código" la centraba una
-  // vez al tocarlo, pero el teclado se abre DESPUÉS y al encogerse la
-  // pantalla la caja se iba fuera de vista; y al tocar la caja
-  // directamente no había nada que la centrara. Ahora la página vuelve
-  // a centrar el campo cada vez que cambia el tamaño de la pantalla
-  // visible (teclado que sube o baja), en cualquier teléfono: es un
-  // arreglo de la página, no por marca. Mientras el teclado está
-  // abierto se le da más aire abajo a la sección experta para que la
-  // caja quepa centrada sobre el teclado (ver styles.css).
+  // CAMBIO 31 (3 dic 2026, Henry: con la v29 confirmada la caja sigue
+  // perdiéndose): el problema no era el centrado, era EL CINTILLO. La
+  // página centraba la caja en medio de la pantalla, pero el cintillo
+  // fijo tapa la mitad de arriba cuando el teclado está abierto (con
+  // el nombre de la estación en dos líneas se come más de la mitad
+  // del hueco que queda), así que "centrada" quedaba debajo del
+  // cintillo, tapada. Ahora la caja se pone justo DEBAJO del cintillo,
+  // midiendo su altura en vivo (cambia si la estación ocupa una o dos
+  // líneas), y mientras el teclado está abierto el cintillo se encoge
+  // (ver styles.css: sin subtítulo, sin línea de estado, sin barra de
+  // código y la estación en una sola línea) para que la caja quepa.
   const centrarCampoActivo = () => {
     const el = document.activeElement;
     if (!el || (el.tagName !== "TEXTAREA" && el.tagName !== "INPUT")) return;
-    el.scrollIntoView({ block: "center" });
+    const cab = document.querySelector(".cintillo");
+    const altoCab = cab ? cab.getBoundingClientRect().height : 0;
+    const y = window.scrollY + el.getBoundingClientRect().top - altoCab - 8;
+    window.scrollTo({ top: y, behavior: "auto" });
   };
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", () => {

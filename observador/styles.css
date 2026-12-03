@@ -332,6 +332,17 @@ input, select, textarea { scroll-margin-top: 100px; }
 /* CAMBIO 30 (3 dic 2026): versión chiquita junto al título, para saber
    qué versión corre el teléfono en las capturas. */
 .version { font-size: 11px; opacity: .75; font-weight: 400; }
+/* CAMBIO 31 (3 dic 2026): con el teclado abierto el cintillo se encoge
+   para dejarle hueco a la caja: se esconden el subtítulo, la línea de
+   estado y la barra de código, y la estación queda en una sola línea.
+   Al bajar el teclado todo vuelve a su sitio. */
+body.teclado-abierto .cintillo { padding: 8px 16px; }
+body.teclado-abierto .cintillo .sub { display: none; }
+body.teclado-abierto .cintillo .estado-linea { display: none; }
+body.teclado-abierto .cintillo .barra-codigo { display: none; }
+body.teclado-abierto .cintillo h1 { font-size: 17px; }
+body.teclado-abierto .logo-insmet { height: 32px; }
+body.teclado-abierto .estacion-grande { margin: 6px 0 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #codigoExperto.estado-bien { border: 2px solid var(--azul-claro); background: #e8f1fa; }
 #codigoExperto.estado-error { border: 2px solid var(--rojo); background: #fdecea; }
 #codigoExperto.estado-aviso { border: 2px solid var(--amarillo); background: var(--amarillo-claro); }
