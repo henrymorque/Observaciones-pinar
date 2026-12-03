@@ -1494,6 +1494,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       centrarCampoActivo();
     });
   }
+  // CAMBIO 30: con interactive-widget=resizes-content el teclado también
+  // cambia la ventana (window.innerHeight), así que el resize de la
+  // ventana es un segundo aviso para centrar la caja.
+  window.addEventListener("resize", centrarCampoActivo);
   const taExperto = $("codigoExperto");
   if (taExperto) {
     // Al tocar la caja directamente: esperar a que el teclado termine

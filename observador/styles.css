@@ -329,6 +329,9 @@ body[data-modo="experto"] .envoltorio-experto { display: block; }
 body.teclado-abierto .envoltorio-experto { padding-bottom: 55vh; }
 /* CAMBIO 29: cualquier campo que se centre, que no quede bajo el cintillo. */
 input, select, textarea { scroll-margin-top: 100px; }
+/* CAMBIO 30 (3 dic 2026): versión chiquita junto al título, para saber
+   qué versión corre el teléfono en las capturas. */
+.version { font-size: 11px; opacity: .75; font-weight: 400; }
 #codigoExperto.estado-bien { border: 2px solid var(--azul-claro); background: #e8f1fa; }
 #codigoExperto.estado-error { border: 2px solid var(--rojo); background: #fdecea; }
 #codigoExperto.estado-aviso { border: 2px solid var(--amarillo); background: var(--amarillo-claro); }
