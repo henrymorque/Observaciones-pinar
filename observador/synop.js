@@ -1106,8 +1106,9 @@ function errorGrupoExperto(grp, seccion) {
     } else if (grp.indexOf("56") === 0) {
       // 8 cifras (actual) o 5 cifras (formato histórico 2021-2025:
       // "56" + 3 dígitos de la Tabla 20). El histórico se acepta y se
-      // regenera en 8 cifras; esa diferencia sale como aviso, no como
-      // error (CAMBIO 18).
+      // regenera en 8 cifras en silencio, sin aviso (CAMBIO 28: ningún
+      // mensaje del grupo 56). Solo un 56 mal formado (ni 5 ni 8
+      // cifras válidas) sigue siendo error, porque no se puede leer.
       if (!/^56(\d{2}|\/\/){3}$/.test(grp) && !/^56\d{3}$/.test(grp))
         return mal("debe tener 8 cifras (dirección de las nubes) o 5 cifras (formato histórico).");
     } else if (grp.indexOf("57") === 0) {
@@ -1262,11 +1263,17 @@ function diferenciasExperto(tipado, regenerado) {
   const ma = mapa(a), mb = mapa(b);
   let contadas = 0;
   const empuja = (txt) => { if (contadas < 6) { difs.push(txt); contadas++; } };
+  // CAMBIO 28 (3 dic 2026, Henry: "no quiero ver un mensaje más del
+  // grupo 56"): las diferencias del grupo 56 no se dicen. El regenerado
+  // sigue convirtiendo el 56 a 8 cifras o quitándolo si no hay dato, en
+  // silencio, al guardar.
   ma.forEach((tok, k) => {
+    if (k === "3:56") return;
     if (!mb.has(k)) empuja("El grupo \"" + tok + "\" sobra según las reglas.");
     else if (mb.get(k) !== tok) empuja("El grupo \"" + tok + "\" debería ser \"" + mb.get(k) + "\".");
   });
   mb.forEach((tok, k) => {
+    if (k === "3:56") return;
     if (!ma.has(k)) empuja("Según las reglas falta el grupo \"" + tok + "\".");
   });
   if (contadas >= 6) difs.push("…y más diferencias.");
@@ -1520,7 +1527,9 @@ function revisarExperto(texto, fecha) {
     if (err) { res.estado = "error"; res.errores.push(err); return res; }
     const clave = claveGrupoExperto(grp, seccion);
     if (clave) {
-      if (vistos[clave]) {
+      // CAMBIO 28: un 56 repetido no se señala (el regenerado deja uno
+      // solo al guardar); cualquier otro grupo repetido sí es error.
+      if (vistos[clave] && clave !== "3:56") {
         res.estado = "error";
         res.errores.push("El grupo \"" + grp + "\" aparece dos veces.");
         return res;
@@ -1529,7 +1538,12 @@ function revisarExperto(texto, fecha) {
     }
     const oc = claveOrdenExperto(grp, seccion);
     const esCapa = seccion === 3 && grp[0] === "8";
-    if (oc < ultimoOrden[seccion] || (oc === ultimoOrden[seccion] && !esCapa)) {
+    // CAMBIO 28 (3 dic 2026, Henry): ningún mensaje del grupo 56. Un 56
+    // fuera de orden no se señala (el regenerado lo pone en su sitio al
+    // guardar) ni se nombra como referencia del error de otro grupo.
+    const es56 = seccion === 3 && grp.indexOf("56") === 0;
+    const refEs56 = seccion === 3 && ultimoGrupo[seccion] && ultimoGrupo[seccion].indexOf("56") === 0;
+    if ((oc < ultimoOrden[seccion] || (oc === ultimoOrden[seccion] && !esCapa)) && !es56 && !refEs56) {
       res.estado = "error";
       res.errores.push("El grupo \"" + grp + "\" está fuera de orden: debería ir antes que \"" + ultimoGrupo[seccion] + "\".");
       return res;
