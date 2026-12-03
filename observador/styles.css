@@ -58,26 +58,31 @@ html[data-tema="oscuro"] body { color-scheme: dark; }
 .cintillo {
   background: var(--azul);
   color: #fff;
-  padding: 12px 16px 10px;
+  /* CAMBIO 32 (3 dic 2026, Henry: "haz el cintillo un poquito más
+     estrecho"): menos aire arriba y abajo. */
+  padding: 8px 16px;
   position: sticky;
   top: 0;
   z-index: 10;
   box-shadow: 0 2px 8px rgba(15, 42, 74, .25);
 }
 .fila-titulo { display: flex; align-items: center; gap: 12px; }
-.logo-insmet { height: 44px; width: auto; flex: none; border-radius: 6px; background: #fff; padding: 2px; }
+/* CAMBIO 32: logo de 44 a 36 px; el título ya cabe en una línea. */
+.logo-insmet { height: 36px; width: auto; flex: none; border-radius: 6px; background: #fff; padding: 2px; }
 .titulo-texto { flex: 1; min-width: 0; }
-.cintillo h1 { margin: 0; font-size: 20px; }
+.cintillo h1 { margin: 0; font-size: 18px; }
 .cintillo .sub { margin: 2px 0 0; color: #cfe0f0; font-size: 13px; }
 .acciones-titulo { display: flex; gap: 8px; flex: none; }
 .btn-icono {
-  width: 44px; height: 44px; font-size: 22px;
+  /* CAMBIO 32: de 44 a 40 px (siguen siendo los botones del cintillo). */
+  width: 40px; height: 40px; font-size: 20px;
   border: none; border-radius: 50%; background: rgba(255,255,255,.16);
   color: #fff; cursor: pointer; flex: none;
 }
 .btn-icono:active { background: rgba(255,255,255,.32); }
 .estacion-grande {
-  margin: 10px 0 8px; font-size: 22px; font-weight: 800; color: #fff;
+  /* CAMBIO 32: menos margen y letra de 22 a 20 px. */
+  margin: 6px 0 6px; font-size: 20px; font-weight: 800; color: #fff;
 }
 .estado-linea { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .ind { font-weight: bold; font-size: 15px; padding: 4px 10px; border-radius: 20px; }
@@ -87,7 +92,7 @@ html[data-tema="oscuro"] body { color-scheme: dark; }
 /* ---------- Barra fija del código, debajo del listón azul ----------
    Vive dentro del cintillo (que ya es sticky): queda fija arriba al
    bajar por la página y se va llenando en vivo (Henry, 28 nov 2026). */
-.barra-codigo { margin-top: 10px; }
+.barra-codigo { margin-top: 6px; }
 .barra-codigo-fila { display: flex; gap: 8px; align-items: stretch; }
 #barra-codigo #codigoAAXX {
   flex: 1; min-width: 0; min-height: 0; margin: 0; resize: none;
