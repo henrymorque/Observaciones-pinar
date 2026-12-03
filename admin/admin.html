@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0f2a4a">
+<meta name="theme-color" content="#0a2e5c">
 <title>Administrador · Observaciones SYNOP Pinar del Río</title>
 <link rel="stylesheet" href="admin.css">
 </head>
@@ -18,21 +18,23 @@
     </div>
     <div class="acciones-titulo">
       <button id="btnPanel" class="btn-enlace" title="Volver al panel principal">Panel principal</button>
-      <a class="btn-enlace" href="../observador/" target="_blank" rel="noopener" title="Abrir la página del observador">👁️ Observador</a>
-      <button id="btnClaveEngranaje" class="btn-icono" title="Clave de GitHub">⚙️</button>
-      <button id="btnTema" class="btn-icono" title="Cambiar entre modo claro y oscuro">🌙</button>
+      <a class="btn-enlace" href="../observador/" target="_blank" rel="noopener" title="Abrir la página del observador">Observador</a>
+      <button id="btnClaveEngranaje" class="btn-icono" title="Clave de GitHub" aria-label="Clave de GitHub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <button id="btnTema" class="btn-icono" title="Cambiar entre modo claro y oscuro" aria-label="Cambiar entre modo claro y oscuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
     </div>
   </div>
-  <div class="barra-fecha">
-    <label>Fecha <input type="date" id="fecha"></label>
-    <button id="btnHoy" class="btn-mini">Hoy</button>
-    <button id="btnAyer" class="btn-mini">Ayer</button>
-    <button id="btnActualizar">↻ Actualizar</button>
-    <span id="indConexion" class="ind sin-conexion">● Sin conexión</span>
-    <span id="ultimaSync" class="sync"></span>
-    <span id="vistaActual" class="vista-actual">Último dato por estación</span>
-  </div>
 </header>
+<!-- CAMBIO 27 (3 dic 2026): la barra de fecha sale del cintillo oscuro y
+     queda como tarjeta blanca flotante debajo de él. -->
+<div class="barra-fecha">
+  <label>Fecha <input type="date" id="fecha"></label>
+  <button id="btnHoy" class="btn-mini">Hoy</button>
+  <button id="btnAyer" class="btn-mini">Ayer</button>
+  <button id="btnActualizar">↻ Actualizar</button>
+  <span id="indConexion" class="ind sin-conexion">● Sin conexión</span>
+  <span id="ultimaSync" class="sync"></span>
+  <span id="vistaActual" class="vista-actual">Último dato por estación</span>
+</div>
 
 </div>
 
@@ -53,7 +55,7 @@
     </div>
     <p class="ayuda" id="mensajeClave"></p>
   </section>
-  <p class="clave-guardada" id="claveGuardada">⚙️ Clave de GitHub guardada ✓ <button id="btnCambiarClave">Cambiar clave</button></p>
+  <p class="clave-guardada" id="claveGuardada">Clave de GitHub guardada ✓ <button id="btnCambiarClave">Cambiar clave</button></p>
 
   <!-- CAMBIO 26 (3 dic 2026, Minato): panel principal con las 8 vistas
        como tarjetas grandes con imagen (sin emojis); es la vista inicial
@@ -109,7 +111,7 @@
     <h2>Último dato de cada estación</h2>
     <div id="franja-resumen" class="franja-resumen"></div>
     <div class="barra-herramientas">
-      <input type="search" id="buscador-ultimas" placeholder="🔍 Buscar estación…" aria-label="Buscar estación">
+      <input type="search" id="buscador-ultimas" placeholder="Buscar estación…" aria-label="Buscar estación">
       <label>Ordenar por
         <select id="orden-ultimas">
           <option value="nombre">Nombre</option>
@@ -128,7 +130,7 @@
     <div id="aviso-atrasadas" class="aviso-atrasadas" hidden></div>
     <p class="ayuda">Una estación sale en rojo cuando pasó su hora sinóptica y no llegó su observación. Atrasada más de 2 horas es alerta.</p>
     <div class="barra-herramientas">
-      <input type="search" id="buscador-atrasadas" placeholder="🔍 Buscar estación…" aria-label="Buscar estación">
+      <input type="search" id="buscador-atrasadas" placeholder="Buscar estación…" aria-label="Buscar estación">
     </div>
     <div id="tabla-atrasadas"></div>
   </section>
@@ -136,10 +138,10 @@
   <section class="vista" id="vista-resumen-dia" hidden>
     <h2>Resumen del día</h2>
     <div class="barra-herramientas">
-      <input type="search" id="buscador-resumen" placeholder="🔍 Buscar estación…" aria-label="Buscar estación">
-      <button id="btn-imprimir-resumen" class="btn-sec">🖨️ Imprimir / PDF</button>
-      <button id="btn-wa-resumen" class="btn-sec">💬 WhatsApp</button>
-      <button id="btn-mail-resumen" class="btn-sec">✉️ Correo</button>
+      <input type="search" id="buscador-resumen" placeholder="Buscar estación…" aria-label="Buscar estación">
+      <button id="btn-imprimir-resumen" class="btn-sec">Imprimir / PDF</button>
+      <button id="btn-wa-resumen" class="btn-sec">WhatsApp</button>
+      <button id="btn-mail-resumen" class="btn-sec">Correo</button>
     </div>
     <div id="tabla-resumen"></div>
   </section>
@@ -180,7 +182,7 @@
       <span id="texto-seleccion">0 seleccionadas</span>
       <button id="btn-obs-sel-todo" class="btn-mini">Seleccionar todo lo filtrado</button>
       <button id="btn-obs-sel-nada" class="btn-mini">Quitar selección</button>
-      <button id="btn-obs-eliminar" class="btn-mini btn-peligro">🗑 Eliminar seleccionadas</button>
+      <button id="btn-obs-eliminar" class="btn-mini btn-peligro">Eliminar seleccionadas</button>
     </div>
     <p id="msg-obs-eliminar" class="ayuda"></p>
     <div id="tabla-obs"></div>
@@ -191,9 +193,9 @@
     <label>Observación <select id="sel-obs"></select></label>
     <div id="codigo-ver" class="codigo" aria-label="Código SYNOP"></div>
     <div class="botones">
-      <button id="btn-copiar-codigo" class="btn-sec">📋 Copiar código</button>
-      <button id="btn-editar-obs" class="btn-sec">✏️ Corregir esta observación</button>
-      <button id="btn-marcar-sospechosa" class="btn-sec">⚑ Marcar como sospechosa</button>
+      <button id="btn-copiar-codigo" class="btn-sec">Copiar código</button>
+      <button id="btn-editar-obs" class="btn-sec">Corregir esta observación</button>
+      <button id="btn-marcar-sospechosa" class="btn-sec">Marcar como sospechosa</button>
     </div>
     <div id="decodificado-ver" class="decodificado"></div>
 
@@ -231,7 +233,7 @@
       <div id="vista-previa-edicion" class="codigo"></div>
       <p id="msg-edicion" class="ayuda"></p>
       <div class="botones">
-        <button id="btn-guardar-edicion">💾 Guardar corrección en GitHub</button>
+        <button id="btn-guardar-edicion">Guardar corrección en GitHub</button>
         <button id="btn-cancelar-edicion" class="btn-sec">Cancelar</button>
       </div>
     </div>
@@ -243,7 +245,7 @@
         <label>Motivo <input type="text" id="input-motivo-marca" maxlength="200" placeholder="Ej.: temperatura no cuadra con las vecinas"></label>
       </div>
       <div class="botones">
-        <button id="btn-confirmar-marca">⚑ Guardar marca</button>
+        <button id="btn-confirmar-marca">Guardar marca</button>
         <button id="btn-quitar-marca" class="btn-sec">Quitar la marca</button>
         <button id="btn-cancelar-marca" class="btn-sec">Cancelar</button>
       </div>
@@ -260,7 +262,7 @@
   <section class="vista" id="vista-lluvia24" hidden>
     <h2>Totales de lluvia en 24 horas</h2>
     <div class="barra-herramientas">
-      <input type="search" id="buscador-lluvia24" placeholder="🔍 Buscar estación…" aria-label="Buscar estación">
+      <input type="search" id="buscador-lluvia24" placeholder="Buscar estación…" aria-label="Buscar estación">
     </div>
     <div id="tabla-lluvia24"></div>
   </section>
@@ -287,7 +289,7 @@
     <h2>Comparar estaciones a la misma hora</h2>
     <label>Hora (UTC) <select id="c-hora"></select></label>
     <div class="barra-herramientas">
-      <input type="search" id="buscador-comparar" placeholder="🔍 Buscar estación…" aria-label="Buscar estación">
+      <input type="search" id="buscador-comparar" placeholder="Buscar estación…" aria-label="Buscar estación">
     </div>
     <div id="tabla-comparar"></div>
   </section>
@@ -296,7 +298,7 @@
     <h2>Alertas de tiempo significativo</h2>
     <p class="ayuda">Tormenta, lluvia fuerte, niebla densa o viento fuerte en las observaciones del día.</p>
     <div class="barra-herramientas">
-      <input type="search" id="buscador-alertas" placeholder="🔍 Buscar en las alertas…" aria-label="Buscar en las alertas">
+      <input type="search" id="buscador-alertas" placeholder="Buscar en las alertas…" aria-label="Buscar en las alertas">
     </div>
     <div id="lista-alertas"></div>
   </section>
@@ -306,8 +308,8 @@
     <p class="ayuda">Tabla con lo esencial del día, lista para copiar al documento del pronóstico.</p>
     <div class="botones">
       <button id="btn-copiar-pronostico">Copiar la tabla</button>
-      <button id="btn-wa-pronostico" class="btn-sec">💬 Enviar por WhatsApp</button>
-      <button id="btn-mail-pronostico" class="btn-sec">✉️ Enviar por correo</button>
+      <button id="btn-wa-pronostico" class="btn-sec">Enviar por WhatsApp</button>
+      <button id="btn-mail-pronostico" class="btn-sec">Enviar por correo</button>
     </div>
     <div id="tabla-pronostico"></div>
     <pre id="texto-pronostico" class="codigo"></pre>
@@ -317,7 +319,7 @@
     <h2>Archivo histórico</h2>
     <p class="ayuda">Días con observaciones guardadas. Toca un día para ver sus observaciones y, si quieres, eliminarlas. El botón ⬇️ de cada día descarga sus códigos SYNOP en un archivo .txt.</p>
     <div class="barra-herramientas">
-      <input type="search" id="buscador-archivo" placeholder="🔍 Buscar fecha (AAAA-MM-DD)…" aria-label="Buscar fecha">
+      <input type="search" id="buscador-archivo" placeholder="Buscar fecha (AAAA-MM-DD)…" aria-label="Buscar fecha">
     </div>
     <div id="lista-archivo"></div>
   </section>
@@ -345,9 +347,9 @@
 
   <section class="vista" id="vista-sospechosos" hidden>
     <h2>Revisión de datos sospechosos</h2>
-    <p class="ayuda">Observaciones que no cuadran con las vecinas o con la hora anterior. Revísalas antes de usarlas. También salen aquí las que marcaste a mano con ⚑.</p>
+    <p class="ayuda">Observaciones que no cuadran con las vecinas o con la hora anterior. Revísalas antes de usarlas. También salen aquí las que marcaste a mano con la marca de sospechosa.</p>
     <div class="barra-herramientas">
-      <input type="search" id="buscador-sospechosos" placeholder="🔍 Buscar…" aria-label="Buscar en sospechosos">
+      <input type="search" id="buscador-sospechosos" placeholder="Buscar…" aria-label="Buscar en sospechosos">
     </div>
     <div id="lista-sospechosos"></div>
   </section>
@@ -355,7 +357,7 @@
   <section class="vista" id="vista-notas" hidden>
     <h2>Notas de los observadores</h2>
     <div class="barra-herramientas">
-      <input type="search" id="buscador-notas" placeholder="🔍 Buscar en las notas…" aria-label="Buscar en las notas">
+      <input type="search" id="buscador-notas" placeholder="Buscar en las notas…" aria-label="Buscar en las notas">
     </div>
     <div id="lista-notas"></div>
   </section>
@@ -364,9 +366,9 @@
 
 <nav class="barra-inferior" id="barra-inferior" aria-label="Acciones rápidas">
   <button id="bi-actualizar" class="bi-principal">↻ Actualizar</button>
-  <button id="bi-csv">📥 CSV</button>
-  <button id="bi-ultimas">📋 Último dato</button>
-  <button id="bi-obs">🗂️ Observaciones</button>
+  <button id="bi-csv">CSV</button>
+  <button id="bi-ultimas">Último dato</button>
+  <button id="bi-obs">Observaciones</button>
 </nav>
 
 <div id="aviso-toast" class="aviso-toast" hidden></div>
