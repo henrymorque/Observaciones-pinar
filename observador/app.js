@@ -1473,6 +1473,33 @@ document.addEventListener("DOMContentLoaded", async () => {
     ta.focus();
     ta.scrollIntoView({ block: "center" });
   });
+  // CAMBIO 29 (3 dic 2026, Henry): la caja del código se pierde cuando
+  // se abre el teclado. El botón "Escribir código" la centraba una
+  // vez al tocarlo, pero el teclado se abre DESPUÉS y al encogerse la
+  // pantalla la caja se iba fuera de vista; y al tocar la caja
+  // directamente no había nada que la centrara. Ahora la página vuelve
+  // a centrar el campo cada vez que cambia el tamaño de la pantalla
+  // visible (teclado que sube o baja), en cualquier teléfono: es un
+  // arreglo de la página, no por marca. Mientras el teclado está
+  // abierto se le da más aire abajo a la sección experta para que la
+  // caja quepa centrada sobre el teclado (ver styles.css).
+  const centrarCampoActivo = () => {
+    const el = document.activeElement;
+    if (!el || (el.tagName !== "TEXTAREA" && el.tagName !== "INPUT")) return;
+    el.scrollIntoView({ block: "center" });
+  };
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", () => {
+      try { document.body.classList.toggle("teclado-abierto", window.visualViewport.height < window.innerHeight * 0.75); } catch (e) {}
+      centrarCampoActivo();
+    });
+  }
+  const taExperto = $("codigoExperto");
+  if (taExperto) {
+    // Al tocar la caja directamente: esperar a que el teclado termine
+    // de subir y centrarla, que es cuando el navegador ya la movió.
+    taExperto.addEventListener("focus", () => setTimeout(centrarCampoActivo, 350));
+  }
   $("btnCopiarExperto").addEventListener("click", async () => {
     const res = revisarExperto($("codigoExperto").value, $("fechaExperto").value);
     const txt = res.regenerado || $("codigoExperto").value.trim();

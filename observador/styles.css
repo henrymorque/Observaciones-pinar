@@ -319,7 +319,16 @@ body[data-modo="experto"] .envoltorio-experto { display: block; }
      enfocarlo (CAMBIO 14, 30 nov 2026: al observador no le salía el
      teclado al tocar la caja). */
   font-size: 16px; min-height: 150px; line-height: 1.5;
+  /* CAMBIO 29: al centrar la caja, que no quede tapada por el cintillo fijo. */
+  scroll-margin-top: 100px;
 }
+/* CAMBIO 29 (3 dic 2026): con el teclado abierto, aire abajo en la
+   sección experta para que la caja quepa centrada sobre el teclado
+   (la clase "teclado-abierto" la pone app.js al encogerse la pantalla
+   visible; al bajar el teclado se quita y el aire desaparece). */
+body.teclado-abierto .envoltorio-experto { padding-bottom: 55vh; }
+/* CAMBIO 29: cualquier campo que se centre, que no quede bajo el cintillo. */
+input, select, textarea { scroll-margin-top: 100px; }
 #codigoExperto.estado-bien { border: 2px solid var(--azul-claro); background: #e8f1fa; }
 #codigoExperto.estado-error { border: 2px solid var(--rojo); background: #fdecea; }
 #codigoExperto.estado-aviso { border: 2px solid var(--amarillo); background: var(--amarillo-claro); }
