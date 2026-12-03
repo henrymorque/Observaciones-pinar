@@ -333,6 +333,14 @@ textarea {
 }
 .panel-clave h2 { margin: 0 0 8px; font-size: 17px; color: var(--azul); }
 .panel-clave h2::after { display: none; }
+/* CAMBIO 27: el botón de guardar la clave llevaba el estilo nativo del
+   navegador; ahora va con el estilo primario de la página. */
+#btnGuardarClave {
+  font-size: 15px; font-weight: 700; padding: 12px 18px; min-height: 46px;
+  border-radius: 12px; border: 2px solid var(--azul-claro);
+  background: var(--azul-claro); color: #fff; cursor: pointer; font-family: inherit;
+}
+#btnGuardarClave:hover { filter: brightness(1.12); }
 .clave-guardada {
   font-size: 13px; color: var(--gris); margin: -8px 0 16px; padding: 8px 12px;
   background: var(--verde-claro); border-radius: 10px; display: inline-block;
