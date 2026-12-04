@@ -554,32 +554,6 @@
         .archivo-botones { display: grid; grid-template-columns: 1fr 1fr; }
         .archivo-botones .principal { grid-column: 1 / -1; }
       }
-      .archivo-enlace {
-        margin: 0.55rem 0 0;
-        font-size: 0.78rem;
-        font-weight: 600;
-        line-height: 1.45;
-        color: var(--ink-soft);
-        word-break: break-all;
-        -webkit-user-select: all;
-        user-select: all;
-      }
-      .copiar-aviso {
-        margin: 0.45rem 0 0;
-        font-size: 0.85rem;
-        font-weight: 800;
-        color: var(--accent-deep);
-      }
-      .instrucciones {
-        margin: 1.05rem 0 0;
-        padding: 0.75rem 0.9rem;
-        border-radius: 14px;
-        background: var(--chip);
-        font-size: 0.92rem;
-        font-weight: 700;
-        line-height: 1.5;
-      }
-
       /* ---------- Visor de imagen grande ---------- */
       #visor {
         position: fixed;
@@ -1097,29 +1071,10 @@
       // correo, con su diseño original y sin tocar su contenido,
       // guardado en assets/ convertido del formato .doc antiguo al
       // .docx actual, junto con el mismo documento en PDF.
-      // Cómo se entrega cada archivo: el visor web interno de la
-      // app en Android es un WebView sin gestor de descargas: no
-      // guarda archivos por sí solo, y los enlaces blob:, el menú
-      // de compartir con archivos, window.open y <a download> se
-      // cancelan en silencio ahí dentro (el documento se ve pero
-      // nunca se guarda). Por eso ya no se intenta descargar
-      // dentro de la app: cada archivo ofrece salidas fuera del
-      // visor, con su dirección https completa —
-      // 1) «Abrir en Chrome y descargar»: un enlace intent://
-      //    que abre el archivo en Chrome (con la dirección https
-      //    como respaldo si Chrome no está); en un navegador de
-      //    verdad el mismo botón es el enlace https normal.
-      // 2) «Copiar enlace del archivo»: copia la dirección https
-      //    completa, que además queda escrita y visible para
-      //    copiarla a mano con pulsación larga.
-      // 3) «Enviar enlace por WhatsApp»: manda esa dirección por
-      //    WhatsApp para abrirla en Chrome, donde la descarga sí
-      //    funciona.
-      // 4) «Descarga directa»: el enlace https normal, de respaldo
-      //    para cuando la página ya se abre en un navegador real.
-      // La imagen de cada pronóstico se sigue viendo en grande en
-      // el visor, y su botón Descargar usa la misma salida a
-      // Chrome.
+      // Cómo se entrega cada archivo: un solo botón, «Descarga
+      // directa», que es el enlace https directo al archivo en
+      // documentos/ y lo descarga tal cual. La imagen de cada
+      // pronóstico se sigue viendo en grande en el visor.
       (function () {
         var DOCUMENTOS = {
           manana: {
@@ -1195,46 +1150,25 @@
 
         var ICO_BAJAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M6 11l6 6 6-6"/><path d="M4 21h16"/></svg>';
         var ICO_AMPLIAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>';
-        var ICO_COPIAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-        var ICO_CHAT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.6A8.5 8.5 0 1 1 21 11.5Z"/></svg>';
-        var ICO_EXTERNO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>';
 
         // ---------- Direcciones de los archivos ----------
-        // Los botones trabajan con la dirección https completa del
+        // El botón trabaja con la dirección https completa del
         // archivo (absoluta, no relativa). Se resuelve dejando que
-        // el navegador complete la ruta del archivo en un enlace:
-        // lo que se copia y se comparte es la dirección del
-        // archivo, nunca la de esta página.
+        // el navegador complete la ruta del archivo en un enlace.
         var resolvedorUrl = document.createElement("a");
         function urlAbsoluta(ruta) {
           resolvedorUrl.href = ruta || "";
           return resolvedorUrl.href;
         }
-        // Enlace intent:// que abre la dirección en Chrome; si
-        // Chrome no estuviera, el propio enlace trae la dirección
-        // https como respaldo (browser_fallback_url).
-        function urlIntentChrome(abs) {
-          var u;
-          try { u = new URL(abs); } catch (e) { return abs; }
-          return "intent://" + u.host + u.pathname + u.search +
-            "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" +
-            encodeURIComponent(abs) + ";end";
-        }
-        var esAndroid = /Android/i.test(navigator.userAgent || "");
 
-        // Bloque de un archivo: salidas fuera del visor interno.
-        // Los href definitivos los pone prepararEnlaces() al cargar.
+        // Bloque de un archivo: un solo botón de descarga directa.
+        // El href definitivo lo pone prepararEnlaces() al cargar.
         function bloqueArchivo(etiqueta, ruta, nombre) {
           var h = '<div class="archivo">';
           h += '<p class="archivo-nombre">' + esc(etiqueta) + "</p>";
           h += '<div class="archivo-botones">';
           h += '<a class="btn-descarga principal" data-directo data-ruta="' + ruta + '" href="' + ruta + '" download="' + nombre + '">' + ICO_BAJAR + "Descarga directa</a>";
-          h += '<button class="btn-descarga" type="button" data-copiar data-ruta="' + ruta + '">' + ICO_COPIAR + "Copiar enlace del archivo</button>";
-          h += '<a class="btn-descarga" data-whatsapp data-ruta="' + ruta + '" href="#" target="_blank" rel="noopener">' + ICO_CHAT + "Enviar enlace por WhatsApp</a>";
-          h += '<a class="btn-descarga" data-chrome data-ruta="' + ruta + '" href="' + ruta + '" rel="noopener">' + ICO_EXTERNO + "Abrir en Chrome y descargar</a>";
           h += "</div>";
-          h += '<p class="archivo-enlace" data-enlace data-ruta="' + ruta + '"></p>';
-          h += '<p class="copiar-aviso" data-aviso hidden>Enlace copiado. Ahora pégalo en Chrome para descargar el archivo.</p>';
           h += "</div>";
           return h;
         }
@@ -1288,32 +1222,17 @@
           h += '<div class="descargas"><p class="descargas-titulo">Documento original del correo</p>';
           h += bloqueArchivo("Documento Word · .docx · " + doc.documentoTamano, doc.documentoOriginal, doc.documentoNombre);
           h += bloqueArchivo("Documento en PDF · " + doc.documentoPdfTamano, doc.documentoPdf, doc.documentoPdfNombre);
-          h += '<p class="instrucciones">Toca <strong>«Descarga directa»</strong> para guardar el archivo en tu teléfono. Si lo abres desde otra app, toca «Abrir en Chrome y descargar». También puedes copiar el enlace del archivo.</p></div>';
+          h += '</div>';
           h += "</article>";
           destino.innerHTML = h;
         }
 
-        // ---------- Enlaces de salida de cada archivo ----------
-        // Al cargar, cada botón recibe su dirección definitiva:
-        // Chrome (intent:// en Android, con la https de respaldo;
-        // enlace https normal en un navegador de verdad),
-        // WhatsApp (wa.me con la dirección escrita) y la descarga
-        // directa https. El enlace completo también queda escrito
-        // y visible bajo los botones, para copiarlo a mano con
-        // pulsación larga si el botón de copiar no funcionara.
+        // ---------- Enlace de descarga de cada archivo ----------
+        // Al cargar, el botón de descarga directa recibe su
+        // dirección https definitiva.
         function prepararEnlaces() {
-          document.querySelectorAll("[data-ruta]").forEach(function (el) {
-            var abs = urlAbsoluta(el.getAttribute("data-ruta"));
-            if (el.hasAttribute("data-chrome")) {
-              el.setAttribute("href", esAndroid ? urlIntentChrome(abs) : abs);
-              if (!esAndroid) el.setAttribute("target", "_blank");
-            } else if (el.hasAttribute("data-whatsapp")) {
-              el.setAttribute("href", "https://wa.me/?text=" + encodeURIComponent("Documento del pronóstico · INSMET Pinar del Río: " + abs));
-            } else if (el.hasAttribute("data-directo")) {
-              el.setAttribute("href", abs);
-            } else if (el.hasAttribute("data-enlace")) {
-              el.textContent = abs;
-            }
+          document.querySelectorAll("[data-directo]").forEach(function (el) {
+            el.setAttribute("href", urlAbsoluta(el.getAttribute("data-ruta")));
           });
         }
 
@@ -1321,47 +1240,6 @@
           pintar(DOCUMENTOS[clave]);
         });
         prepararEnlaces();
-
-        // ---------- Copiar el enlace del archivo ----------
-        function copiarManual(texto) {
-          var ta = document.createElement("textarea");
-          ta.value = texto;
-          ta.setAttribute("readonly", "");
-          ta.style.position = "fixed";
-          ta.style.opacity = "0";
-          document.body.appendChild(ta);
-          ta.select();
-          var ok = false;
-          try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
-          ta.remove();
-          return ok;
-        }
-        document.addEventListener("click", function (e) {
-          var btn = e.target.closest ? e.target.closest("[data-copiar]") : null;
-          if (!btn) return;
-          var abs = urlAbsoluta(btn.getAttribute("data-ruta"));
-          var bloque = btn.closest ? btn.closest(".archivo") : null;
-          var aviso = bloque ? bloque.querySelector("[data-aviso]") : null;
-          function listo() {
-            if (!aviso) return;
-            aviso.textContent = "Enlace copiado. Ahora pégalo en Chrome para descargar el archivo.";
-            aviso.hidden = false;
-          }
-          function noCopiado() {
-            if (!aviso) return;
-            aviso.textContent = "No se pudo copiar solo: mantén pulsado el enlace escrito arriba para copiarlo a mano.";
-            aviso.hidden = false;
-          }
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(abs).then(listo, function () {
-              if (copiarManual(abs)) listo(); else noCopiado();
-            });
-          } else if (copiarManual(abs)) {
-            listo();
-          } else {
-            noCopiado();
-          }
-        });
 
         // ---------- Visor: tocar la imagen la abre grande, con descarga ----------
         var visor = document.getElementById("visor");
