@@ -6,6 +6,12 @@
    las consultas a GitHub de los datos del admin (fase 4): son de otro
    origen y el worker no las toca, para que el dato del día no se quede
    viejo en la caché.
+   La página principal (index.html) también es SIEMPRE de la red cuando
+   hay conexión (network-first): con cache-first, un teléfono que ya
+   tenía guardada la versión vieja seguía viendo el Estaciones viejo
+   («Sin datos todavía», sin botón Actualizar) aunque en GitHub ya
+   estuviera la versión nueva. Solo sin conexión se usa la copia
+   guardada.
 
    Notificaciones (fase 3):
    - "push": la recibe solo cuando un emisor Web Push se la manda al
@@ -18,7 +24,7 @@
    - "periodicsync": en Android Chrome, el navegador puede despertar
      al worker cada cierto tiempo para revisar avisos.json. Es un
      complemento, no es inmediato ni está garantizado. */
-var CACHE = "servicios-pinar-v4";
+var CACHE = "servicios-pinar-v5";
 var SHELL = ["./", "./index.html", "./manifest.json", "./iconos/icon-192.png", "./iconos/icon-512.png"];
 
 self.addEventListener("install", function (e) {
@@ -44,6 +50,22 @@ self.addEventListener("fetch", function (e) {
   if (url.pathname.indexOf("avisos.json") !== -1) return; // avisos: siempre frescos
   if (url.pathname.indexOf("archivos.json") !== -1) return; // regla de archivos: siempre fresca
   if (url.pathname.indexOf("OneSignalSDKWorker.js") !== -1) return;
+  // La página principal: SIEMPRE de la red si hay conexión (network-first).
+  // Con cache-first, un teléfono con la versión vieja guardada seguía
+  // viendo el Estaciones viejo aunque en GitHub ya estuviera la nueva.
+  // Solo sin conexión se usa la copia guardada.
+  var esPagina = e.request.mode === "navigate" ||
+    url.pathname === "/" || url.pathname.endsWith("/index.html");
+  if (esPagina) {
+    e.respondWith(
+      fetch(e.request).then(function (resp) {
+        var copy = resp.clone();
+        caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+        return resp;
+      }).catch(function () { return caches.match(e.request); })
+    );
+    return;
+  }
   e.respondWith(
     caches.match(e.request).then(function (r) {
       return r || fetch(e.request).then(function (resp) {
