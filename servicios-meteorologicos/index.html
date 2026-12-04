@@ -85,6 +85,7 @@
         background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 55%, var(--sky-3) 100%);
         cursor: pointer;
         transition: opacity 0.55s ease, visibility 0.55s;
+        overflow-y: auto;
       }
       #splash.salir { opacity: 0; visibility: hidden; pointer-events: none; }
       .splash-logo-wrap {
@@ -184,6 +185,25 @@
         cursor: pointer;
       }
       #splash.play .splash-entrar { animation: subir 0.8s ease 0.95s both; }
+      @media (prefers-color-scheme: dark) {
+        /* En oscuro --accent-deep es azul claro: con letras blancas el
+           botón «Entrar» casi no se leía. Mismo texto oscuro que ya usa
+           el botón principal de descarga en oscuro. */
+        .splash-entrar { color: #08283f; }
+      }
+      /* Pantalla baja (teléfono apaisado, ~360 px de alto): sin esto el
+         logo de 168 px + título + barra + botón sumaban más que la
+         pantalla y el botón «Entrar» quedaba cortado abajo sin poder
+         bajar a verlo. Logo más chico y menos huecos. */
+      @media (max-height: 430px) {
+        #splash { gap: 0.55rem; padding: 0.9rem 1.5rem calc(0.9rem + env(safe-area-inset-bottom)); }
+        .splash-logo-wrap { width: 108px; height: 108px; }
+        .splash-logo { width: 96px; height: 96px; padding: 5px; }
+        .splash-nombre h1 { font-size: 1.25rem; }
+        .splash-nombre p { font-size: 0.9rem; }
+        .splash-barra { width: 140px; }
+        .splash-entrar { margin-top: 0; padding: 0.6rem 2.1rem; font-size: 0.95rem; }
+      }
 
       /* ---------- Panel principal ---------- */
       #panel {
@@ -302,6 +322,18 @@
         font-size: 0.88rem;
         font-weight: 700;
         color: var(--ink-soft);
+      }
+      /* Teléfonos chicos (≤360 px: Spark Go, Smart 8/9, Itel A70, Galaxy
+         A0x): las tarjetas llegaban a 255 px de alto y el panel pedía
+         5 pantallas de scroll. Tarjetas más bajas sin recortar texto.
+         Va DESPUÉS de las reglas base de .boton-seccion, o la cascada
+         las pisa y no cambia nada. */
+      @media (max-width: 360px) {
+        .boton-seccion { min-height: 112px; padding: 0.85rem 0.85rem 0.8rem; gap: 0.45rem; }
+        .boton-seccion .icono { width: 46px; height: 46px; border-radius: 14px; }
+        .boton-seccion .icono svg { width: 27px; height: 27px; }
+        .boton-seccion .titulo { font-size: 1rem; }
+        .boton-seccion .detalle { font-size: 0.84rem; }
       }
 
       /* ---------- Vistas de sección ---------- */
@@ -656,6 +688,14 @@
         color: #a9cbe6;
         font-size: 0.85rem;
         font-weight: 700;
+      }
+      /* En teléfono angosto (≤480 px) el título del visor no cabe junto
+         a «Descargar» y «Cerrar» y quedaba en «Im…». Se esconde el
+         título: la imagen es el pronóstico y la ventana de atrás ya
+         dice cuál es. Los botones se achican un poco. */
+      @media (max-width: 480px) {
+        .visor-titulo { display: none; }
+        .btn-visor { padding: 0.5rem 0.8rem; font-size: 0.9rem; }
       }
 
 
