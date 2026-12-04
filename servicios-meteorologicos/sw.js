@@ -4,6 +4,8 @@
    nunca de la caché, para que cada pronóstico nuevo llegue tal cual.
    Lo mismo vale para archivos.json (regla de archivos, fase 4) y para
    las consultas a GitHub de los datos del admin (fase 4): son de otro
+   La imagen del frente frío (imagen-frente-frio.jpg) también es siempre
+   de la red: Henry la cambia a diario y no debe quedarse vieja en la caché.
    origen y el worker no las toca, para que el dato del día no se quede
    viejo en la caché.
    La página principal (index.html) también es SIEMPRE de la red cuando
@@ -24,7 +26,7 @@
    - "periodicsync": en Android Chrome, el navegador puede despertar
      al worker cada cierto tiempo para revisar avisos.json. Es un
      complemento, no es inmediato ni está garantizado. */
-var CACHE = "servicios-pinar-v12";
+var CACHE = "servicios-pinar-v13";
 var SHELL = ["./", "./index.html", "./manifest.json", "./iconos/icon-192.png", "./iconos/icon-512.png"];
 
 self.addEventListener("install", function (e) {
@@ -53,6 +55,7 @@ self.addEventListener("fetch", function (e) {
   if (url.pathname.indexOf("/documentos/") !== -1) return; // documentos: siempre de la red
   if (url.pathname.indexOf("avisos.json") !== -1) return; // avisos: siempre frescos
   if (url.pathname.indexOf("archivos.json") !== -1) return; // regla de archivos: siempre fresca
+  if (url.pathname.indexOf("imagen-frente-frio.jpg") !== -1) return; // mapa del frente: siempre fresco, Henry lo cambia a diario
   if (url.pathname.indexOf("OneSignalSDKWorker.js") !== -1) return;
   // La página principal: SIEMPRE de la red si hay conexión (network-first).
   // Con cache-first, un teléfono con la versión vieja guardada seguía
