@@ -1,8 +1,20 @@
-/* Servicios Meteorológicos Pinar del Río — service worker mínimo.
+/* Servicios Meteorológicos Pinar del Río — service worker.
    Guarda la pantalla principal para que Chrome ofrezca instalar la app.
-   Los documentos (Word/PDF) siempre se bajan de la red, nunca de la caché,
-   para que cada pronóstico nuevo llegue tal cual. */
-var CACHE = "servicios-pinar-v2";
+   Los documentos (Word/PDF) y avisos.json siempre se bajan de la red,
+   nunca de la caché, para que cada pronóstico nuevo llegue tal cual.
+
+   Notificaciones (fase 3):
+   - "push": la recibe solo cuando un emisor Web Push se la manda al
+     teléfono. GitHub Pages no tiene emisor: el emisor es OneSignal
+     (cuenta gratuita, App ID en la app) o un Worker con claves VAPID.
+     Sin emisor configurado, este evento simplemente no se dispara.
+   - "notificationclick": al tocar la notificación, abre la app en la
+     sección que toca (mañana, 5 días, ciclones, frente frío, lluvia
+     o avisos), y si ya está abierta, le avisa para que abra esa vista.
+   - "periodicsync": en Android Chrome, el navegador puede despertar
+     al worker cada cierto tiempo para revisar avisos.json. Es un
+     complemento, no es inmediato ni está garantizado. */
+var CACHE = "servicios-pinar-v3";
 var SHELL = ["./", "./index.html", "./manifest.json", "./iconos/icon-192.png", "./iconos/icon-512.png"];
 
 self.addEventListener("install", function (e) {
@@ -24,6 +36,8 @@ self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
   var url = new URL(e.request.url);
   if (url.pathname.indexOf("/documentos/") !== -1) return; // documentos: siempre de la red
+  if (url.pathname.indexOf("avisos.json") !== -1) return; // avisos: siempre frescos
+  if (url.pathname.indexOf("OneSignalSDKWorker.js") !== -1) return;
   e.respondWith(
     caches.match(e.request).then(function (r) {
       return r || fetch(e.request).then(function (resp) {
@@ -34,3 +48,127 @@ self.addEventListener("fetch", function (e) {
     })
   );
 });
+
+// ---------- Notificación push (llega con la app cerrada) ----------
+self.addEventListener("push", function (e) {
+  var d = { titulo: "Servicios Meteorológicos Pinar del Río", cuerpo: "", vista: "vista-avisos", tag: "aviso" };
+  try {
+    if (e.data) {
+      var j = e.data.json();
+      if (j.titulo) d.titulo = j.titulo;
+      if (j.cuerpo) d.cuerpo = j.cuerpo;
+      if (j.body) d.cuerpo = j.body;
+      if (j.vista) d.vista = j.vista;
+      if (j.tag) d.tag = j.tag;
+    }
+  } catch (err) {
+    try { if (e.data) d.cuerpo = e.data.text(); } catch (err2) {}
+  }
+  var url = "./index.html?vista=" + d.vista;
+  e.waitUntil(self.registration.showNotification(d.titulo, {
+    body: d.cuerpo,
+    icon: "iconos/icon-192.png",
+    badge: "iconos/icon-192.png",
+    tag: d.tag,
+    data: { vista: d.vista, url: url }
+  }));
+});
+
+// ---------- Al tocar la notificación, abrir su sección ----------
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  var datos = e.notification.data || {};
+  var vista = datos.vista || "vista-avisos";
+  var url = datos.url || ("./index.html?vista=" + vista);
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (lista) {
+      for (var i = 0; i < lista.length; i++) {
+        var c = lista[i];
+        if (c.url.indexOf("servicios-meteorologicos") !== -1) {
+          c.postMessage({ vista: vista });
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    })
+  );
+});
+
+// ---------- Revisión en segundo plano (Android Chrome) ----------
+self.addEventListener("periodicsync", function (e) {
+  if (e.tag !== "revisar-avisos") return;
+  e.waitUntil(revisarAvisosFondo());
+});
+
+function vistaDeTipo(tipo) {
+  var mapa = { manana: "vista-manana", cinco: "vista-5dias", ciclones: "vista-ciclones", frente: "vista-frente", lluvia: "vista-lluvia", avisos: "vista-avisos", estaciones: "vista-estaciones" };
+  return mapa[tipo] || "vista-avisos";
+}
+
+function leerPrefsIDB() {
+  return new Promise(function (res) {
+    try {
+      var req = indexedDB.open("spn-notif", 1);
+      req.onsuccess = function () {
+        try {
+          var tx = req.result.transaction("kv", "readonly");
+          var g = tx.objectStore("kv").get("prefs");
+          g.onsuccess = function () { res(g.result || { tipos: {}, vistos: [] }); };
+          g.onerror = function () { res({ tipos: {}, vistos: [] }); };
+        } catch (err) { res({ tipos: {}, vistos: [] }); }
+      };
+      req.onerror = function () { res({ tipos: {}, vistos: [] }); };
+    } catch (err) { res({ tipos: {}, vistos: [] }); }
+  });
+}
+
+function guardarVistosIDB(vistos) {
+  try {
+    var req = indexedDB.open("spn-notif", 1);
+    req.onsuccess = function () {
+      try {
+        var tx = req.result.transaction("kv", "readwrite");
+        var g = tx.objectStore("kv").get("prefs");
+        g.onsuccess = function () {
+          var p = g.result || { tipos: {}, vistos: [] };
+          p.vistos = vistos;
+          tx.objectStore("kv").put(p, "prefs");
+        };
+      } catch (err) {}
+    };
+  } catch (err) {}
+}
+
+function revisarAvisosFondo() {
+  return fetch("avisos.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (feed) {
+    var lista = (feed && Array.isArray(feed.avisos)) ? feed.avisos : [];
+    if (!lista.length) return;
+    return leerPrefsIDB().then(function (prefs) {
+      var vistos = prefs.vistos || [];
+      var tipos = prefs.tipos || {};
+      var ahora = Date.now();
+      var nuevos = [];
+      lista.forEach(function (av) {
+        if (!av || !av.id || !av.tipo) return;
+        if (vistos.indexOf(av.id) !== -1) return;
+        if (tipos[av.tipo] === false) return;
+        var ts = av.ts || 0;
+        if (ts && ahora - ts > 12 * 60 * 60 * 1000) return;
+        nuevos.push(av);
+        vistos.push(av.id);
+      });
+      if (!nuevos.length) return;
+      guardarVistosIDB(vistos);
+      var promesas = nuevos.slice(0, 3).map(function (av) {
+        return self.registration.showNotification(av.titulo || "Aviso", {
+          body: av.cuerpo || "",
+          icon: "iconos/icon-192.png",
+          badge: "iconos/icon-192.png",
+          tag: "aviso-" + av.id,
+          data: { vista: vistaDeTipo(av.tipo), url: "./index.html?vista=" + vistaDeTipo(av.tipo) }
+        });
+      });
+      return Promise.all(promesas);
+    });
+  }).catch(function () {});
+}
