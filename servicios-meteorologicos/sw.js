@@ -24,13 +24,17 @@
    - "periodicsync": en Android Chrome, el navegador puede despertar
      al worker cada cierto tiempo para revisar avisos.json. Es un
      complemento, no es inmediato ni está garantizado. */
-var CACHE = "servicios-pinar-v7";
+var CACHE = "servicios-pinar-v8";
 var SHELL = ["./", "./index.html", "./manifest.json", "./iconos/icon-192.png", "./iconos/icon-512.png"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(
-    caches.open(CACHE).then(function (c) { return c.addAll(SHELL); })
-      .then(function () { return self.skipWaiting(); })
+    caches.open(CACHE).then(function (c) {
+      // Un archivo que falle no tumba la instalación entera: antes un solo
+      // fallo en addAll dejaba al worker nuevo sin instalarse y el teléfono
+      // se quedaba con el worker viejo para siempre.
+      return Promise.all(SHELL.map(function (u) { return c.add(u).catch(function () {}); }));
+    }).then(function () { return self.skipWaiting(); })
   );
 });
 
@@ -54,14 +58,23 @@ self.addEventListener("fetch", function (e) {
   // Con cache-first, un teléfono con la versión vieja guardada seguía
   // viendo el Estaciones viejo aunque en GitHub ya estuviera la nueva.
   // Solo sin conexión se usa la copia guardada.
+  // Con límite de 8 segundos: sin límite, una descarga colgada en una red
+  // lenta dejaba la app instalada atascada en la pantalla del logo sin
+  // pintar nada; a los 8 s se usa la copia guardada.
   var esPagina = e.request.mode === "navigate" ||
     url.pathname === "/" || url.pathname.endsWith("/index.html");
   if (esPagina) {
     e.respondWith(
-      fetch(e.request).then(function (resp) {
-        var copy = resp.clone();
-        caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
-        return resp;
+      Promise.race([
+        fetch(e.request).then(function (resp) {
+          var copy = resp.clone();
+          caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+          return resp;
+        }).catch(function () { return null; }),
+        new Promise(function (res) { setTimeout(function () { res(null); }, 8000); })
+      ]).then(function (resp) {
+        if (resp) return resp;
+        return caches.match(e.request).then(function (r) { return r || fetch(e.request); });
       }).catch(function () { return caches.match(e.request); })
     );
     return;

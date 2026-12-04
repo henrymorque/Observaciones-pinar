@@ -16,7 +16,14 @@
     <title>Servicios Meteorológicos Pinar del Río</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,600&display=swap" rel="stylesheet" />
+    <!-- La fuente de Google NO puede bloquear el primer pintado: antes era
+         una hoja de estilos normal y el navegador no pintaba nada hasta que
+         cargara; con la red lenta eso dejaba la app instalada atascada en
+         la pantalla del logo (el splash nativo de Chrome) sin texto ni botón.
+         Ahora carga en segundo plano y la página usa la fuente del sistema
+         hasta que llegue Nunito. -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,600&display=swap" rel="stylesheet" /></noscript>
     <style>
       :root {
         color-scheme: light dark;
@@ -114,9 +121,9 @@
       #splash.play .splash-logo { animation: entrarLogo 0.9s cubic-bezier(0.22, 1.4, 0.36, 1) both; }
       .splash-logo img { width: 100%; height: 100%; border-radius: 50%; display: block; }
       @keyframes entrarLogo {
-        0% { transform: scale(0.4) translateY(26px); opacity: 0; }
-        60% { transform: scale(1.06) translateY(-4px); opacity: 1; }
-        100% { transform: scale(1) translateY(0); opacity: 1; }
+        0% { transform: scale(0.4) translateY(26px); }
+        60% { transform: scale(1.06) translateY(-4px); }
+        100% { transform: scale(1) translateY(0); }
       }
       .splash-nombre { text-align: center; }
       #splash.play .splash-nombre { animation: subir 0.8s ease 0.35s both; }
@@ -135,8 +142,8 @@
         color: var(--ink-soft);
       }
       @keyframes subir {
-        from { transform: translateY(16px); opacity: 0; }
-        to { transform: translateY(0); opacity: 1; }
+        from { transform: translateY(16px); }
+        to { transform: translateY(0); }
       }
       .splash-barra {
         width: 168px;
@@ -161,6 +168,22 @@
         color: var(--ink-soft);
       }
       #splash.play .splash-toca { animation: subir 0.8s ease 0.8s both; }
+      /* Botón real para entrar: siempre visible, no depende de que las
+         animaciones corran. Tocar el logo o la pantalla también entra. */
+      .splash-entrar {
+        margin-top: 0.35rem;
+        padding: 0.8rem 2.6rem;
+        border: none;
+        border-radius: 999px;
+        background: var(--accent-deep);
+        color: #fff;
+        font-size: 1.05rem;
+        font-weight: 900;
+        letter-spacing: 0.02em;
+        box-shadow: 0 10px 22px rgba(8, 62, 110, 0.35);
+        cursor: pointer;
+      }
+      #splash.play .splash-entrar { animation: subir 0.8s ease 0.95s both; }
 
       /* ---------- Panel principal ---------- */
       #panel {
@@ -704,7 +727,7 @@
       .interruptor input:focus-visible + i { outline: 3px solid var(--accent); outline-offset: 2px; }
       .ajustes-nota { font-size: 0.88rem; font-weight: 700; color: var(--ink-soft); line-height: 1.5; margin: 0.9rem 0 0; }
       @media (prefers-reduced-motion: reduce) {
-        #splash.play .splash-logo, #splash.play .splash-nombre, #splash.play .splash-barra, #splash.play .splash-toca { animation: none; }
+        #splash.play .splash-logo, #splash.play .splash-nombre, #splash.play .splash-barra, #splash.play .splash-toca, #splash.play .splash-entrar { animation: none; }
         #splash.play .splash-logo-wrap::before, #splash.play .splash-logo-wrap::after { animation: none; opacity: 0; }
         #splash.play .splash-barra i { animation-duration: 0.4s; }
         #panel, .vista, .boton-seccion, .btn-volver, #visor, .btn-visor { transition: none; }
@@ -724,6 +747,7 @@
       </div>
       <div class="splash-barra" aria-hidden="true"><i></i></div>
       <div class="splash-toca">Toca para entrar</div>
+      <button class="splash-entrar" id="splash-entrar" type="button">Entrar</button>
     </div>
 
     <!-- Panel principal -->
@@ -1092,11 +1116,36 @@
         // Si la app estuvo cerrada u oculta más de este tiempo, al volver
         // a abrirla la presentación se repite completa.
         var REAPARECER_TRAS = 20000;
+        // La presentación tiene que pasar al panel SIEMPRE, aunque la red
+        // falle, la página cargue oculta o el temporizador normal se pierda:
+        // este respaldo no lo borra nada (ni visibilitychange, ni load).
+        var RESPALDO_MS = 6000;
+        var splashInicio = Date.now();
+
+        function cerrarSplash() {
+          if (splashDone) return;
+          try {
+            splashDone = true;
+            if (splashTimer) clearTimeout(splashTimer);
+            splash.classList.add("salir");
+            panel.classList.add("visible");
+            panel.setAttribute("aria-hidden", "false");
+            setTimeout(function () { splash.style.display = "none"; }, 650);
+          } catch (e) {
+            try { splash.style.display = "none"; panel.classList.add("visible"); } catch (e2) {}
+          }
+        }
+        // Respaldo incondicional: se programa al leer el script y nadie lo
+        // cancela. Pase lo que pase, a los 6 segundos como mucho se ve el panel.
+        setTimeout(cerrarSplash, RESPALDO_MS);
 
         function iniciarSplash() {
-          // Reinicia la presentación desde cero, con sus animaciones.
-          if (document.querySelector(".vista.abierta")) return;
+          // Si ya hay una vista abierta (por ejemplo, al entrar desde una
+          // notificación), la presentación no estorba: se cierra de una vez
+          // en vez de quedarse atascada esperando su temporizador.
+          if (document.querySelector(".vista.abierta")) { cerrarSplash(); return; }
           splashDone = false;
+          splashInicio = Date.now();
           if (splashTimer) clearTimeout(splashTimer);
           splash.style.display = "";
           splash.classList.remove("salir");
@@ -1106,50 +1155,42 @@
           void splash.offsetWidth; // fuerza el reinicio de las animaciones CSS
           splash.classList.add("play");
           splashTimer = setTimeout(cerrarSplash, DURACION);
+          // Cada vez que se vuelve a mostrar, se rearma su propio respaldo.
+          setTimeout(cerrarSplash, RESPALDO_MS);
         }
 
-        function cerrarSplash() {
-          if (splashDone) return;
-          splashDone = true;
-          if (splashTimer) clearTimeout(splashTimer);
-          splash.classList.add("salir");
-          panel.classList.add("visible");
-          panel.setAttribute("aria-hidden", "false");
-          setTimeout(function () { splash.style.display = "none"; }, 650);
-        }
-
-        // La cuenta de los 3 segundos empieza solo cuando la página ya
-        // cargó y está visible: si el teléfono tarda en mostrarla, ese
-        // tiempo ya no se come la presentación.
-        function arrancar() {
-          if (document.visibilityState === "visible") iniciarSplash();
-        }
-        if (document.readyState === "complete") arrancar();
-        else window.addEventListener("load", arrancar);
+        // La presentación arranca en cuanto se lee el script (la página ya
+        // está leída hasta aquí): antes esperaba al evento "load", que no
+        // llega hasta que cargan TODOS los recursos, incluida la fuente de
+        // Google; con la red lenta eso dejaba la presentación atascada en
+        // el logo sin temporizador. Ahora la cuenta corre desde ya, esté
+        // la página visible o no.
+        try { iniciarSplash(); } catch (e) { setTimeout(cerrarSplash, 1000); }
 
         // Si el teléfono restaura la página guardada en vez de recargarla,
         // la presentación vuelve a salir en vez de quedar ya cerrada.
         window.addEventListener("pageshow", function (e) {
-          if (e.persisted) iniciarSplash();
+          if (e.persisted && splashDone) iniciarSplash();
         });
 
         document.addEventListener("visibilitychange", function () {
           if (document.visibilityState === "hidden") {
             ocultoDesde = Date.now();
-            // Pausa la cuenta mientras no se está viendo la página
-            if (!splashDone && splashTimer) { clearTimeout(splashTimer); splashTimer = null; }
+            // La cuenta NO se pausa: si se pausara, cada vez que la página
+            // se oculta y se vuelve a ver la cuenta empezaría de cero y la
+            // presentación podría no cerrarse nunca. El respaldo de 6 s
+            // sigue corriendo de todas formas.
           } else {
-            if (!splashDone) {
-              // Quedó a mitad de camino: se ve entera desde el principio
-              iniciarSplash();
-            } else if (ocultoDesde && Date.now() - ocultoDesde >= REAPARECER_TRAS) {
-              iniciarSplash();
-            }
+            // Al volver a verse: si ya pasaron los 3 segundos, al panel.
+            if (!splashDone && Date.now() - splashInicio >= DURACION) cerrarSplash();
+            else if (splashDone && ocultoDesde && Date.now() - ocultoDesde >= REAPARECER_TRAS) iniciarSplash();
             ocultoDesde = null;
           }
         });
 
         splash.addEventListener("click", cerrarSplash);
+        var btnEntrar = document.getElementById("splash-entrar");
+        if (btnEntrar) btnEntrar.addEventListener("click", function (e) { e.stopPropagation(); cerrarSplash(); });
         splash.addEventListener("keydown", function (e) {
           if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cerrarSplash(); }
         });
