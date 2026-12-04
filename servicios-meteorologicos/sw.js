@@ -2,6 +2,10 @@
    Guarda la pantalla principal para que Chrome ofrezca instalar la app.
    Los documentos (Word/PDF) y avisos.json siempre se bajan de la red,
    nunca de la caché, para que cada pronóstico nuevo llegue tal cual.
+   Lo mismo vale para archivos.json (regla de archivos, fase 4) y para
+   las consultas a GitHub de los datos del admin (fase 4): son de otro
+   origen y el worker no las toca, para que el dato del día no se quede
+   viejo en la caché.
 
    Notificaciones (fase 3):
    - "push": la recibe solo cuando un emisor Web Push se la manda al
@@ -14,7 +18,7 @@
    - "periodicsync": en Android Chrome, el navegador puede despertar
      al worker cada cierto tiempo para revisar avisos.json. Es un
      complemento, no es inmediato ni está garantizado. */
-var CACHE = "servicios-pinar-v3";
+var CACHE = "servicios-pinar-v4";
 var SHELL = ["./", "./index.html", "./manifest.json", "./iconos/icon-192.png", "./iconos/icon-512.png"];
 
 self.addEventListener("install", function (e) {
@@ -35,8 +39,10 @@ self.addEventListener("activate", function (e) {
 self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
   var url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return; // GitHub (datos del admin): siempre fresco, sin caché
   if (url.pathname.indexOf("/documentos/") !== -1) return; // documentos: siempre de la red
   if (url.pathname.indexOf("avisos.json") !== -1) return; // avisos: siempre frescos
+  if (url.pathname.indexOf("archivos.json") !== -1) return; // regla de archivos: siempre fresca
   if (url.pathname.indexOf("OneSignalSDKWorker.js") !== -1) return;
   e.respondWith(
     caches.match(e.request).then(function (r) {

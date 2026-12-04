@@ -554,6 +554,15 @@
         .archivo-botones { display: grid; grid-template-columns: 1fr 1fr; }
         .archivo-botones .principal { grid-column: 1 / -1; }
       }
+      .archivo-regla {
+        margin: 0.5rem 0 0;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--ink-soft);
+        line-height: 1.45;
+      }
+      .estaciones-estado { font-size: 0.92rem; font-weight: 700; color: var(--ink-soft); line-height: 1.5; margin: 0.9rem 0 0; }
+      .estaciones-acciones { margin-top: 0.7rem; }
       /* ---------- Visor de imagen grande ---------- */
       #visor {
         position: fixed;
@@ -974,10 +983,14 @@
             <p>Lo último medido en las estaciones de la provincia</p>
           </div>
         </div>
-        <div class="tarjeta-vacia">
+        <div class="tarjeta-vacia" id="vacio-estaciones">
           <div class="globo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M12 2v3M12 19v3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M2 12h3M19 12h3M4.9 19.1l2.2-2.2M16.9 7.1l2.2-2.2"/></svg></div>
-          <h3>Sin datos todavía</h3>
-          <p>Aquí se mostrará lo último de cada estación: temperatura, lluvia de 24 horas y temperaturas máxima y mínima.</p>
+          <h3>Sin datos de hoy todavía</h3>
+          <p>Aquí va solo el día actual de cada estación: temperatura, lluvia de 24 horas y temperaturas máxima y mínima de hoy. En cuanto entre una observación nueva, se actualiza. Las de días anteriores no se muestran.</p>
+        </div>
+        <p class="estaciones-estado" id="estado-estaciones">Cargando los datos de hoy…</p>
+        <div class="estaciones-acciones">
+          <button class="btn-descarga" id="btn-actualizar-estaciones" type="button">Actualizar ahora</button>
         </div>
         <div class="lista-avisos" id="lista-estaciones"></div>
       </div>
@@ -1004,6 +1017,9 @@
           <h3>Historial vacío</h3>
           <p>A medida que se publiquen pronósticos y avisos, quedarán guardados aquí por fecha para consultarlos cuando se necesiten.</p>
         </div>
+        <h3 class="doc-subtitulo">Archivos de la app</h3>
+        <p class="ajustes-nota">Regla de archivos: todo archivo de 1 MB o más se borra a los 7 días de subido, y su descarga desaparece de la app. Los archivos de menos de 1 MB no se borran.</p>
+        <div class="lista-avisos" id="lista-archivos"></div>
       </div>
     </section>
 
@@ -1726,6 +1742,309 @@
         if (bPrueba) bPrueba.addEventListener("click", probarNotificacion);
         var bComp = document.getElementById("btn-comprobar-avisos");
         if (bComp) bComp.addEventListener("click", function () { revisarAvisos(true); });
+      })();
+    </script>
+
+    <script>
+      // ---------- Fase 4: datos del admin y regla de archivos ----------
+      // Dato principal: el día actual de cada estación, solo de hoy.
+      // Cada vez que entra una observación nueva, la app la muestra al
+      // abrir Estaciones (o al tocar Actualizar). Las observaciones de
+      // días anteriores NO se muestran: si hoy no hay nada todavía,
+      // se dice así y no se trae lo de ayer.
+      // De dónde sale: la página del admin guarda cada observación
+      // como un archivo JSON en el repositorio, en datos/<fecha>/ con
+      // el nombre <estación>-<AAAAMMDD>-<HHMM>.json. Esta app lee esa
+      // misma carpeta de hoy, sin clave: el repositorio es público y
+      // la lectura no necesita nada. No se inventa ningún dato: lo
+      // que no viene en el archivo sale como "sin dato".
+      // Regla de archivos (Henry): todo archivo de 1 MB o más se
+      // borra a los 7 días de subido. Los datos de cada archivo
+      // (tamaño y fecha en que se subió) están en archivos.json, y
+      // la app muestra junto a cada descarga cuándo se borra. Cuando
+      // se cumple el plazo, la descarga desaparece de la app.
+      (function () {
+        var ESTACIONES = [
+          { codigo: "78310", nombre: "Cabo de San Antonio" },
+          { codigo: "78312", nombre: "Santa Lucía" },
+          { codigo: "78313", nombre: "Isabel Rubio" },
+          { codigo: "78314", nombre: "San Juan y Martínez" },
+          { codigo: "78315", nombre: "La Ceniza" },
+          { codigo: "78316", nombre: "La Palma" },
+          { codigo: "78317", nombre: "Paso Real de San Diego" }
+        ];
+        var GH_API = "https://api.github.com/repos/henrymorque/Observaciones-pinar/contents/datos/";
+        var CLAVE_CACHE = "spn-estaciones-v1";
+        var LIMITE_MB = 1048576; // 1 MB
+        var DIAS_BORRADO = 7;
+        var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+        var NOMBRE_EST = {};
+        ESTACIONES.forEach(function (e) { NOMBRE_EST[e.codigo] = e.nombre; });
+
+        function escapar(s) {
+          return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+        function num(v) {
+          if (v == null || v === "") return null;
+          return String(v).replace(".", ",");
+        }
+        function pad2(n) { return String(n).length < 2 ? "0" + n : String(n); }
+        // Cuba está en UTC-4 (horario de verano fijo desde el 1 nov 2026).
+        function ahoraCuba() { return new Date(Date.now() - 4 * 3600 * 1000); }
+        function fechaHoy() {
+          var d = ahoraCuba();
+          return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate());
+        }
+        function fechaBonita(iso) {
+          var p = String(iso || "").split("-");
+          if (p.length !== 3) return iso || "";
+          return parseInt(p[2], 10) + " de " + MESES[parseInt(p[1], 10) - 1] + " de " + p[0];
+        }
+        function fechaBorrado(subidoIso) {
+          var p = String(subidoIso || "").split("-");
+          if (p.length !== 3) return "";
+          var d = new Date(Date.UTC(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10)));
+          d.setUTCDate(d.getUTCDate() + DIAS_BORRADO);
+          return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate());
+        }
+        function horaCubaCorta() {
+          var d = ahoraCuba();
+          return pad2(d.getUTCHours()) + ":" + pad2(d.getUTCMinutes());
+        }
+        function tamanoBonito(bytes) {
+          if (bytes == null) return "";
+          if (bytes >= LIMITE_MB) return num((Math.round(bytes / 104857.6) / 10).toFixed(1)) + " MB";
+          if (bytes >= 1024) return Math.round(bytes / 1024) + " KB";
+          return bytes + " B";
+        }
+        function textoRegla(a) {
+          var t = "Pesa " + tamanoBonito(a.bytes) + " · Subido el " + fechaBonita(a.subido) + ". ";
+          if (a.bytes >= LIMITE_MB) {
+            t += "Se borra el " + fechaBonita(fechaBorrado(a.subido)) + ".";
+          } else {
+            t += "No se borra: pesa menos de 1 MB.";
+          }
+          return t;
+        }
+        function vencido(a, hoy) {
+          if (a.bytes < LIMITE_MB) return false;
+          return hoy > fechaBorrado(a.subido);
+        }
+
+        // ---------- Datos del admin: solo el día actual ----------
+        function estadoEstaciones(texto) {
+          var el = document.getElementById("estado-estaciones");
+          if (el) el.textContent = texto;
+        }
+        function resumenDe(obs, hoy) {
+          var porEst = {};
+          obs.forEach(function (o) {
+            if (!o || !o.estacion) return;
+            var d = o.datos || {};
+            var e = porEst[o.estacion];
+            if (!e) {
+              e = porEst[o.estacion] = {
+                codigo: o.estacion, nombre: NOMBRE_EST[o.estacion] || o.estacion,
+                n: 0, ultima: null, tMaxDia: null, tMinDia: null, lluvia24: null, lluvia24Hora: null
+              };
+            }
+            e.n++;
+            if (d.tMax != null && (e.tMaxDia == null || d.tMax > e.tMaxDia)) e.tMaxDia = d.tMax;
+            if (d.tMin != null && (e.tMinDia == null || d.tMin < e.tMinDia)) e.tMinDia = d.tMin;
+            if (d.lluvia24h != null && (e.lluvia24Hora == null || o.hora_utc > e.lluvia24Hora)) {
+              e.lluvia24 = d.lluvia24h; e.lluvia24Hora = o.hora_utc;
+            }
+            if (!e.ultima || (o.hora_utc != null && o.hora_utc > e.ultima.hora_utc)) e.ultima = o;
+          });
+          var lista = Object.keys(porEst).sort().map(function (c) { return porEst[c]; });
+          return { fecha: hoy, estaciones: lista };
+        }
+        function pintarEstaciones(resumen, guardado) {
+          var hoy = resumen.fecha;
+          var lista = document.getElementById("lista-estaciones");
+          var vacio = document.getElementById("vacio-estaciones");
+          var conDatos = resumen.estaciones.length;
+          if (vacio) vacio.style.display = conDatos ? "none" : "";
+          var texto = "Hoy, " + fechaBonita(hoy) + " · " + conDatos + " de " + ESTACIONES.length +
+            " estaciones con observación" +
+            " · Actualizado: " + horaCubaCorta() + " (hora de Cuba)" + (guardado ? " · copia guardada" : "");
+          estadoEstaciones(texto);
+          if (!lista) return;
+          var h = "";
+          resumen.estaciones.forEach(function (e) {
+            var d = (e.ultima && e.ultima.datos) || {};
+            var horaUtc = e.ultima ? e.ultima.hora_utc : null;
+            var horaCuba = horaUtc == null ? "—" : pad2((horaUtc - 4 + 24) % 24) + ":00";
+            var temp = num(d.temp);
+            var viento;
+            if (d.vientoCalma) viento = "Calma";
+            else if (d.vientoDir == null && d.vientoVel == null) viento = "sin dato";
+            else viento = (d.vientoDir == null ? "—" : d.vientoDir + "°") + " / " + (d.vientoVel == null ? "—" : num(d.vientoVel) + " m/s");
+            var lluvia = e.lluvia24 == null ? "sin dato" : num(e.lluvia24) + " mm" + (e.lluvia24Hora == null ? "" : " (" + pad2(e.lluvia24Hora) + ":00 UTC)");
+            var max = e.tMaxDia == null ? "sin dato" : num(e.tMaxDia) + " °C";
+            var min = e.tMinDia == null ? "sin dato" : num(e.tMinDia) + " °C";
+            var archivo = e.ultima ? (e.ultima.estacion + "-" + String(e.ultima.fecha || hoy).replace(/-/g, "") + "-" + pad2(horaUtc) + "00.json") : "";
+            h += '<article class="aviso-item"><h4>' + escapar(e.nombre) + '</h4>' +
+              "<p>Última: " + (horaUtc == null ? "—" : pad2(horaUtc) + ":00 UTC (" + horaCuba + " en Cuba)") +
+              " · Temp " + (temp == null ? "sin dato" : temp + " °C") + " · Viento " + escapar(viento) + "</p>" +
+              "<p>Lluvia 24 h: " + escapar(lluvia) + " · Máx del día " + escapar(max) + " · Mín del día " + escapar(min) +
+              " · " + e.n + (e.n === 1 ? " observación hoy" : " observaciones hoy") + "</p>" +
+              '<p class="aviso-meta">Fuente: página del admin · datos/' + escapar(hoy) + "/" + escapar(archivo) + "</p></article>";
+          });
+          var sinDatos = ESTACIONES.filter(function (e) {
+            return !resumen.estaciones.some(function (x) { return x.codigo === e.codigo; });
+          });
+          if (sinDatos.length) {
+            h += '<article class="aviso-item"><h4>Sin observación hoy</h4><p>' +
+              escapar(sinDatos.map(function (e) { return e.nombre; }).join(" · ")) + "</p>" +
+              '<p class="aviso-meta">Fuente: página del admin · datos/' + escapar(hoy) + "/</p></article>";
+          }
+          lista.innerHTML = h;
+        }
+        function guardarCache(resumen) {
+          try {
+            localStorage.setItem(CLAVE_CACHE, JSON.stringify({ fecha: resumen.fecha, actualizado: Date.now(), resumen: resumen }));
+          } catch (e) {}
+        }
+        function leerCacheHoy(hoy) {
+          try {
+            var c = JSON.parse(localStorage.getItem(CLAVE_CACHE) || "null");
+            if (c && c.fecha === hoy && c.resumen) return c.resumen;
+          } catch (e) {}
+          return null;
+        }
+        var cargandoEst = false;
+        function cargarEstaciones(manual) {
+          if (cargandoEst) return;
+          cargandoEst = true;
+          var hoy = fechaHoy();
+          estadoEstaciones("Actualizando los datos de hoy…");
+          fetch(GH_API + hoy, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" })
+            .then(function (r) {
+              if (r.status === 404) {
+                var err = new Error("sin-datos-hoy");
+                err.codigo = 404;
+                throw err;
+              }
+              if (!r.ok) {
+                var err2 = new Error("HTTP " + r.status);
+                err2.codigo = r.status;
+                throw err2;
+              }
+              return r.json();
+            })
+            .then(function (lista) {
+              var archivos = (Array.isArray(lista) ? lista : []).filter(function (e) {
+                return e && e.type === "file" && /\.json$/i.test(e.name || "");
+              });
+              if (!archivos.length) return resumenDe([], hoy);
+              return Promise.all(archivos.map(function (a) {
+                return fetch(a.download_url, { cache: "no-store" })
+                  .then(function (r) { return r.ok ? r.json() : null; })
+                  .catch(function () { return null; });
+              })).then(function (obs) {
+                return resumenDe(obs.filter(function (o) { return !!o; }), hoy);
+              });
+            })
+            .then(function (resumen) {
+              guardarCache(resumen);
+              pintarEstaciones(resumen, false);
+              cargandoEst = false;
+            })
+            .catch(function (err) {
+              cargandoEst = false;
+              if (err && err.codigo === 404) {
+                var vacioResumen = resumenDe([], hoy);
+                guardarCache(vacioResumen);
+                pintarEstaciones(vacioResumen, false);
+                return;
+              }
+              var cache = leerCacheHoy(hoy);
+              if (cache) {
+                pintarEstaciones(cache, true);
+                estadoEstaciones(document.getElementById("estado-estaciones").textContent +
+                  " · No se pudo actualizar ahora (sin conexión o límite de consultas): se muestra la copia guardada de hoy.");
+                return;
+              }
+              estadoEstaciones("No se pudieron cargar los datos de hoy. Revisa la conexión y toca Actualizar ahora.");
+              var vacio = document.getElementById("vacio-estaciones");
+              if (vacio) vacio.style.display = "";
+              var lista = document.getElementById("lista-estaciones");
+              if (lista) lista.innerHTML = "";
+            });
+        }
+
+        // ---------- Regla de archivos ----------
+        var archivosPintados = false;
+        function pintarArchivos(manifiesto) {
+          var hoy = fechaHoy();
+          var archivos = (manifiesto && Array.isArray(manifiesto.archivos)) ? manifiesto.archivos : [];
+          var porRuta = {};
+          archivos.forEach(function (a) { porRuta[a.ruta] = a; });
+          // Fecha en que se borra cada descarga, junto a su botón.
+          document.querySelectorAll("a[data-ruta]").forEach(function (enlace) {
+            if (enlace.getAttribute("data-regla")) return;
+            var a = porRuta[enlace.getAttribute("data-ruta")];
+            if (!a) return;
+            enlace.setAttribute("data-regla", "1");
+            var bloque = enlace.closest(".archivo");
+            if (!bloque) return;
+            var linea = document.createElement("p");
+            linea.className = "archivo-regla";
+            if (vencido(a, hoy)) {
+              linea.textContent = "Eliminado por la regla de 7 días: pesaba " + tamanoBonito(a.bytes) + " y se borraba el " + fechaBonita(fechaBorrado(a.subido)) + ".";
+              var botones = bloque.querySelector(".archivo-botones");
+              if (botones) botones.style.display = "none";
+            } else {
+              linea.textContent = textoRegla(a);
+            }
+            bloque.appendChild(linea);
+          });
+          // Lista de archivos en Historial.
+          var lista = document.getElementById("lista-archivos");
+          if (lista) {
+            var h = "";
+            archivos.forEach(function (a) {
+              h += '<article class="aviso-item"><h4>' + escapar(a.nombre) + '</h4>' +
+                "<p>Pesa " + escapar(tamanoBonito(a.bytes)) + " · Subido el " + escapar(fechaBonita(a.subido)) + "</p>" +
+                '<p class="aviso-meta">' + escapar(vencido(a, hoy)
+                  ? "Se borraba el " + fechaBonita(fechaBorrado(a.subido)) + ": descarga eliminada."
+                  : (a.bytes >= LIMITE_MB
+                    ? "Se borra el " + fechaBonita(fechaBorrado(a.subido)) + "."
+                    : "No se borra: pesa menos de 1 MB.")) + "</p></article>";
+            });
+            lista.innerHTML = h;
+          }
+          archivosPintados = true;
+        }
+        function cargarArchivos() {
+          fetch("archivos.json", { cache: "no-store" })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (m) { if (m) pintarArchivos(m); })
+            .catch(function () {});
+        }
+
+        // ---------- Arranque ----------
+        cargarEstaciones(false);
+        cargarArchivos();
+        setInterval(function () {
+          if (document.visibilityState === "visible") cargarEstaciones(false);
+        }, 5 * 60 * 1000);
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") cargarEstaciones(false);
+        });
+        window.addEventListener("load", function () { if (!archivosPintados) cargarArchivos(); });
+        var bAct = document.getElementById("btn-actualizar-estaciones");
+        if (bAct) bAct.addEventListener("click", function () { cargarEstaciones(true); });
+        var btnEst = document.querySelector('[data-vista="vista-estaciones"]');
+        if (btnEst) btnEst.addEventListener("click", function () { setTimeout(function () { cargarEstaciones(false); }, 250); });
+        if (window.ServiciosPinar && window.ServiciosPinar.abrirVista) {
+          var abrirOriginal = window.ServiciosPinar.abrirVista;
+          window.ServiciosPinar.abrirVista = function (id) {
+            abrirOriginal(id);
+            if (id === "vista-estaciones") cargarEstaciones(false);
+          };
+        }
       })();
     </script>
 
