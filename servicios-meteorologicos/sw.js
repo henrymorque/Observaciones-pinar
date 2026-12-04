@@ -2,7 +2,7 @@
    Guarda la pantalla principal para que Chrome ofrezca instalar la app.
    Los documentos (Word/PDF) siempre se bajan de la red, nunca de la caché,
    para que cada pronóstico nuevo llegue tal cual. */
-var CACHE = "servicios-pinar-v1";
+var CACHE = "servicios-pinar-v2";
 var SHELL = ["./", "./index.html", "./manifest.json", "./iconos/icon-192.png", "./iconos/icon-512.png"];
 
 self.addEventListener("install", function (e) {
