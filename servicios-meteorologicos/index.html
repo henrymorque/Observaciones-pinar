@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
   <head>
-    <!-- v27 -->
+    <!-- v28 -->
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
@@ -757,6 +757,18 @@
       }
       .estaciones-estado { font-size: 0.92rem; font-weight: 700; color: var(--ink-soft); line-height: 1.5; margin: 0.9rem 0 0; }
       .estaciones-acciones { margin-top: 0.7rem; }
+      /* ---------- Variables del día (v28) ---------- */
+      .variables-bloque { margin-top: 1.5rem; border-top: 1px solid var(--card-edge); padding-top: 1rem; }
+      .variables-bloque h3 { margin: 0 0 0.3rem; font-size: 1.05rem; font-weight: 900; }
+      .variables-nota { margin: 0 0 0.7rem; color: var(--ink-soft); font-size: 0.92rem; font-weight: 600; line-height: 1.5; }
+      .variables-fila { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; }
+      .variables-fila label { font-weight: 800; }
+      .variables-fila select { flex: 1; min-width: 0; padding: 0.55rem 0.6rem; border-radius: 0.6rem; border: 1px solid var(--card-edge); background: var(--card); color: var(--ink); font: inherit; font-size: 1rem; }
+      .variables-tabla { width: 100%; border-collapse: collapse; margin-top: 0.4rem; }
+      .variables-tabla td { padding: 0.32rem 0; border-bottom: 1px solid var(--card-edge); font-size: 0.95rem; font-weight: 600; }
+      .variables-tabla tr:last-child td { border-bottom: 0; }
+      .variables-tabla td:first-child { color: var(--ink-soft); }
+      .variables-tabla td:last-child { text-align: right; font-weight: 800; white-space: nowrap; }
       /* ---------- Visor de imagen grande ---------- */
       #visor {
         position: fixed;
@@ -1250,6 +1262,16 @@
           <button class="btn-descarga" id="btn-actualizar-estaciones" type="button">Actualizar ahora</button>
         </div>
         <div class="lista-avisos" id="lista-estaciones"></div>
+        <div class="variables-bloque" id="bloque-variables">
+          <h3>Variables del día</h3>
+          <p class="variables-nota">Cálculos de las 12Z de cada estación. Se guardan siempre: aquí quedan todos los días.</p>
+          <div class="variables-fila">
+            <label for="sel-dia-variables">Día:</label>
+            <select id="sel-dia-variables"></select>
+          </div>
+          <p class="estaciones-estado" id="estado-variables">Cargando las variables…</p>
+          <div class="lista-avisos" id="lista-variables"></div>
+        </div>
       </div>
     </section>
 
@@ -2993,6 +3015,83 @@
             });
         }
 
+        // ---------- Variables del día (v28, Henry 5 dic 2026) ----------
+        // Las escribe Henry a diario en una hoja, una por estación, y
+        // manda la foto: Muse lee los números y los guarda en
+        // variables.json. SE GUARDAN SIEMPRE: cada día nuevo se añade
+        // y los días anteriores quedan; aquí se elige el día.
+        // Lista del 1 al 15: del 1 al 10 van solo con su número (el 6
+        // es la lluvia en 24 h, único dato de lluvia); 11 humedad
+        // máxima, 12 humedad mínima, 13 nubosidad (entero, sin coma;
+        // a veces va antes o después del punto de rocío), 14 punto
+        // de rocío, 15 consumo (solo algunas estaciones). Cuando
+        // Henry averigüe qué es cada número del 1 al 10, se les pone
+        // su nombre en ETIQUETA_VARIABLE.
+        var ETIQUETA_VARIABLE = { 6: "Lluvia 24 h", 11: "Humedad máxima", 12: "Humedad mínima", 13: "Nubosidad", 14: "Punto de rocío", 15: "Consumo" };
+        var UNIDAD_VARIABLE = { 6: "mm", 11: "%", 12: "%", 14: "°C" };
+        var datosVariables = null;
+        var diaVariables = null;
+        function estadoVariables(texto) {
+          var el = document.getElementById("estado-variables");
+          if (el) el.textContent = texto;
+        }
+        function pintarVariables() {
+          var sel = document.getElementById("sel-dia-variables");
+          var lista = document.getElementById("lista-variables");
+          if (!sel || !lista) return;
+          var dias = (datosVariables && Array.isArray(datosVariables.dias)) ? datosVariables.dias : [];
+          if (!dias.length) {
+            sel.innerHTML = "";
+            sel.style.display = "none";
+            estadoVariables("Aún no hay variables guardadas. En cuanto lleguen las de un día, quedan guardadas aquí para siempre.");
+            lista.innerHTML = "";
+            return;
+          }
+          sel.style.display = "";
+          var fechas = dias.map(function (d) { return d.fecha; }).sort().reverse();
+          if (!diaVariables || fechas.indexOf(diaVariables) === -1) diaVariables = fechas[0];
+          sel.innerHTML = fechas.map(function (f) {
+            return '<option value="' + escapar(f) + '"' + (f === diaVariables ? " selected" : "") + ">" + escapar(fechaBonita(f)) + "</option>";
+          }).join("");
+          var dia = null;
+          dias.forEach(function (d) { if (d.fecha === diaVariables) dia = d; });
+          var estaciones = (dia && Array.isArray(dia.estaciones)) ? dia.estaciones : [];
+          estadoVariables("Variables del " + fechaBonita(diaVariables) + " · " + estaciones.length + (estaciones.length === 1 ? " estación" : " estaciones") + " · Se guardan siempre");
+          var h = "";
+          estaciones.slice().sort(function (a, b) { return String(a.id || "") < String(b.id || "") ? -1 : 1; }).forEach(function (e) {
+            var nombre = NOMBRE_EST[e.id] || e.nombre || e.id;
+            var items = (Array.isArray(e.items) ? e.items : []).slice().sort(function (a, b) { return (a.n || 0) - (b.n || 0); });
+            h += '<article class="aviso-item"><h4>' + escapar(nombre) + "</h4>";
+            if (!items.length) {
+              h += "<p>Sin variables este día.</p>";
+            } else {
+              h += '<table class="variables-tabla"><tbody>';
+              items.forEach(function (it) {
+                var n = it.n;
+                var etiqueta = it.etiqueta || ETIQUETA_VARIABLE[n];
+                var rotulo = etiqueta ? (n + " · " + etiqueta) : String(n);
+                var unidad = it.unidad || UNIDAD_VARIABLE[n] || "";
+                h += "<tr><td>" + escapar(rotulo) + "</td><td>" + escapar(it.valor) + (unidad ? " " + escapar(unidad) : "") + "</td></tr>";
+              });
+              h += "</tbody></table>";
+            }
+            h += "</article>";
+          });
+          lista.innerHTML = h;
+        }
+        function cargarVariables() {
+          var sel = document.getElementById("sel-dia-variables");
+          if (sel && !sel.onchange) sel.onchange = function () { diaVariables = sel.value; pintarVariables(); };
+          estadoVariables("Cargando las variables…");
+          fetch("variables.json", { cache: "no-store" })
+            .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+            .then(function (j) { datosVariables = j; pintarVariables(); })
+            .catch(function () {
+              datosVariables = { dias: [] };
+              pintarVariables();
+            });
+        }
+
         // ---------- Regla de archivos ----------
         var archivosPintados = false;
         function pintarArchivos(manifiesto) {
@@ -3193,6 +3292,7 @@
 
         // ---------- Arranque ----------
         cargarEstaciones(false);
+        cargarVariables();
         cargarArchivos();
         setInterval(function () {
           if (document.visibilityState === "visible") cargarEstaciones(false);
@@ -3202,16 +3302,16 @@
         });
         window.addEventListener("load", function () { if (!archivosPintados) cargarArchivos(); });
         var bAct = document.getElementById("btn-actualizar-estaciones");
-        if (bAct) bAct.addEventListener("click", function () { cargarEstaciones(true); });
+        if (bAct) bAct.addEventListener("click", function () { cargarEstaciones(true); cargarVariables(); });
         var btnEst = document.querySelector('[data-vista="vista-estaciones"]');
-        if (btnEst) btnEst.addEventListener("click", function () { setTimeout(function () { cargarEstaciones(false); }, 250); });
+        if (btnEst) btnEst.addEventListener("click", function () { setTimeout(function () { cargarEstaciones(false); cargarVariables(); }, 250); });
         var btnRec = document.querySelector('[data-vista="vista-records"]');
         if (btnRec) btnRec.addEventListener("click", function () { setTimeout(function () { cargarRecords(); }, 250); });
         if (window.ServiciosPinar && window.ServiciosPinar.abrirVista) {
           var abrirOriginal = window.ServiciosPinar.abrirVista;
           window.ServiciosPinar.abrirVista = function (id) {
             abrirOriginal(id);
-            if (id === "vista-estaciones") cargarEstaciones(false);
+            if (id === "vista-estaciones") { cargarEstaciones(false); cargarVariables(); }
             if (id === "vista-records") cargarRecords();
           };
         }
