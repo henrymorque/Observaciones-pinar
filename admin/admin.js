@@ -5,7 +5,7 @@
    las vistas de mapas, línea de tiempo, temperatura conjunta,
    observado vs pronóstico y turno; "Buscar" y "Descargas" se unieron
    en "Todas las observaciones" (lista por fila, filtros y descarga
-   de lo elegido). Quedan 16 vistas.
+   de lo elegido). Quedan 17 vistas (CAMBIO 35: Récords, 5 dic 2026).
    Los datos vienen del repositorio de GitHub (API de GitHub): cada
    observación es un archivo JSON en datos/<fecha>/. Si no hay
    conexión, se muestran los últimos datos guardados en este navegador
@@ -1514,6 +1514,240 @@ function renderNotas() {
     String(o.hora_utc).padStart(2, "0") + ":00 UTC (" + HORA_CUBA(o.hora_utc) + " Cuba) · " + o.fecha + "</span></div>").join("");
 }
 
+/* ---------------- Récords (CAMBIO 35, 5 dic 2026, Minato) ----------------
+   A petición de Henry: la misma base de datos de valores extremos y
+   récords que la app Servicios Meteorológicos (record.json, generada del
+   Excel que manda Henry). Se carga bajo demanda al abrir la sección,
+   primero de la carpeta de la app (../servicios-meteorologicos/
+   record.json) y, si eso falla, de la copia local admin/record.json:
+   esa copia hay que mantenerla sincronizada cuando Henry mande el Excel
+   actualizado. Al abrir una estación se compara el día elegido con sus
+   récords mensual y anual, con los mismos criterios que
+   revisar_records.py: tMax/tMin (o temp si faltan), última lluvia 24 h
+   reportada, pMar máx/mín. Un valor SOLO supera el récord si es
+   estrictamente mayor (máximos) o menor (mínimos); igualarlo no es
+   romperlo. La racha y la lluvia máxima mensual no se pueden sacar de
+   las observaciones del día, así que no se comparan. NUNCA se escribe
+   en record.json desde aquí: un récord roto solo entra cuando Henry lo
+   confirma. */
+const URL_RECORDS_APP = "../servicios-meteorologicos/record.json";
+const URL_RECORDS_LOCAL = "record.json";
+let datosRecords = null;
+let estacionRecords = null; // código de estación ("78310"...)
+let variableRecords = "temp_max";
+const VARIABLES_RECORD = [
+  { id: "temp_max", titulo: "Temperatura máxima", corto: "Temp. máx.", unidad: "°C", tipo: "max" },
+  { id: "temp_min", titulo: "Temperatura mínima", corto: "Temp. mín.", unidad: "°C", tipo: "min" },
+  { id: "lluvia_24h", titulo: "Lluvia máxima en 24 horas", corto: "Lluvia 24 h", unidad: "mm", tipo: "max" },
+  { id: "lluvia_mensual_max", titulo: "Lluvia máxima mensual", corto: "Lluvia mensual", unidad: "mm", tipo: "max" },
+  { id: "racha_viento", titulo: "Racha máxima de viento", corto: "Racha", unidad: "km/h", tipo: "max" },
+  { id: "presion_mar_max", titulo: "Presión máxima (nivel del mar)", corto: "Pres. mar máx.", unidad: "hPa", tipo: "max" },
+  { id: "presion_mar_min", titulo: "Presión mínima (nivel del mar)", corto: "Pres. mar mín.", unidad: "hPa", tipo: "min" },
+  { id: "presion_est_max", titulo: "Presión máxima (nivel de estación)", corto: "Pres. est. máx.", unidad: "hPa", tipo: "max" },
+  { id: "presion_est_min", titulo: "Presión mínima (nivel de estación)", corto: "Pres. est. mín.", unidad: "hPa", tipo: "min" },
+];
+const CHECKS_RECORD = [
+  { id: "temp_max", tipo: "max" },
+  { id: "temp_min", tipo: "min" },
+  { id: "lluvia_24h", tipo: "max" },
+  { id: "presion_mar_max", tipo: "max" },
+  { id: "presion_mar_min", tipo: "min" },
+];
+const MESES_CORTO = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
+
+function fmtValorRecord(v, unidad) {
+  if (v === null || v === undefined) return "sin dato";
+  const n = (typeof v === "number" && Math.abs(v - Math.round(v)) > 0.001) ? (Math.round(v * 10) / 10) : v;
+  return String(n).replace(".", ",") + " " + unidad;
+}
+function fmtFechaRecord(f, dudoso) {
+  if (f) return f;
+  return dudoso ? "fecha por confirmar" : "sin fecha";
+}
+// Un dato de una observación: primero el campo guardado (o.datos) y, si
+// falta (archivos viejos), lo decodificado (o.dec).
+function datoObs(o, campo) {
+  const x = o.datos || {};
+  if (x[campo] != null) return x[campo];
+  const d = o.dec || {}, s1 = d.sec1 || {};
+  if (campo === "temp") return s1.temp;
+  if (campo === "pMar") return s1.pMar;
+  return d[campo]; // tMax, tMin, lluvia24h
+}
+// Resumen del día para una estación (mismos criterios que
+// revisar_records.py): tMax/tMin (o temp si faltan), última lluvia 24 h
+// reportada, pMar máx/mín. Solo con datos que existen de verdad.
+function resumenDiaRecords(lista, cod) {
+  const obs = (lista || []).filter((o) => o.estacion === cod);
+  const tmax = [], tmin = [], temp = [], ll = [], pm = [];
+  obs.forEach((o) => {
+    const t = datoObs(o, "temp"); if (t != null) temp.push(+t);
+    const a = datoObs(o, "tMax"); if (a != null) tmax.push(+a);
+    const b = datoObs(o, "tMin"); if (b != null) tmin.push(+b);
+    const l = datoObs(o, "lluvia24h"); if (l != null) ll.push({ v: +l, h: o.hora_utc });
+    const p = datoObs(o, "pMar"); if (p != null) pm.push(+p);
+  });
+  const r = { n: obs.length };
+  const fMax = tmax.length ? tmax : temp;
+  const fMin = tmin.length ? tmin : temp;
+  if (fMax.length) r.temp_max = Math.max.apply(null, fMax);
+  if (fMin.length) r.temp_min = Math.min.apply(null, fMin);
+  if (ll.length) { ll.sort((x, y) => x.h - y.h); r.lluvia_24h = ll[ll.length - 1].v; }
+  if (pm.length) { r.presion_mar_max = Math.max.apply(null, pm); r.presion_mar_min = Math.min.apply(null, pm); }
+  return r;
+}
+// Compara el resumen del día con los récords mensual y anual de la
+// estación para el mes dado. Por variable devuelve { valor, roto:
+// "anual"|"mensual"|null, anterior, mensual, anual }. Primero se mira
+// el anual y, si no se rompe, el mensual.
+function compararRecordDia(resumen, est, mes) {
+  const out = {};
+  CHECKS_RECORD.forEach((c) => {
+    if (resumen[c.id] == null) return;
+    const rec = est.records[c.id];
+    if (!rec) return;
+    const mensual = rec.mensual ? rec.mensual[mes - 1] : null;
+    const anual = rec.anual || null;
+    let roto = null, anterior = null;
+    const supera = (valor, ref) => ref != null && ((c.tipo === "max" && valor > ref) || (c.tipo === "min" && valor < ref));
+    if (anual && supera(resumen[c.id], anual.valor)) { roto = "anual"; anterior = anual; }
+    else if (mensual && supera(resumen[c.id], mensual.valor)) { roto = "mensual"; anterior = mensual; }
+    out[c.id] = { valor: resumen[c.id], roto, anterior, mensual, anual };
+  });
+  return out;
+}
+async function cargarRecords() {
+  if (datosRecords) return datosRecords;
+  const urls = [URL_RECORDS_APP, URL_RECORDS_LOCAL];
+  for (let i = 0; i < urls.length; i++) {
+    try {
+      const r = await fetch(urls[i], { cache: "no-store" });
+      if (!r.ok) continue;
+      datosRecords = await r.json();
+      return datosRecords;
+    } catch (e) { /* prueba la siguiente ruta */ }
+  }
+  return null;
+}
+async function renderRecords() {
+  const estado = $("record-estado");
+  if (!datosRecords) {
+    if (estado) estado.textContent = "Cargando los récords…";
+    await cargarRecords();
+    if (!datosRecords) {
+      if (estado) estado.textContent = "No se pudieron cargar los récords. Revisa la conexión y vuelve a abrir Récords.";
+      $("record-dia").innerHTML = "";
+      $("record-tarjetas").innerHTML = "";
+      $("record-tabla-mensual").innerHTML = "";
+      $("record-tabla-promedios").innerHTML = "";
+      return;
+    }
+    if (!estacionRecords) estacionRecords = datosRecords.estaciones[0].codigo;
+  }
+  pintarRecords();
+}
+function pintarRecords() {
+  const est = datosRecords.estaciones.find((e) => e.codigo === estacionRecords) || datosRecords.estaciones[0];
+  estacionRecords = est.codigo;
+  // Píldoras de estación.
+  const sel = $("record-selector");
+  sel.innerHTML = "";
+  datosRecords.estaciones.forEach((e) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (e.codigo === estacionRecords ? " activo" : "");
+    b.textContent = e.corto;
+    b.addEventListener("click", () => { estacionRecords = e.codigo; pintarRecords(); });
+    sel.appendChild(b);
+  });
+  $("record-estado").textContent = est.nombre + " · base de datos actualizada en " + (datosRecords.actualizacion || "—") + " · día " + fechaSel;
+  // Comparación con el día elegido.
+  const mes = Number(fechaSel.slice(5, 7));
+  const resumen = resumenDiaRecords(datosDia, est.codigo);
+  const comp = compararRecordDia(resumen, est, mes);
+  const rotos = Object.keys(comp).filter((k) => comp[k].roto);
+  let diaHTML = "";
+  if (!resumen.n) {
+    diaHTML = '<p class="ayuda">Sin observaciones de ' + esc(est.nombre) + " el " + esc(fechaSel) + " todavía.</p>";
+  } else {
+    if (rotos.length) {
+      diaHTML += rotos.map((k) => {
+        const v = VARIABLES_RECORD.find((x) => x.id === k);
+        const c = comp[k];
+        return '<div class="aviso-roto">¡Récord roto hoy en ' + esc(est.nombre) + "! " + esc(v.titulo) + ": " + esc(fmtValorRecord(c.valor, v.unidad)) +
+          " (récord " + (c.roto === "anual" ? "anual" : "mensual") + " anterior: " + esc(fmtValorRecord(c.anterior.valor, v.unidad)) +
+          (c.anterior.fecha ? " el " + esc(c.anterior.fecha) : "") + ").</div>";
+      }).join("");
+    } else {
+      diaHTML += '<p class="ayuda">Hoy no se rompió ningún récord en ' + esc(est.nombre) + ".</p>";
+    }
+    const filas = Object.keys(comp).map((k) => {
+      const v = VARIABLES_RECORD.find((x) => x.id === k);
+      const c = comp[k];
+      const fila = [esc(v.titulo), esc(fmtValorRecord(c.valor, v.unidad)),
+        c.mensual ? esc(fmtValorRecord(c.mensual.valor, v.unidad)) : "sin dato",
+        c.anual ? esc(fmtValorRecord(c.anual.valor, v.unidad)) : "sin dato"];
+      if (c.roto) fila._roto = true;
+      return fila;
+    });
+    diaHTML += tablaHTML(["Variable", "Hoy (" + esc(fechaSel) + ")", "Récord del mes", "Récord anual"], filas,
+      (f) => (f._roto ? "fila-roto" : ""));
+  }
+  $("record-dia").innerHTML = diaHTML;
+  // Tarjetas de récord anual.
+  let h = "";
+  VARIABLES_RECORD.forEach((v) => {
+    const rec = est.records[v.id];
+    if (!rec) return;
+    const an = rec.anual;
+    const clase = v.tipo === "max" ? "maximo" : "minimo";
+    const roto = comp[v.id] && comp[v.id].roto;
+    let valor = an ? fmtValorRecord(an.valor, v.unidad) : "sin dato";
+    if (an && an.direccion) valor += " · " + an.direccion;
+    h += '<article class="record-tarjeta ' + clase + (roto ? " roto" : "") + '">' +
+      '<p class="record-etiqueta">' + esc(v.titulo) + "</p>" +
+      '<p class="record-valor">' + esc(valor) + "</p>" +
+      '<p class="record-fecha' + (an && an.dudoso ? " dudoso" : "") + '">' + esc(fmtFechaRecord(an && an.fecha, an && an.dudoso)) + "</p>" +
+      '<p class="record-periodo">Periodo ' + esc(rec.periodo || "") + "</p>" +
+      (roto ? '<p class="record-hoy">¡Récord roto hoy! ' + esc(fmtValorRecord(comp[v.id].valor, v.unidad)) + "</p>" : "") +
+      "</article>";
+  });
+  $("record-tarjetas").innerHTML = h;
+  // Píldoras de variable y tabla de récords por mes.
+  const varSel = $("record-var-selector");
+  varSel.innerHTML = "";
+  VARIABLES_RECORD.forEach((v) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (v.id === variableRecords ? " activo" : "");
+    b.textContent = v.corto;
+    b.addEventListener("click", () => { variableRecords = v.id; pintarRecords(); });
+    varSel.appendChild(b);
+  });
+  const recVar = est.records[variableRecords];
+  if (recVar && recVar.mensual) {
+    const filas = recVar.mensual.map((m, i) => {
+      const esAnual = recVar.anual && m.valor != null && m.valor === recVar.anual.valor;
+      let valMes = fmtValorRecord(m.valor, recVar.unidad);
+      if (m.direccion) valMes += " · " + m.direccion;
+      const fila = [MESES_CORTO[i], esc(valMes), esc(fmtFechaRecord(m.fecha, m.dudoso))];
+      if (esAnual) fila._anual = true;
+      return fila;
+    });
+    $("record-tabla-mensual").innerHTML = tablaHTML(["Mes", "Valor", "Fecha"], filas,
+      (f) => (f._anual ? "record-resaltado" : ""));
+  }
+  // Tabla de promedios mensuales.
+  if (est.promedios && est.promedios.temp_media && est.promedios.lluvia_promedio && est.promedios.humedad_promedio) {
+    const tm = est.promedios.temp_media, ll = est.promedios.lluvia_promedio, hu = est.promedios.humedad_promedio;
+    const filas = [];
+    for (let i = 0; i < 12; i++) {
+      filas.push([MESES_CORTO[i], esc(fmtValorRecord(tm.mensual[i], tm.unidad)), esc(fmtValorRecord(ll.mensual[i], ll.unidad)), esc(fmtValorRecord(hu.mensual[i], hu.unidad))]);
+    }
+    $("record-tabla-promedios").innerHTML = tablaHTML(["Mes", "Temp. media", "Lluvia prom.", "Humedad prom."], filas);
+  }
+}
+
 /* ---------------- Descargas (se hacen en este navegador) ---------------- */
 function cambioConSignoJS(s1) {
   // El grupo 5appp guarda la magnitud; el signo lo da 'a':
@@ -1572,10 +1806,10 @@ async function cargarRango(desde, hasta, estacion) {
 // 28 nov 2026: se quitaron las vistas de mapas, línea de tiempo,
 // temperatura conjunta, observado vs pronóstico y turno. "Buscar" y
 // "Descargas" se unieron en "observaciones": una lista, filtros y
-// descarga de lo elegido. Quedan 16 vistas.
+// descarga de lo elegido. Quedan 17 vistas (CAMBIO 35: Récords).
 // 29 nov 2026 (Minato, CAMBIO 12): el MENÚ muestra solo las 8 que eligió
 // Henry (ultimas, alertas, ver-codigo, lluvia24, archivo, sospechosos,
-// notas, sin-conexion). Las 16 secciones y sus renders siguen intactos
+// notas, sin-conexion). Las 17 secciones y sus renders siguen intactos
 // porque el Archivo salta a "observaciones" y ahí se borra.
 const RENDER = {
   "ultimas": renderUltimas, "atrasadas": renderAtrasadas,
@@ -1585,7 +1819,7 @@ const RENDER = {
   "sin-conexion": renderCache, "comparar": renderComparar,
   "alertas": renderAlertas, "pronostico": renderPronostico,
   "archivo": renderArchivo, "sospechosos": renderSospechosos,
-  "notas": renderNotas,
+  "notas": renderNotas, "records": renderRecords,
   "calendario": renderCalendario, "estadistica-mes": renderEstadisticaMes,
 };
 const VISTAS_NOMBRES = {
@@ -1598,6 +1832,7 @@ const VISTAS_NOMBRES = {
   "alertas": "Alertas", "pronostico": "Pronóstico del día",
   "archivo": "Días y archivos", "sospechosos": "Datos sospechosos",
   "notas": "Notas",
+  "records": "Récords",
   "calendario": "Calendario del mes",
   "estadistica-mes": "Estadística del mes",
 };

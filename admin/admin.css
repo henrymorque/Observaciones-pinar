@@ -249,6 +249,30 @@ html[data-tema="oscuro"] .mini-barra { background: #27405e; }
 }
 .btn-mini-copiar:hover { background: var(--chip-fondo); }
 
+/* ---------- Récords (CAMBIO 35, 5 dic 2026) ---------- */
+.record-tarjeta {
+  background: var(--tarjeta); border: 1px solid var(--borde);
+  border-left: 5px solid var(--acento); border-radius: 20px;
+  box-shadow: var(--sombra); padding: 18px;
+}
+.record-tarjeta.maximo { border-left-color: var(--rojo); }
+.record-tarjeta.minimo { border-left-color: var(--verde); }
+.record-tarjeta.roto { border-color: var(--rojo); box-shadow: 0 0 0 2px var(--rojo), var(--sombra); }
+.record-etiqueta { margin: 0 0 4px; font-size: 14px; font-weight: 800; color: var(--gris); }
+.record-valor { margin: 0; font-size: 40px; font-weight: 800; line-height: 1.1; color: var(--texto); letter-spacing: -.5px; }
+.record-valor small { font-size: 18px; font-weight: 600; }
+.record-fecha { margin: 6px 0 0; font-size: 14px; font-weight: 700; color: var(--gris); }
+.record-fecha.dudoso { color: var(--rojo); }
+.record-periodo { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: var(--gris); }
+.record-hoy { margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--rojo); }
+.aviso-roto {
+  background: var(--rojo-claro); border: 1.5px solid var(--rojo);
+  border-left: 6px solid var(--rojo); padding: 12px 14px; border-radius: 12px;
+  font-weight: 700; margin-bottom: 14px; box-shadow: var(--sombra);
+}
+tr.record-resaltado td { color: var(--rojo); font-weight: 700; }
+tr.fila-roto td { background: var(--rojo-claro); font-weight: 700; }
+
 /* ---------- Tablas ---------- */
 .tabla-scroll { overflow: auto; max-height: 72vh; border-radius: 16px; box-shadow: var(--sombra); border: 1px solid var(--borde); }
 .tabla-scroll table { margin: 0; }

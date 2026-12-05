@@ -104,6 +104,11 @@
         <span class="tp-titulo">Sin conexión</span>
         <span class="tp-sub">Los datos guardados en este teléfono</span>
       </button>
+      <button class="tarjeta-panel" data-vista="records">
+        <img decoding="async" src="panel-records.jpg" alt="Trofeo dorado sobre fondo azul marino">
+        <span class="tp-titulo">Récords</span>
+        <span class="tp-sub">Los valores más altos y más bajos de cada estación</span>
+      </button>
     </div>
   </section>
 
@@ -360,6 +365,32 @@
       <input type="search" id="buscador-notas" placeholder="Buscar en las notas…" aria-label="Buscar en las notas">
     </div>
     <div id="lista-notas"></div>
+  </section>
+
+  <!-- CAMBIO 35 (5 dic 2026, Minato): sección Récords, a petición de
+       Henry. Misma base de datos que la app Servicios Meteorológicos
+       (record.json): 9 récords anuales por estación, récords por mes y
+       promedios mensuales. Al abrir una estación se compara el día
+       elegido con sus récords y, si hoy se rompió alguno, sale marcado.
+       Solo se comparan datos que existen de verdad en las observaciones
+       del día; la racha y la lluvia máxima mensual no se pueden sacar
+       del día, así que no se comparan. -->
+  <section class="vista" id="vista-records" hidden>
+    <h2>Récords de las estaciones</h2>
+    <p class="ayuda">Valores extremos y promedios por estaciones, de la base de datos del Centro Meteorológico Provincial. Si en el día elegido se rompió un récord, sale marcado en rojo.</p>
+    <label>Estación</label>
+    <div class="chips" id="record-selector"></div>
+    <p class="ayuda" id="record-estado">Cargando los récords…</p>
+    <div id="record-dia"></div>
+    <div id="record-tarjetas" class="tarjetas-estaciones"></div>
+    <h3>Récords por mes</h3>
+    <p class="ayuda">Elige una variable para ver sus 12 récords mensuales. El mes del récord anual va en rojo. Donde dice «fecha por confirmar» es porque la fecha del Excel no cuadra y está pendiente de confirmar.</p>
+    <div class="chips" id="record-var-selector"></div>
+    <div id="record-tabla-mensual"></div>
+    <h3>Promedios mensuales</h3>
+    <p class="ayuda">Temperatura media, lluvia promedio y humedad promedio de cada mes.</p>
+    <div id="record-tabla-promedios"></div>
+    <p class="ayuda">Fuente: base de datos del Centro Meteorológico Provincial (valores extremos y promedios por estaciones).</p>
   </section>
 
 </main>
