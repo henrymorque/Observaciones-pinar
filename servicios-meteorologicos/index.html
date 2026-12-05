@@ -1093,7 +1093,7 @@
         </div>
         <h3 class="doc-subtitulo">Archivos de la app</h3>
         <p class="ajustes-nota">Regla de archivos: todo archivo de 1 MB o más se borra a los 7 días de subido, y su descarga desaparece de la app. Los archivos de menos de 1 MB no se borran.</p>
-        <p class="ajustes-nota" id="version-app">Versión de la app: v15 · 4 de diciembre de 2026</p>
+        <p class="ajustes-nota" id="version-app">Versión de la app: v16 · 4 de diciembre de 2026</p>
         <div class="lista-avisos" id="lista-archivos"></div>
       </div>
     </section>
@@ -1818,12 +1818,10 @@
       // - Al tocar una notificación, la app se abre en la sección que
       //   toca (mañana, 5 días, ciclones, frente frío, lluvia o avisos).
       (function () {
-        // App ID de OneSignal (Web Push). VACÍO = push en segundo plano
-        // pendiente. Pasos para activarlo: crear cuenta gratuita en
-        // onesignal.com, crear una app de tipo Web Push con la dirección
-        // https://henrymorque.github.io, copiar su App ID y pegarlo aquí
-        // entre las comillas. Nunca pegar aquí la REST API Key.
-        var ONESIGNAL_APP_ID = "";
+        // App ID de OneSignal (Web Push). Puesto el 4 dic 2026, de la app
+        // "Servicios Meteorológicos Pinar del Río" creada por Henry en
+        // OneSignal. Nunca pegar aquí la REST API Key.
+        var ONESIGNAL_APP_ID = "464990d0-f9ff-4040-bc45-273c6b0c57a1";
         var CLAVE_PREFS = "spn-notif-v1";
         var TIPOS = [
           { id: "manana", nombre: "Pronóstico para mañana", desc: "Cuando llegue el pronóstico de mañana, con su resumen.", vista: "vista-manana" },
