@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
   <head>
-    <!-- v30 -->
+    <!-- v31 -->
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
@@ -2466,6 +2466,14 @@
         // los tipos): si no, al abrir la app de nuevo el teléfono se
         // daría de baja solo y se perdería la reserva.
         function reservarNombre(id, listo, fallo) {
+          // Si el sistema de notificaciones no responde (p. ej. el
+          // SDK de OneSignal no cargó), no quedarse colgado en
+          // «Comprobando…»: fallar a los 30 s para poder reintentar.
+          var terminado = false;
+          var listoOrig = listo, falloOrig = fallo;
+          listo = function () { if (terminado) return; terminado = true; listoOrig(); };
+          fallo = function () { if (terminado) return; terminado = true; falloOrig(); };
+          setTimeout(function () { fallo(); }, 30000);
           if (!ONESIGNAL_APP_ID) { fallo(); return; }
           function conPermiso() {
             prefs.activadas = true;
@@ -2668,6 +2676,7 @@
           if (window.ServiciosPinar && window.ServiciosPinar.abrirVistaPendiente) window.ServiciosPinar.abrirVistaPendiente();
         }
         function pedirPermisoYReservar(t) {
+          ponerEstado("Activando notificaciones…");
           if (window.ServiciosPinar && window.ServiciosPinar.reservarNombre) {
             window.ServiciosPinar.reservarNombre(t.id, function () {
               // Si este teléfono ya tenía otro nombre reservado (tocó
