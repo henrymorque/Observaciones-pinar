@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="es">
   <head>
+    <!-- v21 -->
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
@@ -30,7 +31,10 @@
          del texto «Pinar del Río» y negro #080808 del texto INSMET.
          Fondos en blanco (v20, 5 dic 2026, lo pidió Henry): el fondo
          ya no es lavanda; las tarjetas blancas se marcan con borde y
-         sombra algo más fuertes. */
+         sombra algo más fuertes.
+         Sin textos mecánicos (v21, 5 dic 2026, lo pidió Henry): fuera
+         la regla de archivos y la versión visible; Notificaciones con
+         un solo interruptor estilo iOS. */
       :root {
         color-scheme: light dark;
         --sky-1: #ffffff;
@@ -627,13 +631,6 @@
         .archivo-botones { display: grid; grid-template-columns: 1fr 1fr; }
         .archivo-botones .principal { grid-column: 1 / -1; }
       }
-      .archivo-regla {
-        margin: 0.5rem 0 0;
-        font-size: 0.85rem;
-        font-weight: 700;
-        color: var(--ink-soft);
-        line-height: 1.45;
-      }
       .estaciones-estado { font-size: 0.92rem; font-weight: 700; color: var(--ink-soft); line-height: 1.5; margin: 0.9rem 0 0; }
       .estaciones-acciones { margin-top: 0.7rem; }
       /* ---------- Visor de imagen grande ---------- */
@@ -755,37 +752,21 @@
         padding: 1.1rem 1.2rem;
         margin-bottom: 1rem;
       }
-      .ajustes-estado p { margin: 0 0 0.6rem; font-weight: 700; line-height: 1.5; }
-      .ajustes-estado p:last-child { margin-bottom: 0; }
-      .ajustes-botones { display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.8rem; }
-      .fila-ajuste {
-        display: flex;
-        align-items: center;
-        gap: 0.8rem;
-        background: var(--card);
-        border: 1px solid var(--card-edge);
-        border-radius: 16px;
-        box-shadow: var(--shadow);
-        padding: 0.8rem 1rem;
-        margin-bottom: 0.55rem;
-      }
-      .fila-ajuste .txt { flex: 1; min-width: 0; }
-      .fila-ajuste .txt strong { display: block; font-weight: 900; line-height: 1.3; }
-      .fila-ajuste .txt span { font-size: 0.88rem; font-weight: 600; color: var(--ink-soft); line-height: 1.35; display: block; }
-      .interruptor { position: relative; flex: none; width: 52px; height: 30px; }
-      .interruptor input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-      .interruptor i {
-        position: absolute; inset: 0; border-radius: 999px;
-        background: var(--pista); transition: background 0.2s ease;
-      }
-      .interruptor i::after {
-        content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px;
-        border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.3);
-        transition: transform 0.2s ease;
-      }
-      .interruptor input:checked + i { background: var(--accent); }
-      .interruptor input:checked + i::after { transform: translateX(22px); }
-      .interruptor input:focus-visible + i { outline: 3px solid var(--accent); outline-offset: 2px; }
+      /* Un solo interruptor de notificaciones (v21, lo pidió Henry):
+         fila grande tocable con el interruptor estilo iOS: pastilla
+         con la bolita que se desliza, verde #34c759 encendido, gris
+         apagado. Se ve igual en modo claro y en modo oscuro. */
+      .fila-notif { display: flex; align-items: center; gap: 0.9rem; cursor: pointer; }
+      .fila-notif:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 14px; }
+      .fila-notif-icono { flex: none; width: 48px; height: 48px; border-radius: 14px; background: var(--chip); color: var(--accent); display: flex; align-items: center; justify-content: center; }
+      .fila-notif-icono svg { width: 26px; height: 26px; }
+      .fila-notif-txt { flex: 1; min-width: 0; }
+      .fila-notif-txt strong { display: block; font-size: 1.12rem; font-weight: 900; color: var(--ink); line-height: 1.3; }
+      .fila-notif-txt span { display: block; font-size: 0.92rem; font-weight: 700; color: var(--ink-soft); line-height: 1.35; }
+      .interruptor-ios { position: relative; flex: none; width: 64px; height: 36px; border-radius: 999px; background: #c6c6cb; transition: background 0.2s ease; }
+      .interruptor-ios i { position: absolute; top: 3px; left: 3px; width: 30px; height: 30px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.3); transition: transform 0.2s ease; }
+      .fila-notif.encendido .interruptor-ios { background: #34c759; }
+      .fila-notif.encendido .interruptor-ios i { transform: translateX(28px); }
       .ajustes-nota { font-size: 0.88rem; font-weight: 700; color: var(--ink-soft); line-height: 1.5; margin: 0.9rem 0 0; }
       @media (prefers-reduced-motion: reduce) {
         #splash.play .splash-logo, #splash.play .splash-nombre, #splash.play .splash-barra, #splash.play .splash-toca, #splash.play .splash-entrar { animation: none; }
@@ -1111,8 +1092,6 @@
           <p>A medida que se publiquen pronósticos y avisos, quedarán guardados aquí por fecha para consultarlos cuando se necesiten.</p>
         </div>
         <h3 class="doc-subtitulo">Archivos de la app</h3>
-        <p class="ajustes-nota">Regla de archivos: todo archivo de 1 MB o más se borra a los 7 días de subido, y su descarga desaparece de la app. Los archivos de menos de 1 MB no se borran.</p>
-        <p class="ajustes-nota" id="version-app">Versión de la app: v20 · 5 de diciembre de 2026</p>
         <div class="lista-avisos" id="lista-archivos"></div>
       </div>
     </section>
@@ -1130,21 +1109,16 @@
           <span class="icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
           <div>
             <h2>Notificaciones</h2>
-            <p>Avisos por tipo, también con la app cerrada</p>
+            <p>También con la app cerrada</p>
           </div>
         </div>
         <div class="ajustes-estado" id="estado-notif">
-          <p id="texto-estado-notif">Comprobando el permiso de notificaciones…</p>
-          <div class="ajustes-botones">
-            <button class="btn-descarga principal" id="btn-activar-notif" type="button">Activar notificaciones</button>
-            <button class="btn-descarga" id="btn-probar-notif" type="button">Probar una notificación</button>
-            <button class="btn-descarga" id="btn-comprobar-avisos" type="button">Comprobar avisos ahora</button>
+          <div class="fila-notif" id="fila-interruptor-notif" role="switch" tabindex="0" aria-checked="false" aria-label="Notificaciones">
+            <span class="fila-notif-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+            <span class="fila-notif-txt"><strong>Notificaciones</strong><span id="texto-estado-notif">Desactivadas</span></span>
+            <span class="interruptor-ios" aria-hidden="true"><i></i></span>
           </div>
-          <p class="ajustes-nota" id="texto-ultima-revision">Última revisión de avisos: todavía no se ha revisado.</p>
         </div>
-        <div id="lista-tipos"></div>
-        <p class="ajustes-nota">Con la app cerrada, la notificación llega por el servicio de push (OneSignal). Si arriba dice que este teléfono NO está suscrito, toca «Activar notificaciones». Los avisos también se muestran en cuanto abres la app, y en Android Chrome la app intenta revisarlos en segundo plano cada cierto tiempo (no es inmediato). Los interruptores de abajo controlan qué avisos te llegan.</p>
-        <p class="ajustes-nota" id="texto-push-fondo">Push en segundo plano: pendiente de activar.</p>
       </div>
     </section>
 
@@ -1931,62 +1905,22 @@
           if (!("Notification" in window)) return "no-compatible";
           return Notification.permission;
         }
-        function pintarEstado() {
+        // Un solo interruptor (v21, lo pidió Henry): lo que se muestra
+        // es la suscripción REAL de OneSignal, no solo el permiso del
+        // navegador. Encendido = el teléfono está suscrito de verdad.
+        function pintarEstadoNotif() {
+          var fila = document.getElementById("fila-interruptor-notif");
           var txt = document.getElementById("texto-estado-notif");
-          var btn = document.getElementById("btn-activar-notif");
-          var fondo = document.getElementById("texto-push-fondo");
-          if (!txt) return;
+          if (!fila || !txt) return;
           var p = estadoPermiso();
-          if (p === "granted") {
-            // El permiso del navegador NO es la suscripción: hay que
-            // mirar si OneSignal lo tiene suscrito de verdad.
-            if (oneSignalError) {
-              txt.textContent = "Permiso concedido, pero OneSignal no se pudo iniciar (" + oneSignalError + "). Toca «Activar notificaciones» para reintentar.";
-              if (btn) { btn.textContent = "Reintentar suscripción"; btn.disabled = false; }
-            } else if (suscritoOneSignal === true) {
-              txt.textContent = "Notificaciones activadas en este teléfono. Abajo elige qué avisos quieres recibir.";
-              if (btn) { btn.textContent = "Notificaciones activadas"; btn.disabled = true; }
-            } else if (suscritoOneSignal === false) {
-              txt.textContent = "Permiso concedido, pero este teléfono todavía NO está suscrito al push. Toca «Activar notificaciones» para suscribirte.";
-              if (btn) { btn.textContent = "Activar notificaciones"; btn.disabled = false; }
-            } else {
-              txt.textContent = "Notificaciones activadas en este teléfono. Comprobando la suscripción al push…";
-              if (btn) { btn.textContent = "Activar notificaciones"; btn.disabled = false; }
-            }
-          } else if (p === "denied") {
-            txt.textContent = "Las notificaciones están bloqueadas en este teléfono. Para activarlas, abre los ajustes del navegador o de la app, busca Permisos y activa Notificaciones.";
-            if (btn) { btn.textContent = "Activar notificaciones"; btn.disabled = false; }
-          } else if (p === "no-compatible") {
-            txt.textContent = "Este navegador no admite notificaciones. Abre la app en Chrome para activarlas.";
-            if (btn) btn.disabled = true;
-          } else {
-            txt.textContent = "Las notificaciones están apagadas. Toca «Activar notificaciones» y acepta el permiso del teléfono.";
-            if (btn) { btn.textContent = "Activar notificaciones"; btn.disabled = false; }
-          }
-          if (fondo) {
-            if (!ONESIGNAL_APP_ID) fondo.textContent = "Push en segundo plano: pendiente de activar. Falta crear la cuenta gratuita de OneSignal y poner su App ID en la app.";
-            else if (oneSignalError) fondo.textContent = "Push en segundo plano: error de OneSignal (" + oneSignalError + ").";
-            else if (suscritoOneSignal === true) fondo.textContent = "Push en segundo plano: activado (OneSignal). Este teléfono está suscrito.";
-            else if (suscritoOneSignal === false) fondo.textContent = "Push en segundo plano: activado (OneSignal). Este teléfono NO está suscrito todavía.";
-            else fondo.textContent = "Push en segundo plano: activado (OneSignal). Comprobando la suscripción…";
-          }
-        }
-        function pintarTipos() {
-          var cont = document.getElementById("lista-tipos");
-          if (!cont) return;
-          var h = "";
-          TIPOS.forEach(function (t) {
-            h += '<label class="fila-ajuste"><span class="txt"><strong>' + escapar(t.nombre) + '</strong><span>' + escapar(t.desc) + '</span></span>' +
-              '<span class="interruptor"><input type="checkbox" data-tipo="' + t.id + '"' + (prefs.tipos[t.id] ? " checked" : "") + ' aria-label="' + escapar(t.nombre) + '"><i></i></span></label>';
-          });
-          cont.innerHTML = h;
-          cont.querySelectorAll("input[data-tipo]").forEach(function (input) {
-            input.addEventListener("change", function () {
-              prefs.tipos[input.getAttribute("data-tipo")] = input.checked;
-              guardarPrefs();
-              sincronizarEtiquetasOneSignal();
-            });
-          });
+          var encendido = suscritoOneSignal === true;
+          fila.classList.toggle("encendido", encendido);
+          fila.setAttribute("aria-checked", encendido ? "true" : "false");
+          if (encendido) txt.textContent = "Activadas";
+          else if (oneSignalError) txt.textContent = "No se pudo activar. Toca de nuevo.";
+          else if (p === "denied") txt.textContent = "Bloqueadas en este teléfono.";
+          else if (p === "no-compatible") txt.textContent = "Este teléfono no admite notificaciones.";
+          else txt.textContent = "Desactivadas";
         }
         function pintarPuntos() {
           var porTipo = {};
@@ -2036,32 +1970,44 @@
             try { new Notification(titulo, { body: cuerpo }); } catch (e) {}
           }
         }
-        function activarNotificaciones() {
-          if (!("Notification" in window)) { pintarEstado(); return; }
-          if (Notification.permission === "granted") {
+        // Encender el interruptor: pide el permiso del teléfono si
+        // hace falta, hace el optIn de OneSignal y activa TODOS los
+        // tipos a la vez (sus 7 etiquetas tipo_*).
+        function activarTodosLosTipos() {
+          TIPOS.forEach(function (t) { prefs.tipos[t.id] = true; });
+          guardarPrefs();
+          sincronizarEtiquetasOneSignal();
+        }
+        function encenderNotificaciones() {
+          if (!("Notification" in window)) { pintarEstadoNotif(); return; }
+          function alConceder() {
             prefs.activadas = true;
             guardarPrefs();
             registrarRevisionFondo();
+            activarTodosLosTipos();
             suscribirOneSignal();
-            sincronizarEtiquetasOneSignal();
-            pintarEstado();
-            return;
+            mostrarLocal("Notificaciones activadas", "Ya te avisaremos cuando llegue un pronóstico o un aviso.", "vista-notificaciones");
+            pintarEstadoNotif();
           }
+          if (Notification.permission === "granted") { alConceder(); return; }
           Notification.requestPermission().then(function (permiso) {
-            if (permiso === "granted") {
-              prefs.activadas = true;
-              guardarPrefs();
-              registrarRevisionFondo();
-              suscribirOneSignal();
-              sincronizarEtiquetasOneSignal();
-              mostrarLocal("Notificaciones activadas", "Ya te avisaremos cuando llegue un pronóstico o un aviso.", "vista-notificaciones");
-            }
-            pintarEstado();
-          }).catch(function () { pintarEstado(); });
+            if (permiso === "granted") alConceder();
+            else pintarEstadoNotif();
+          }).catch(function () { pintarEstadoNotif(); });
         }
-        function probarNotificacion() {
-          if (estadoPermiso() !== "granted") { activarNotificaciones(); return; }
-          mostrarLocal("Prueba · Pronóstico para mañana", "Calor y aislados chubascos. Máx 30 °C, mín 22 °C. (Esto es solo una prueba)", "vista-manana");
+        // Apagar el interruptor: optOut de OneSignal y desactiva
+        // todos los tipos (se quitan sus etiquetas tipo_*).
+        function apagarNotificaciones() {
+          prefs.activadas = false;
+          TIPOS.forEach(function (t) { prefs.tipos[t.id] = false; });
+          guardarPrefs();
+          desuscribirOneSignal();
+          sincronizarEtiquetasOneSignal();
+          pintarEstadoNotif();
+        }
+        function alTocarInterruptorNotif() {
+          if (suscritoOneSignal === true) apagarNotificaciones();
+          else encenderNotificaciones();
         }
         var revisando = false;
         function revisarAvisos(manual) {
@@ -2082,12 +2028,8 @@
             if (lista.length) guardarPrefs();
             pintarListas(lista);
             nuevos.forEach(function (av) { mostrarLocal(av.titulo || "Aviso", av.cuerpo || "", vistaDeTipo(av.tipo)); });
-            var ult = document.getElementById("texto-ultima-revision");
-            if (ult) ult.textContent = "Última revisión de avisos: " + new Date().toLocaleString("es-ES") + (lista.length ? " · " + lista.length + " aviso(s) en total." : " · sin avisos nuevos.");
           }).catch(function () {
             revisando = false;
-            var ult = document.getElementById("texto-ultima-revision");
-            if (ult && manual) ult.textContent = "No se pudo revisar los avisos ahora (sin conexión). Inténtalo de nuevo al abrir la app.";
           });
         }
         function registrarRevisionFondo() {
@@ -2111,26 +2053,60 @@
               var prom = sub.optIn();
               if (prom && prom.then) {
                 prom.then(function () {
-                  try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
+                  // Solo vale si el usuario sigue queriendo las
+                  // notificaciones: si apagó el interruptor mientras
+                  // el optIn estaba en curso, no se vuelve a encender.
+                  if (prefs.activadas) {
+                    try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
+                    if (suscritoOneSignal === true) oneSignalError = null;
+                  }
                   sincronizarEtiquetasOneSignal();
-                  pintarEstado();
+                  pintarEstadoNotif();
                 }).catch(function (err) {
                   oneSignalError = err && err.message ? err.message : "no se pudo suscribir";
-                  pintarEstado();
+                  pintarEstadoNotif();
                 });
               } else {
-                try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
-                pintarEstado();
+                if (prefs.activadas) {
+                  try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
+                  if (suscritoOneSignal === true) oneSignalError = null;
+                }
+                pintarEstadoNotif();
               }
             } catch (err) {
               oneSignalError = err && err.message ? err.message : "no se pudo suscribir";
-              pintarEstado();
+              pintarEstadoNotif();
             }
+          });
+        }
+        // Lo contrario de suscribirOneSignal: deja de recibir el push.
+        function desuscribirOneSignal() {
+          if (!ONESIGNAL_APP_ID) return;
+          suscritoOneSignal = false;
+          window.OneSignalDeferred = window.OneSignalDeferred || [];
+          window.OneSignalDeferred.push(function (OneSignal) {
+            try {
+              var sub = OneSignal.User && OneSignal.User.PushSubscription;
+              if (sub && sub.optOut) {
+                var prom = sub.optOut();
+                if (prom && prom.then) {
+                  prom.then(function () {
+                    try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
+                    pintarEstadoNotif();
+                  }).catch(function () { pintarEstadoNotif(); });
+                  return;
+                }
+                try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
+              }
+            } catch (e) {}
+            pintarEstadoNotif();
           });
         }
         function asegurarSuscripcion() {
           try {
-            if (Notification.permission === "granted") suscribirOneSignal();
+            // Solo si el usuario dejó el interruptor encendido: si lo
+            // apagó, al abrir la app NO se vuelve a suscribir solo.
+            if (prefs.activadas && Notification.permission === "granted") suscribirOneSignal();
           } catch (e) {}
         }
         function iniciarOneSignal() {
@@ -2143,31 +2119,35 @@
             // sitio y daría 404. El scope es la carpeta del worker.
             OneSignal.init({ appId: ONESIGNAL_APP_ID, serviceWorkerPath: "Observaciones-pinar/servicios-meteorologicos/push/OneSignalSDKWorker.js", serviceWorkerParam: { scope: "/Observaciones-pinar/servicios-meteorologicos/push/" } }).then(function () {
               oneSignalListo = true;
+              oneSignalError = null;
               try {
                 var sub = OneSignal.User && OneSignal.User.PushSubscription;
                 if (sub) {
                   try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
                   if (sub.addEventListener) sub.addEventListener("change", function (cambio) {
                     try { suscritoOneSignal = !!(cambio && cambio.current && cambio.current.optedIn); } catch (e) {}
-                    pintarEstado();
+                    pintarEstadoNotif();
                   });
                 }
               } catch (e) {}
+              // Si el usuario apagó el interruptor pero el teléfono
+              // seguía suscrito, se da de baja ahora.
+              if (!prefs.activadas && suscritoOneSignal === true) desuscribirOneSignal();
               sincronizarEtiquetasOneSignal();
               asegurarSuscripcion();
-              pintarEstado();
+              pintarEstadoNotif();
             }).catch(function (err) {
               oneSignalError = err && err.message ? err.message : "no se pudo iniciar";
-              pintarEstado();
+              pintarEstadoNotif();
             });
           });
           var s = document.createElement("script");
           s.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
           s.defer = true;
-          s.onerror = function () { oneSignalError = "no se cargó el SDK de OneSignal"; pintarEstado(); };
+          s.onerror = function () { oneSignalError = "no se cargó el SDK de OneSignal"; pintarEstadoNotif(); };
           document.head.appendChild(s);
           setTimeout(function () {
-            if (!oneSignalListo && !oneSignalError) { oneSignalError = "el SDK de OneSignal no respondió"; pintarEstado(); }
+            if (!oneSignalListo && !oneSignalError) { oneSignalError = "el SDK de OneSignal no respondió"; pintarEstadoNotif(); }
           }, 15000);
         }
         function sincronizarEtiquetasOneSignal() {
@@ -2216,8 +2196,7 @@
           });
         });
         // Arranque de notificaciones
-        pintarEstado();
-        pintarTipos();
+        pintarEstadoNotif();
         espejoIDB();
         registrarRevisionFondo();
         iniciarOneSignal();
@@ -2225,12 +2204,14 @@
         setInterval(function () { if (document.visibilityState === "visible") revisarAvisos(false); }, 5 * 60 * 1000);
         document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") revisarAvisos(false); });
         abrirVistaPendiente();
-        var bAct = document.getElementById("btn-activar-notif");
-        if (bAct) bAct.addEventListener("click", activarNotificaciones);
-        var bPrueba = document.getElementById("btn-probar-notif");
-        if (bPrueba) bPrueba.addEventListener("click", probarNotificacion);
-        var bComp = document.getElementById("btn-comprobar-avisos");
-        if (bComp) bComp.addEventListener("click", function () { revisarAvisos(true); });
+        // Toda la fila del interruptor es tocable, también con teclado.
+        var filaNotif = document.getElementById("fila-interruptor-notif");
+        if (filaNotif) {
+          filaNotif.addEventListener("click", alTocarInterruptorNotif);
+          filaNotif.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); alTocarInterruptorNotif(); }
+          });
+        }
       })();
     </script>
 
@@ -2299,21 +2280,6 @@
         function horaCubaCorta() {
           var d = ahoraCuba();
           return pad2(d.getUTCHours()) + ":" + pad2(d.getUTCMinutes());
-        }
-        function tamanoBonito(bytes) {
-          if (bytes == null) return "";
-          if (bytes >= LIMITE_MB) return num((Math.round(bytes / 104857.6) / 10).toFixed(1)) + " MB";
-          if (bytes >= 1024) return Math.round(bytes / 1024) + " KB";
-          return bytes + " B";
-        }
-        function textoRegla(a) {
-          var t = "Pesa " + tamanoBonito(a.bytes) + " · Subido el " + fechaBonita(a.subido) + ". ";
-          if (a.bytes >= LIMITE_MB) {
-            t += "Se borra el " + fechaBonita(fechaBorrado(a.subido)) + ".";
-          } else {
-            t += "No se borra: pesa menos de 1 MB.";
-          }
-          return t;
         }
         function vencido(a, hoy) {
           if (a.bytes < LIMITE_MB) return false;
@@ -2517,24 +2483,19 @@
           var archivos = (manifiesto && Array.isArray(manifiesto.archivos)) ? manifiesto.archivos : [];
           var porRuta = {};
           archivos.forEach(function (a) { porRuta[a.ruta] = a; });
-          // Fecha en que se borra cada descarga, junto a su botón.
+          // Regla de archivos (Henry): un archivo vencido (1 MB o más
+          // y con más de 7 días) sigue sin mostrar su botón de
+          // descarga. La explicación ya no se muestra en pantalla.
           document.querySelectorAll("a[data-ruta]").forEach(function (enlace) {
             if (enlace.getAttribute("data-regla")) return;
             var a = porRuta[enlace.getAttribute("data-ruta")];
             if (!a) return;
             enlace.setAttribute("data-regla", "1");
+            if (!vencido(a, hoy)) return;
             var bloque = enlace.closest(".archivo");
             if (!bloque) return;
-            var linea = document.createElement("p");
-            linea.className = "archivo-regla";
-            if (vencido(a, hoy)) {
-              linea.textContent = "Eliminado por la regla de 7 días: pesaba " + tamanoBonito(a.bytes) + " y se borraba el " + fechaBonita(fechaBorrado(a.subido)) + ".";
-              var botones = bloque.querySelector(".archivo-botones");
-              if (botones) botones.style.display = "none";
-            } else {
-              linea.textContent = textoRegla(a);
-            }
-            bloque.appendChild(linea);
+            var botones = bloque.querySelector(".archivo-botones");
+            if (botones) botones.style.display = "none";
           });
           // Lista de archivos en Historial: cada tarjeta muestra el
           // nombre limpio del pronóstico (no el nombre crudo del
@@ -2562,12 +2523,6 @@
               h += '<article class="aviso-item" role="button" tabindex="0" data-vista-archivo="' + vistaDeArchivo(a) + '">' +
                 "<h4>" + escapar(tituloLimpio(a)) + "</h4>" +
                 '<p><span class="aviso-formato">' + escapar(formatoDeArchivo(a)) + "</span></p>" +
-                "<p>Pesa " + escapar(tamanoBonito(a.bytes)) + " · Subido el " + escapar(fechaBonita(a.subido)) + "</p>" +
-                '<p class="aviso-meta">' + escapar(vencido(a, hoy)
-                  ? "Se borraba el " + fechaBonita(fechaBorrado(a.subido)) + ": descarga eliminada."
-                  : (a.bytes >= LIMITE_MB
-                    ? "Se borra el " + fechaBonita(fechaBorrado(a.subido)) + "."
-                    : "No se borra: pesa menos de 1 MB.")) + "</p>" +
                 '<p class="aviso-accion">' + (vistaDeArchivo(a) === "vista-avisos" ? "Toca para ver el aviso completo ›" : "Toca para ver el pronóstico completo ›") + '</p></article>';
             });
             if (archivos.length) lista.innerHTML = h;
