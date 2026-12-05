@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
   <head>
-    <!-- v32 -->
+    <!-- v33 -->
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
@@ -1400,7 +1400,11 @@
       (function () {
         var splash = document.getElementById("splash");
         var panel = document.getElementById("panel");
-        var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        // v33: matchMedia puede no existir en navegadores viejos; si
+        // fallara aquí, el bloque entero moriría y la presentación no
+        // se cerraría nunca.
+        var reduceMotion = false;
+        try { reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { reduceMotion = false; }
         var splashDone = false;
         var splashTimer = null;
         var ocultoDesde = null;
@@ -1436,7 +1440,10 @@
               }, 500);
             }
           } catch (e) {
-            try { splash.style.display = "none"; panel.classList.add("visible"); } catch (e2) {}
+            // v33: primero el panel (lo importante), luego esconder la
+            // presentación; si #splash falta, el panel se ve igual.
+            try { if (panel) { panel.classList.add("visible"); panel.setAttribute("aria-hidden", "false"); } } catch (e2) {}
+            try { if (splash) splash.style.display = "none"; } catch (e3) {}
           }
         }
         // Respaldo incondicional: se programa al leer el script y nadie lo
@@ -1492,12 +1499,16 @@
           }
         });
 
-        splash.addEventListener("click", cerrarSplash);
+        // v33: si #splash faltara, estos oyentes no deben tumbar el
+        // resto del bloque (botón atrás, botones del panel, visor).
+        if (splash) {
+          splash.addEventListener("click", cerrarSplash);
+          splash.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cerrarSplash(); }
+          });
+        }
         var btnEntrar = document.getElementById("splash-entrar");
         if (btnEntrar) btnEntrar.addEventListener("click", function (e) { e.stopPropagation(); cerrarSplash(); });
-        splash.addEventListener("keydown", function (e) {
-          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cerrarSplash(); }
-        });
 
         // ---------- Botón atrás del teléfono = botón «Volver» ----------
         // Antes, entrar en una sección no dejaba ninguna entrada en el
@@ -2115,6 +2126,14 @@
         var oneSignalListo = false;
         var oneSignalError = null;
         var suscritoOneSignal = null;
+        // v33: la confirmación "Notificaciones activadas" solo se
+        // muestra cuando el optIn termina bien (antes salía antes de
+        // suscribirse, y mentía si el optIn fallaba o el SDK no cargaba).
+        var pendienteConfirmar = false;
+        // v33: operación en curso ("encender" | "apagar" | null). El
+        // interruptor sigue la operación pendiente, no el estado
+        // asíncrono: dos toques rápidos ya no encienden dos veces.
+        var operacionNotifPendiente = null;
         var CLAVE_PREFS = "spn-notif-v1";
         var TIPOS = [
           { id: "manana", nombre: "Pronóstico para mañana", desc: "Cuando llegue el pronóstico de mañana, con su resumen.", vista: "vista-manana" },
@@ -2188,9 +2207,16 @@
           var encendido = suscritoOneSignal === true;
           fila.classList.toggle("encendido", encendido);
           fila.setAttribute("aria-checked", encendido ? "true" : "false");
-          if (encendido) txt.textContent = "Activadas";
-          else if (oneSignalError) txt.textContent = "No se pudo activar. Toca de nuevo.";
+          // v33: el permiso denegado es lo primero que el usuario
+          // puede arreglar; el error de apagar se muestra aunque el
+          // interruptor siga encendido (el teléfono sigue suscrito); el
+          // error de etiquetas también se muestra aunque esté suscrito
+          // (los avisos por tipo no llegaron a aplicarse).
+          if (encendido && oneSignalError === "no se pudo apagar") txt.textContent = "No se pudo apagar. Toca de nuevo.";
           else if (p === "denied") txt.textContent = "Bloqueadas en este teléfono.";
+          else if (oneSignalError === "etiquetas") txt.textContent = "Avisos por tipo sin aplicar. Toca de nuevo.";
+          else if (encendido) txt.textContent = "Activadas";
+          else if (oneSignalError) txt.textContent = "No se pudo activar. Toca de nuevo.";
           else if (p === "no-compatible") txt.textContent = "Este teléfono no admite notificaciones.";
           else txt.textContent = "Desactivadas";
         }
@@ -2235,12 +2261,43 @@
         function mostrarLocal(titulo, cuerpo, vista) {
           var datos = { vista: vista || "vista-avisos", url: "./index.html?vista=" + (vista || "vista-avisos") };
           if ("serviceWorker" in navigator && navigator.serviceWorker.ready) {
+            // v33: ready sin tiempo máximo dejaba la confirmación sin
+            // salir nunca si el service worker no respondía; a los 5 s
+            // se usa Notification directamente. "resuelto" marca que la
+            // confirmación ya salió por algún camino (si no, saldría dos
+            // veces: por el worker y por el respaldo).
+            var resuelto = false;
+            var t = setTimeout(function () {
+              if (resuelto) return; resuelto = true;
+              try { new Notification(titulo, { body: cuerpo }); } catch (e) {}
+            }, 5000);
             navigator.serviceWorker.ready.then(function (reg) {
+              if (resuelto) return null;
+              clearTimeout(t); // ready respondió: ya no hace falta el respaldo por tiempo
               return reg.showNotification(titulo, { body: cuerpo, icon: "iconos/icon-192.png", badge: "iconos/icon-192.png", tag: "local-" + (vista || "avisos"), data: datos });
-            }).catch(function () { try { new Notification(titulo, { body: cuerpo }); } catch (e) {} });
+            }).then(function () {
+              resuelto = true;
+            }).catch(function () {
+              if (resuelto) return; resuelto = true;
+              try { new Notification(titulo, { body: cuerpo }); } catch (e) {}
+            });
           } else {
             try { new Notification(titulo, { body: cuerpo }); } catch (e) {}
           }
+        }
+        // v33: fetch con tiempo máximo — un fetch colgado no puede
+        // dejar una carga para siempre (revisarAvisos, Estaciones,
+        // Variables, Historial, Récords).
+        function fetchConTiempo(url, opciones, ms) {
+          return new Promise(function (resolver, rechazar) {
+            var hecho = false;
+            var t = setTimeout(function () { if (!hecho) { hecho = true; rechazar(new Error("tiempo de espera agotado")); } }, ms);
+            fetch(url, opciones).then(function (r) {
+              if (hecho) return; hecho = true; clearTimeout(t); resolver(r);
+            }, function (e) {
+              if (hecho) return; hecho = true; clearTimeout(t); rechazar(e);
+            });
+          });
         }
         // Encender el interruptor: pide el permiso del teléfono si
         // hace falta, hace el optIn de OneSignal y activa TODOS los
@@ -2252,24 +2309,28 @@
         }
         function encenderNotificaciones() {
           if (!("Notification" in window)) { pintarEstadoNotif(); return; }
+          operacionNotifPendiente = "encender";
           function alConceder() {
             prefs.activadas = true;
             guardarPrefs();
             registrarRevisionFondo();
             activarTodosLosTipos();
             suscribirOneSignal();
-            mostrarLocal("Notificaciones activadas", "Ya te avisaremos cuando llegue un pronóstico o un aviso.", "vista-notificaciones");
+            // v33: la confirmación ya no sale aquí (antes mentía si el
+            // optIn fallaba); sale solo cuando el optIn termina bien.
+            pendienteConfirmar = true;
             pintarEstadoNotif();
           }
           if (Notification.permission === "granted") { alConceder(); return; }
           Notification.requestPermission().then(function (permiso) {
             if (permiso === "granted") alConceder();
-            else pintarEstadoNotif();
-          }).catch(function () { pintarEstadoNotif(); });
+            else { if (operacionNotifPendiente === "encender") operacionNotifPendiente = null; pintarEstadoNotif(); }
+          }).catch(function () { if (operacionNotifPendiente === "encender") operacionNotifPendiente = null; pintarEstadoNotif(); });
         }
         // Apagar el interruptor: optOut de OneSignal y desactiva
         // todos los tipos (se quitan sus etiquetas tipo_*).
         function apagarNotificaciones() {
+          operacionNotifPendiente = "apagar";
           prefs.activadas = false;
           TIPOS.forEach(function (t) { prefs.tipos[t.id] = false; });
           guardarPrefs();
@@ -2278,6 +2339,11 @@
           pintarEstadoNotif();
         }
         function alTocarInterruptorNotif() {
+          // v33: manda la operación pendiente si la hay (dos toques
+          // rápidos: el segundo cancela el primero); si no, el estado
+          // real del interruptor.
+          if (operacionNotifPendiente === "encender") { apagarNotificaciones(); return; }
+          if (operacionNotifPendiente === "apagar") { encenderNotificaciones(); return; }
           if (suscritoOneSignal === true) apagarNotificaciones();
           else encenderNotificaciones();
         }
@@ -2285,7 +2351,10 @@
         function revisarAvisos(manual) {
           if (revisando) return;
           revisando = true;
-          fetch("avisos.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (feed) {
+          // v33: antes un avisos.json colgado dejaba revisando=true
+          // para siempre y ni el intervalo ni el cambio de visibilidad
+          // volvían a revisar en toda la sesión.
+          fetchConTiempo("avisos.json", { cache: "no-store" }, 40000).then(function (r) { return r.json(); }).then(function (feed) {
             revisando = false;
             var lista = (feed && Array.isArray(feed.avisos)) ? feed.avisos : [];
             ultimoFeed = lista;
@@ -2321,31 +2390,70 @@
           window.OneSignalDeferred.push(function (OneSignal) {
             try {
               var sub = OneSignal.User && OneSignal.User.PushSubscription;
-              if (!sub || !sub.optIn) return;
+              if (!sub || !sub.optIn) { if (operacionNotifPendiente === "encender") operacionNotifPendiente = null; return; }
               var prom = sub.optIn();
               if (prom && prom.then) {
+                // v33: optIn sin tiempo máximo dejaba el interruptor en
+                // "Desactivadas" para siempre si la promesa no se
+                // resolvía; y si resolvía sin suscribir, no decía nada.
+                var resuelto = false;
+                var tOptIn = setTimeout(function () {
+                  if (resuelto) return; resuelto = true;
+                  pendienteConfirmar = false;
+                  if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
+                  oneSignalError = "el sistema de notificaciones no respondió";
+                  pintarEstadoNotif();
+                }, 30000);
                 prom.then(function () {
+                  if (resuelto) return; resuelto = true; clearTimeout(tOptIn);
+                  if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
                   // Solo vale si el usuario sigue queriendo las
                   // notificaciones: si apagó el interruptor mientras
                   // el optIn estaba en curso, no se vuelve a encender.
                   if (prefs.activadas) {
                     try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
-                    if (suscritoOneSignal === true) oneSignalError = null;
+                    if (suscritoOneSignal === true) {
+                      oneSignalError = null;
+                      if (pendienteConfirmar) {
+                        pendienteConfirmar = false;
+                        mostrarLocal("Notificaciones activadas", "Ya te avisaremos cuando llegue un pronóstico o un aviso.", "vista-notificaciones");
+                      }
+                    } else {
+                      oneSignalError = "no se pudo suscribir";
+                    }
+                  } else {
+                    pendienteConfirmar = false;
                   }
                   sincronizarEtiquetasOneSignal();
                   pintarEstadoNotif();
                 }).catch(function (err) {
+                  if (resuelto) return; resuelto = true; clearTimeout(tOptIn);
+                  pendienteConfirmar = false;
+                  if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
                   oneSignalError = err && err.message ? err.message : "no se pudo suscribir";
                   pintarEstadoNotif();
                 });
               } else {
+                if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
                 if (prefs.activadas) {
                   try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
-                  if (suscritoOneSignal === true) oneSignalError = null;
+                  if (suscritoOneSignal === true) {
+                    oneSignalError = null;
+                    if (pendienteConfirmar) {
+                      pendienteConfirmar = false;
+                      mostrarLocal("Notificaciones activadas", "Ya te avisaremos cuando llegue un pronóstico o un aviso.", "vista-notificaciones");
+                    }
+                  } else {
+                    oneSignalError = "no se pudo suscribir";
+                  }
+                } else {
+                  pendienteConfirmar = false;
                 }
                 pintarEstadoNotif();
               }
             } catch (err) {
+              pendienteConfirmar = false;
+              if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
               oneSignalError = err && err.message ? err.message : "no se pudo suscribir";
               pintarEstadoNotif();
             }
@@ -2354,23 +2462,51 @@
         // Lo contrario de suscribirOneSignal: deja de recibir el push.
         function desuscribirOneSignal() {
           if (!ONESIGNAL_APP_ID) return;
+          // v33: antes se ponía suscritoOneSignal=false de forma
+          // optimista y el interruptor decía "Desactivadas" aunque el
+          // optOut fallara: el teléfono seguía recibiendo avisos. Ahora,
+          // si el optOut no termina bien, se vuelve al estado real
+          // (sigue suscrito) y se avisa que no se pudo apagar.
+          var estaba = suscritoOneSignal;
           suscritoOneSignal = false;
           window.OneSignalDeferred = window.OneSignalDeferred || [];
           window.OneSignalDeferred.push(function (OneSignal) {
+            function falloApagar() {
+              suscritoOneSignal = estaba;
+              if (operacionNotifPendiente === "apagar") operacionNotifPendiente = null;
+              oneSignalError = "no se pudo apagar";
+              pintarEstadoNotif();
+            }
             try {
               var sub = OneSignal.User && OneSignal.User.PushSubscription;
               if (sub && sub.optOut) {
                 var prom = sub.optOut();
                 if (prom && prom.then) {
+                  var resuelto = false;
+                  var tOptOut = setTimeout(function () {
+                    if (resuelto) return; resuelto = true; falloApagar();
+                  }, 30000);
                   prom.then(function () {
+                    if (resuelto) return; resuelto = true; clearTimeout(tOptOut);
+                    if (operacionNotifPendiente === "apagar") operacionNotifPendiente = null;
                     try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
                     pintarEstadoNotif();
-                  }).catch(function () { pintarEstadoNotif(); });
+                  }).catch(function () {
+                    if (resuelto) return; resuelto = true; clearTimeout(tOptOut); falloApagar();
+                  });
                   return;
                 }
                 try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
+                if (operacionNotifPendiente === "apagar") operacionNotifPendiente = null;
+              } else {
+                // Sin método optOut no hay forma de darse de baja.
+                falloApagar();
+                return;
               }
-            } catch (e) {}
+            } catch (e) {
+              falloApagar();
+              return;
+            }
             pintarEstadoNotif();
           });
         }
@@ -2420,15 +2556,34 @@
           document.head.appendChild(s);
           setTimeout(function () {
             if (!oneSignalListo && !oneSignalError) { oneSignalError = "el SDK de OneSignal no respondió"; pintarEstadoNotif(); }
-          }, 15000);
+          }, 30000); // v33: antes 15 s; un SDK lento (20 s) mostraba un error transitorio.
         }
         function sincronizarEtiquetasOneSignal() {
           try {
             if (!window.OneSignal || !window.OneSignal.User) return;
+            var fallos = 0;
+            function falloEtiqueta() {
+              // v33: antes un addTag que fallaba no se veía en ningún
+              // lado (el interruptor decía "Activadas" y los avisos
+              // por tipo no llegaban). Ahora se avisa.
+              fallos++;
+              oneSignalError = "etiquetas";
+              pintarEstadoNotif();
+            }
             TIPOS.forEach(function (t) {
-              if (prefs.tipos[t.id]) window.OneSignal.User.addTag("tipo_" + t.id, "1");
-              else window.OneSignal.User.removeTag("tipo_" + t.id);
+              // v33: antes un addTag que lanzara abortaba el bucle y
+              // no se ponía ninguna etiqueta; cada etiqueta va por su
+              // cuenta y un rechazo no se queda sin controlar.
+              try {
+                var r;
+                if (prefs.tipos[t.id]) r = window.OneSignal.User.addTag("tipo_" + t.id, "1");
+                else r = window.OneSignal.User.removeTag("tipo_" + t.id);
+                if (r && r.catch) r.catch(function () { falloEtiqueta(); });
+              } catch (e) { falloEtiqueta(); }
             });
+            // Si ninguna falló, limpiar un error de etiquetas anterior
+            // (una promesa que rechace luego lo volverá a poner).
+            if (fallos === 0 && oneSignalError === "etiquetas") { oneSignalError = null; pintarEstadoNotif(); }
           } catch (e) {}
         }
         // Quitar la reserva de un nombre (v27): si alguien tocó un
@@ -2440,6 +2595,8 @@
             try { if (OneSignal.User) OneSignal.User.removeTag("trabajador_" + id); } catch (e) {}
           });
         }
+        var timerVistaPendiente = null;
+        var vistaPendienteAbierta = null;
         function abrirVistaPendiente() {
           var vista = null;
           try {
@@ -2448,13 +2605,26 @@
             if (!vista && window.location.hash) vista = new URLSearchParams(window.location.hash.slice(1)).get("vista");
           } catch (e) {}
           if (!vista || !document.getElementById(vista)) return;
+          // v33: si esta vista ya se abrió, no volver a abrirla (evita
+          // una segunda entrada en el historial al entrar al panel).
+          if (vistaPendienteAbierta === vista) return;
+          if (timerVistaPendiente) clearInterval(timerVistaPendiente);
           var intentos = 0;
-          var timer = setInterval(function () {
+          timerVistaPendiente = setInterval(function () {
             intentos++;
             var panel = document.getElementById("panel");
-            if ((panel && panel.classList.contains("visible")) || intentos > 20) {
-              clearInterval(timer);
+            if (panel && panel.classList.contains("visible")) {
+              clearInterval(timerVistaPendiente);
+              timerVistaPendiente = null;
+              vistaPendienteAbierta = vista;
               if (window.ServiciosPinar && window.ServiciosPinar.abrirVista) window.ServiciosPinar.abrirVista(vista);
+            } else if (intentos > 20) {
+              // v33: el panel nunca se vio (la puerta de entrada está
+              // delante): NO abrir la vista por encima de la pantalla
+              // de nombre. Al entrar al panel se vuelve a llamar a
+              // esta función y entonces sí se abre.
+              clearInterval(timerVistaPendiente);
+              timerVistaPendiente = null;
             }
           }, 300);
         }
@@ -2681,6 +2851,10 @@
           ponerEstado("Activando notificaciones…");
           if (window.ServiciosPinar && window.ServiciosPinar.reservarNombre) {
             window.ServiciosPinar.reservarNombre(t.id, function () {
+              // v33: limpiar el estado ("Activando notificaciones…")
+              // al terminar; antes quedaba escrito detrás de la
+              // bienvenida para siempre.
+              ponerEstado("");
               // Si este teléfono ya tenía otro nombre reservado (tocó
               // uno, volvió atrás y tocó otro), quitar la etiqueta del
               // anterior para no bloquear dos nombres a la vez.
@@ -2968,12 +3142,27 @@
           return null;
         }
         var cargandoEst = false;
+        // v33: fetch con tiempo máximo (igual que en el bloque de
+        // notificaciones; cada bloque <script> es un ámbito aparte).
+        function fetchConTiempo(url, opciones, ms) {
+          return new Promise(function (resolver, rechazar) {
+            var hecho = false;
+            var t = setTimeout(function () { if (!hecho) { hecho = true; rechazar(new Error("tiempo de espera agotado")); } }, ms);
+            fetch(url, opciones).then(function (r) {
+              if (hecho) return; hecho = true; clearTimeout(t); resolver(r);
+            }, function (e) {
+              if (hecho) return; hecho = true; clearTimeout(t); rechazar(e);
+            });
+          });
+        }
         function cargarEstaciones(manual) {
           if (cargandoEst) return;
           cargandoEst = true;
           var hoy = fechaHoy();
           estadoEstaciones("Actualizando los datos de hoy…");
-          fetch(GH_API + hoy, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" })
+          // v33: antes un listado colgado dejaba cargandoEst=true para
+          // siempre y "Actualizar ahora" no hacía nada en toda la sesión.
+          fetchConTiempo(GH_API + hoy, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" }, 40000)
             .then(function (r) {
               if (r.status === 404) {
                 var err = new Error("sin-datos-hoy");
@@ -2992,8 +3181,10 @@
                 return e && e.type === "file" && /\.json$/i.test(e.name || "");
               });
               if (!archivos.length) return resumenDe([], hoy);
+              // v33: cada archivo con su propio tiempo máximo; antes
+              // un solo archivo colgado bloqueaba todo el resumen.
               return Promise.all(archivos.map(function (a) {
-                return fetch(a.download_url, { cache: "no-store" })
+                return fetchConTiempo(a.download_url, { cache: "no-store" }, 10000)
                   .then(function (r) { return r.ok ? r.json() : null; })
                   .catch(function () { return null; });
               })).then(function (obs) {
@@ -3099,12 +3290,23 @@
           var sel = document.getElementById("sel-dia-variables");
           if (sel && !sel.onchange) sel.onchange = function () { diaVariables = sel.value; pintarVariables(); };
           estadoVariables("Cargando las variables…");
-          fetch("variables.json", { cache: "no-store" })
+          // v33: antes un variables.json colgado dejaba "Cargando…"
+          // para siempre, y un fallo de carga se mostraba como "Aún
+          // no hay variables guardadas", que miente si sí las hay.
+          fetchConTiempo("variables.json", { cache: "no-store" }, 40000)
             .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
             .then(function (j) { datosVariables = j; pintarVariables(); })
             .catch(function () {
-              datosVariables = { dias: [] };
-              pintarVariables();
+              var dias = (datosVariables && Array.isArray(datosVariables.dias)) ? datosVariables.dias : [];
+              if (dias.length) {
+                pintarVariables();
+                estadoVariables("No se pudieron actualizar las variables. Revisa la conexión.");
+              } else {
+                var lista = document.getElementById("lista-variables");
+                if (lista) lista.innerHTML = "";
+                if (sel) sel.style.display = "none";
+                estadoVariables("No se pudieron cargar las variables. Revisa la conexión y vuelve a entrar a Estaciones.");
+              }
             });
         }
 
@@ -3178,7 +3380,9 @@
           archivosPintados = true;
         }
         function cargarArchivos() {
-          fetch("archivos.json", { cache: "no-store" })
+          // v33: antes un archivos.json colgado dejaba Historial sin
+          // lista, sin error y sin reintento.
+          fetchConTiempo("archivos.json", { cache: "no-store" }, 40000)
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (m) { if (m) pintarArchivos(m); else mostrarErrorArchivos(); })
             .catch(function () { mostrarErrorArchivos(); });
@@ -3298,7 +3502,10 @@
         function cargarRecords() {
           if (datosRecords) { pintarRecords(); return; }
           var estado = document.getElementById("record-estado");
-          fetch("record.json", { cache: "no-store" })
+          // v33: antes no había ni texto de carga ni tiempo máximo:
+          // con record.json colgado el estado quedaba vacío y sin tarjetas.
+          if (estado) estado.textContent = "Cargando los récords…";
+          fetchConTiempo("record.json", { cache: "no-store" }, 40000)
             .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
             .then(function (j) { datosRecords = j; pintarRecords(); })
             .catch(function () {

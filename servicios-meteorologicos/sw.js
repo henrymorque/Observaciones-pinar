@@ -29,7 +29,7 @@
    - "periodicsync": en Android Chrome, el navegador puede despertar
      al worker cada cierto tiempo para revisar avisos.json. Es un
      complemento, no es inmediato ni está garantizado. */
-var CACHE = "servicios-pinar-v32";
+var CACHE = "servicios-pinar-v33";
 var SHELL = ["./", "./index.html", "./manifest.json", "./iconos/icon-192.png", "./iconos/icon-512.png"];
 
 self.addEventListener("install", function (e) {
@@ -38,16 +38,25 @@ self.addEventListener("install", function (e) {
       // Un archivo que falle no tumba la instalación entera: antes un solo
       // fallo en addAll dejaba al worker nuevo sin instalarse y el teléfono
       // se quedaba con el worker viejo para siempre.
-      return Promise.all(SHELL.map(function (u) { return c.add(u).catch(function () {}); }));
+      // v33: cada archivo con su propio tiempo máximo; antes un solo
+      // archivo colgado dejaba la instalación pendiente para siempre.
+      return Promise.all(SHELL.map(function (u) {
+        return Promise.race([
+          c.add(u),
+          new Promise(function (res) { setTimeout(function () { res(null); }, 10000); })
+        ]).catch(function () {});
+      }));
     }).then(function () { return self.skipWaiting(); })
   );
 });
 
 self.addEventListener("activate", function (e) {
   e.waitUntil(
+    // v33: antes un caches.keys() o un caches.delete() que rechazara
+    // dejaba la activación fallida y el worker viejo seguía mandando.
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
-    }).then(function () { return self.clients.claim(); })
+      return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k).catch(function () {}); }));
+    }).catch(function () {}).then(function () { return self.clients.claim().catch(function () {}); })
   );
 });
 
@@ -75,28 +84,51 @@ self.addEventListener("fetch", function (e) {
   var esPagina = e.request.mode === "navigate" ||
     url.pathname === "/" || url.pathname.endsWith("/index.html");
   if (esPagina) {
+    // La descarga se guarda en una promesa reutilizable: si la primera
+    // carrera expira a los 8 s, la descarga sigue en curso y el
+    // respaldo la espera a ella en vez de empezar otra (así una red
+    // lenta de 10 s sí llega, y una red colgada no deja respondWith
+    // sin resolver: v33).
+    var descarga = fetch(e.request).then(function (resp) {
+      var copy = resp.clone();
+      caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+      return resp;
+    }).catch(function () { return null; });
     e.respondWith(
       Promise.race([
-        fetch(e.request).then(function (resp) {
-          var copy = resp.clone();
-          caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
-          return resp;
-        }).catch(function () { return null; }),
+        descarga,
         new Promise(function (res) { setTimeout(function () { res(null); }, 8000); })
       ]).then(function (resp) {
         if (resp) return resp;
-        return caches.match(e.request).then(function (r) { return r || fetch(e.request); });
+        return caches.match(e.request).then(function (r) {
+          if (r) return r;
+          return Promise.race([
+            descarga,
+            new Promise(function (res) { setTimeout(function () { res(null); }, 10000); })
+          ]);
+        });
       }).catch(function () { return caches.match(e.request); })
     );
     return;
   }
   e.respondWith(
     caches.match(e.request).then(function (r) {
-      return r || fetch(e.request).then(function (resp) {
-        var copy = resp.clone();
-        caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
-        return resp;
-      }).catch(function () { return caches.match("./index.html"); });
+      if (r) return r;
+      // v33: la descarga con tiempo máximo; antes colgada dejaba
+      // respondWith sin resolver. El respaldo es la caché (si no hay
+      // copia, el recurso falla sin más; antes devolvía index.html
+      // como si fuera el icono, que el navegador no puede usar).
+      return Promise.race([
+        fetch(e.request).then(function (resp) {
+          var copy = resp.clone();
+          caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+          return resp;
+        }),
+        new Promise(function (res) { setTimeout(function () { res(null); }, 10000); })
+      ]).then(function (resp) {
+        if (resp) return resp;
+        return caches.match(e.request);
+      }).catch(function () { return caches.match(e.request); });
     })
   );
 });
@@ -157,20 +189,48 @@ function vistaDeTipo(tipo) {
   return mapa[tipo] || "vista-avisos";
 }
 
+// Copia de los avisos ya vistos en la caché del worker, por si
+// IndexedDB está roto: sin ella, cada sincronización volvería a
+// notificar lo mismo una y otra vez (v33).
+var CLAVE_VISTOS_CACHE = "sw-vistos";
+function leerVistosCache() {
+  return caches.open(CACHE).then(function (c) { return c.match(CLAVE_VISTOS_CACHE); }).then(function (r) {
+    if (!r) return [];
+    return r.json().then(function (j) { return Array.isArray(j) ? j : []; }, function () { return []; });
+  }).catch(function () { return []; });
+}
+function guardarVistosCache(vistos) {
+  try {
+    caches.open(CACHE).then(function (c) { c.put(CLAVE_VISTOS_CACHE, new Response(JSON.stringify(vistos))); }).catch(function () {});
+  } catch (err) {}
+}
+
 function leerPrefsIDB() {
   return new Promise(function (res) {
+    var hecho = false;
+    function salir(p) { if (hecho) return; hecho = true; res(p); }
+    // v33: IndexedDB con tiempo máximo; antes un open colgado dejaba
+    // la sincronización pendiente hasta que el navegador matara al
+    // worker. Si IndexedDB no responde o está roto, se prueban los
+    // vistos guardados en la caché.
+    var t = setTimeout(function () {
+      leerVistosCache().then(function (v) { salir({ tipos: {}, vistos: v || [] }); }, function () { salir({ tipos: {}, vistos: [] }); });
+    }, 5000);
     try {
       var req = indexedDB.open("spn-notif", 1);
       req.onsuccess = function () {
         try {
           var tx = req.result.transaction("kv", "readonly");
           var g = tx.objectStore("kv").get("prefs");
-          g.onsuccess = function () { res(g.result || { tipos: {}, vistos: [] }); };
-          g.onerror = function () { res({ tipos: {}, vistos: [] }); };
-        } catch (err) { res({ tipos: {}, vistos: [] }); }
+          g.onsuccess = function () { clearTimeout(t); salir(g.result || { tipos: {}, vistos: [] }); };
+          g.onerror = function () { clearTimeout(t); salir({ tipos: {}, vistos: [] }); };
+        } catch (err) { clearTimeout(t); salir({ tipos: {}, vistos: [] }); }
       };
-      req.onerror = function () { res({ tipos: {}, vistos: [] }); };
-    } catch (err) { res({ tipos: {}, vistos: [] }); }
+      req.onerror = function () {
+        clearTimeout(t);
+        leerVistosCache().then(function (v) { salir({ tipos: {}, vistos: v || [] }); }, function () { salir({ tipos: {}, vistos: [] }); });
+      };
+    } catch (err) { clearTimeout(t); salir({ tipos: {}, vistos: [] }); }
   });
 }
 
@@ -189,10 +249,19 @@ function guardarVistosIDB(vistos) {
       } catch (err) {}
     };
   } catch (err) {}
+  // v33: guardar también en la caché (ver leerVistosCache).
+  guardarVistosCache(vistos);
 }
 
 function revisarAvisosFondo() {
-  return fetch("avisos.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (feed) {
+  // v33: fetch con tiempo máximo; antes un avisos.json colgado dejaba
+  // la sincronización pendiente hasta que el navegador matara al worker.
+  var conTiempo = Promise.race([
+    fetch("avisos.json", { cache: "no-store" }).then(function (r) { return r.json(); }),
+    new Promise(function (res) { setTimeout(function () { res(null); }, 20000); })
+  ]);
+  return conTiempo.then(function (feed) {
+    if (!feed) return;
     var lista = (feed && Array.isArray(feed.avisos)) ? feed.avisos : [];
     if (!lista.length) return;
     return leerPrefsIDB().then(function (prefs) {
