@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
   <head>
-    <!-- v28 -->
+    <!-- v29 -->
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
@@ -3021,14 +3021,17 @@
         // variables.json. SE GUARDAN SIEMPRE: cada día nuevo se añade
         // y los días anteriores quedan; aquí se elige el día.
         // Lista del 1 al 15: del 1 al 10 van solo con su número (el 6
-        // es la lluvia en 24 h, único dato de lluvia); 11 humedad
-        // máxima, 12 humedad mínima, 13 nubosidad (entero, sin coma;
-        // a veces va antes o después del punto de rocío), 14 punto
-        // de rocío, 15 consumo (solo algunas estaciones). Cuando
-        // Henry averigüe qué es cada número del 1 al 10, se les pone
-        // su nombre en ETIQUETA_VARIABLE.
-        var ETIQUETA_VARIABLE = { 6: "Lluvia 24 h", 11: "Humedad máxima", 12: "Humedad mínima", 13: "Nubosidad", 14: "Punto de rocío", 15: "Consumo" };
-        var UNIDAD_VARIABLE = { 6: "mm", 11: "%", 12: "%", 14: "°C" };
+        // es la lluvia en 24 h, único dato de lluvia); 11 nubosidad
+        // (promedio del día, entero sin coma), 12 humedad máxima, 13
+        // humedad mínima, 14 punto de rocío, 15 consumo (solo algunas
+        // estaciones). El orden de nubosidad y punto de rocío a veces
+        // cambia: manda la etiqueta que trae cada dato en
+        // variables.json, no la posición; este mapa es solo el
+        // respaldo por si un dato viene sin etiqueta. Cuando Henry
+        // averigüe qué es cada número del 1 al 10, se les pone su
+        // nombre en ETIQUETA_VARIABLE.
+        var ETIQUETA_VARIABLE = { 6: "Lluvia 24 h", 11: "Nubosidad", 12: "Humedad máxima", 13: "Humedad mínima", 14: "Punto de rocío", 15: "Consumo" };
+        var UNIDAD_VARIABLE = { 6: "mm", 12: "%", 13: "%", 14: "°C" };
         var datosVariables = null;
         var diaVariables = null;
         function estadoVariables(texto) {
