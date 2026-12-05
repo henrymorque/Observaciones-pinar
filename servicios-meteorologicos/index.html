@@ -1093,7 +1093,7 @@
         </div>
         <h3 class="doc-subtitulo">Archivos de la app</h3>
         <p class="ajustes-nota">Regla de archivos: todo archivo de 1 MB o más se borra a los 7 días de subido, y su descarga desaparece de la app. Los archivos de menos de 1 MB no se borran.</p>
-        <p class="ajustes-nota" id="version-app">Versión de la app: v14 · 4 de diciembre de 2026</p>
+        <p class="ajustes-nota" id="version-app">Versión de la app: v15 · 4 de diciembre de 2026</p>
         <div class="lista-avisos" id="lista-archivos"></div>
       </div>
     </section>
@@ -1241,24 +1241,86 @@
           if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cerrarSplash(); }
         });
 
-        function abrirVistaEl(vista) {
-          if (!vista) return;
-          vista.classList.add("abierta");
-          vista.setAttribute("aria-hidden", "false");
-          vista.scrollTop = 0;
-          document.body.style.overflow = "hidden";
+        // ---------- Botón atrás del teléfono = botón «Volver» ----------
+        // Antes, entrar en una sección no dejaba ninguna entrada en el
+        // historial del navegador: dar atrás (botón del teléfono o gesto
+        // desde el borde) salía de la app entera. Ahora cada sección y el
+        // visor de imágenes dejan su propia entrada, así que atrás hace
+        // exactamente lo mismo que «Volver»: visor → sección, sección →
+        // panel, y solo en el panel sale de la app.
+        // Entradas del historial: {panel:true} (panel principal, URL
+        // limpia), {vista:"vista-..."} (una sección), {visor:true, ...}
+        // (imagen ampliada). La URL lleva ?vista=... solo dentro de una
+        // sección, para que una notificación (?vista=...) siga abriendo
+        // su sección al entrar y el panel no la reabra al recargar.
+        function estadoHistorial() {
+          try { return window.history.state || {}; } catch (e) { return {}; }
         }
-        window.ServiciosPinar = window.ServiciosPinar || {};
-        window.ServiciosPinar.abrirVista = function (id) {
-          abrirVistaEl(document.getElementById(id));
-        };
-        window.ServiciosPinar.cerrarVistas = function () {
+        function cerrarTodasVistas() {
           document.querySelectorAll(".vista.abierta").forEach(function (v) {
             v.classList.remove("abierta");
             v.setAttribute("aria-hidden", "true");
           });
           document.body.style.overflow = "";
+        }
+        function abrirVistaEl(vista, sinHistorial) {
+          if (!vista) return;
+          vista.classList.add("abierta");
+          vista.setAttribute("aria-hidden", "false");
+          vista.scrollTop = 0;
+          document.body.style.overflow = "hidden";
+          if (sinHistorial) return;
+          try {
+            var est = estadoHistorial();
+            if (est.vista === vista.id) return; // ya estamos en esta entrada
+            if (est.vista) {
+              // De una sección a otra (tarjeta de Historial): se
+              // reemplaza la entrada, no se apila otra.
+              history.replaceState({ vista: vista.id }, "", "?vista=" + vista.id);
+            } else {
+              // Del panel a una sección: la entrada del panel queda con
+              // la URL limpia y la sección apila la suya.
+              history.replaceState({ panel: true }, "", "./index.html");
+              history.pushState({ vista: vista.id }, "", "?vista=" + vista.id);
+            }
+          } catch (e) {}
+        }
+        // Atrás del teléfono: si hay una entrada de sección (o de visor)
+        // en el historial, se retrocede a ella; si no la hay, se cierra
+        // directamente para no salir de la app.
+        function volverAtras() {
+          var est = estadoHistorial();
+          if (est.vista || est.visor) {
+            try { history.back(); return; } catch (e) {}
+          }
+          cerrarTodasVistas();
+        }
+        window.ServiciosPinar = window.ServiciosPinar || {};
+        window.ServiciosPinar.abrirVista = function (id) {
+          abrirVistaEl(document.getElementById(id));
         };
+        window.ServiciosPinar.cerrarVistas = cerrarTodasVistas;
+        window.ServiciosPinar.volverAtras = volverAtras;
+        // Al retroceder (o avanzar) en el historial: visor → sección,
+        // sección → panel, y al avanzar se reabre lo que estaba abierto.
+        window.addEventListener("popstate", function (e) {
+          var est = (e && e.state) || {};
+          if (est.visor) {
+            if (window.ServiciosPinar.abrirVisor) window.ServiciosPinar.abrirVisor(est);
+            return;
+          }
+          // Si el visor estaba abierto, al salir de su entrada se cierra.
+          if (window.ServiciosPinar.cerrarVisor) window.ServiciosPinar.cerrarVisor(true);
+          if (est.vista && document.getElementById(est.vista)) {
+            var v = document.getElementById(est.vista);
+            // Si ya está abierta (por ejemplo, al cerrar el visor con su
+            // botón), no se vuelve a abrir: abrirla de nuevo pondría su
+            // desplazamiento arriba y perdería donde estaba el usuario.
+            if (!v.classList.contains("abierta")) abrirVistaEl(v, true);
+          } else {
+            cerrarTodasVistas();
+          }
+        });
 
         // Botones del panel: zoom al tocar y apertura de su vista
         var botones = document.querySelectorAll(".boton-seccion");
@@ -1280,14 +1342,9 @@
         });
 
         document.querySelectorAll("[data-volver]").forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            var vista = btn.closest(".vista");
-            if (vista) {
-              vista.classList.remove("abierta");
-              vista.setAttribute("aria-hidden", "true");
-            }
-            document.body.style.overflow = "";
-          });
+          // «Volver» retrocede en el historial: es lo mismo que el botón
+          // atrás del teléfono y mantiene el historial en orden.
+          btn.addEventListener("click", volverAtras);
         });
 
         document.addEventListener("keydown", function (e) {
@@ -1295,11 +1352,7 @@
             // Si el visor de imagen está abierto, Escape solo lo cierra a él
             var visor = document.getElementById("visor");
             if (visor && visor.classList.contains("abierto")) return;
-            document.querySelectorAll(".vista.abierta").forEach(function (v) {
-              v.classList.remove("abierta");
-              v.setAttribute("aria-hidden", "true");
-            });
-            document.body.style.overflow = "";
+            volverAtras();
           }
         });
       })();
@@ -1667,9 +1720,16 @@
         var visorDescargar = document.getElementById("visor-descargar");
         var visorTitulo = document.getElementById("visor-titulo");
 
-        function abrirVisor(img) {
-          visorImg.src = img.getAttribute("src");
-          visorImg.alt = img.getAttribute("alt") || "";
+        function datosVisorDe(img) {
+          return {
+            src: img.getAttribute("src"),
+            alt: img.getAttribute("alt") || "",
+            nombre: img.getAttribute("data-nombre") || "imagen-pronostico.jpg"
+          };
+        }
+        function mostrarVisor(datos) {
+          visorImg.src = datos.src;
+          visorImg.alt = datos.alt || "";
           visorImg.classList.remove("zoom");
           visorMarco.scrollTop = 0;
           visorMarco.scrollLeft = 0;
@@ -1677,18 +1737,50 @@
           // los documentos: en Android abre la imagen en Chrome
           // (intent://), desde donde sí se puede guardar; en un
           // navegador de verdad es el enlace https con descarga.
-          var absImg = urlAbsoluta(img.getAttribute("src"));
+          var absImg = urlAbsoluta(datos.src);
           visorDescargar.setAttribute("href", absImg);
-            visorDescargar.setAttribute("download", img.getAttribute("data-nombre") || "imagen-pronostico.jpg");
-            visorDescargar.removeAttribute("target");
-          visorTitulo.textContent = img.getAttribute("alt") || "Imagen del pronóstico";
+          visorDescargar.setAttribute("download", datos.nombre || "imagen-pronostico.jpg");
+          visorDescargar.removeAttribute("target");
+          visorTitulo.textContent = datos.alt || "Imagen del pronóstico";
           visor.classList.add("abierto");
           visor.setAttribute("aria-hidden", "false");
         }
-        function cerrarVisor() {
+        function abrirVisor(imgODatos) {
+          // Se puede abrir desde una imagen de la página o desde una
+          // entrada del historial (al avanzar con el botón del teléfono).
+          var esImagen = imgODatos && typeof imgODatos.getAttribute === "function";
+          var datos = esImagen ? datosVisorDe(imgODatos) : {
+            src: imgODatos.src,
+            alt: imgODatos.alt || "",
+            nombre: imgODatos.nombre || "imagen-pronostico.jpg"
+          };
+          mostrarVisor(datos);
+          // El visor deja su propia entrada en el historial: atrás lo
+          // cierra y vuelve a la sección, no sale de la app.
+          try {
+            var est = window.history.state || {};
+            if (!est.visor) history.pushState({ visor: true, src: datos.src, alt: datos.alt, nombre: datos.nombre }, "");
+          } catch (e) {}
+        }
+        function cerrarVisor(desdeHistorial) {
           visor.classList.remove("abierto");
           visor.setAttribute("aria-hidden", "true");
+          // Al cerrar con el botón, el fondo o Escape, también se
+          // retrocede en el historial para no dejar la entrada del
+          // visor colgando: el próximo atrás debe cerrar la sección.
+          // Cuando el cierre viene del propio popstate (atrás del
+          // teléfono), el historial ya retrocedió y no se toca.
+          if (!desdeHistorial) {
+            try {
+              if (window.history.state && window.history.state.visor) history.back();
+            } catch (e) {}
+          }
         }
+        // El botón atrás del teléfono también puede cerrar el visor desde
+        // el manejador de popstate de la navegación principal.
+        window.ServiciosPinar = window.ServiciosPinar || {};
+        window.ServiciosPinar.abrirVisor = abrirVisor;
+        window.ServiciosPinar.cerrarVisor = cerrarVisor;
 
         document.addEventListener("click", function (e) {
           var img = e.target.closest ? e.target.closest("img[data-ampliar]") : null;
