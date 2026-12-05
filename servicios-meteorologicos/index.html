@@ -28,22 +28,24 @@
       /* Colores del logotipo del INSMET (v19, 5 dic 2026): azul marino
          #11106c del arco, rojo #a11f20 de las franjas, verde #287038
          del texto «Pinar del Río» y negro #080808 del texto INSMET.
-         El fondo ya no es celeste: es lavanda claro del marino. */
+         Fondos en blanco (v20, 5 dic 2026, lo pidió Henry): el fondo
+         ya no es lavanda; las tarjetas blancas se marcan con borde y
+         sombra algo más fuertes. */
       :root {
         color-scheme: light dark;
-        --sky-1: #dfe3f8;
-        --sky-2: #eceefb;
-        --sky-3: #f4f5fc;
+        --sky-1: #ffffff;
+        --sky-2: #ffffff;
+        --sky-3: #ffffff;
         --ink: #11106c;
         --ink-soft: #3f3e8a;
         --card: #ffffff;
-        --card-edge: rgba(17, 16, 108, 0.10);
+        --card-edge: rgba(17, 16, 108, 0.16);
         --accent: #1a1890;
         --accent-deep: #0c0b52;
         --chip: #e6e7f8;
-        --shadow: 0 10px 24px rgba(17, 16, 108, 0.16);
-        --shadow-press: 0 4px 10px rgba(17, 16, 108, 0.18);
-        --view-bg: #f4f5fc;
+        --shadow: 0 10px 24px rgba(17, 16, 108, 0.20);
+        --shadow-press: 0 4px 10px rgba(17, 16, 108, 0.22);
+        --view-bg: #ffffff;
         --rojo: #a11f20;
         --rojo-halo: rgba(161, 31, 32, 0.25);
         --verde: #287038;
@@ -1110,7 +1112,7 @@
         </div>
         <h3 class="doc-subtitulo">Archivos de la app</h3>
         <p class="ajustes-nota">Regla de archivos: todo archivo de 1 MB o más se borra a los 7 días de subido, y su descarga desaparece de la app. Los archivos de menos de 1 MB no se borran.</p>
-        <p class="ajustes-nota" id="version-app">Versión de la app: v19 · 5 de diciembre de 2026</p>
+        <p class="ajustes-nota" id="version-app">Versión de la app: v20 · 5 de diciembre de 2026</p>
         <div class="lista-avisos" id="lista-archivos"></div>
       </div>
     </section>
