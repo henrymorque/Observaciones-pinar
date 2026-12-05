@@ -1,0 +1,222 @@
+/* Servicios Meteorológicos Pinar del Río — service worker.
+   Guarda la pantalla principal para que Chrome ofrezca instalar la app.
+   Los documentos (Word/PDF) y avisos.json siempre se bajan de la red,
+   nunca de la caché, para que cada pronóstico nuevo llegue tal cual.
+   Lo mismo vale para archivos.json (regla de archivos, fase 4) y para
+   las consultas a GitHub de los datos del admin (fase 4): son de otro
+   La imagen del frente frío (imagen-frente-frio.jpg) también es siempre
+   de la red: Henry la cambia a diario y no debe quedarse vieja en la caché.
+   origen y el worker no las toca, para que el dato del día no se quede
+   viejo en la caché.
+   La página principal (index.html) también es SIEMPRE de la red cuando
+   hay conexión (network-first): con cache-first, un teléfono que ya
+   tenía guardada la versión vieja seguía viendo el Estaciones viejo
+   («Sin datos todavía», sin botón Actualizar) aunque en GitHub ya
+   estuviera la versión nueva. Solo sin conexión se usa la copia
+   guardada.
+
+   Notificaciones (fase 3):
+   - "push": la recibe solo cuando un emisor Web Push se la manda al
+     teléfono. GitHub Pages no tiene emisor: el emisor es OneSignal
+     (cuenta gratuita, App ID en la app) o un Worker con claves VAPID.
+     Sin emisor configurado, este evento simplemente no se dispara.
+     OJO (4 dic 2026): el worker de OneSignal (push/) tiene su propio
+     scope ("./push/") y NO comparte este scope: un scope solo admite
+     un worker, y con el mismo scope se reemplazaban el uno al otro.
+   - "notificationclick": al tocar la notificación, abre la app en la
+     sección que toca (mañana, 5 días, ciclones, frente frío, lluvia
+     o avisos), y si ya está abierta, le avisa para que abra esa vista.
+   - "periodicsync": en Android Chrome, el navegador puede despertar
+     al worker cada cierto tiempo para revisar avisos.json. Es un
+     complemento, no es inmediato ni está garantizado. */
+var CACHE = "servicios-pinar-v22";
+var SHELL = ["./", "./index.html", "./manifest.json", "./iconos/icon-192.png", "./iconos/icon-512.png"];
+
+self.addEventListener("install", function (e) {
+  e.waitUntil(
+    caches.open(CACHE).then(function (c) {
+      // Un archivo que falle no tumba la instalación entera: antes un solo
+      // fallo en addAll dejaba al worker nuevo sin instalarse y el teléfono
+      // se quedaba con el worker viejo para siempre.
+      return Promise.all(SHELL.map(function (u) { return c.add(u).catch(function () {}); }));
+    }).then(function () { return self.skipWaiting(); })
+  );
+});
+
+self.addEventListener("activate", function (e) {
+  e.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    }).then(function () { return self.clients.claim(); })
+  );
+});
+
+self.addEventListener("fetch", function (e) {
+  if (e.request.method !== "GET") return;
+  var url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return; // GitHub (datos del admin): siempre fresco, sin caché
+  if (url.pathname.indexOf("/documentos/") !== -1) return; // documentos: siempre de la red
+  if (url.pathname.indexOf("avisos.json") !== -1) return; // avisos: siempre frescos
+  if (url.pathname.indexOf("archivos.json") !== -1) return; // regla de archivos: siempre fresca
+  if (url.pathname.indexOf("imagen-frente-frio.jpg") !== -1) return; // mapa del frente: siempre fresco, Henry lo cambia a diario
+  if (url.pathname.indexOf("lluvia-") !== -1) return; // mapas de lluvia (GFS/ECMWF): siempre frescos, se cambian a diario con cada corrida nueva
+  if (url.pathname.indexOf("OneSignalSDKWorker.js") !== -1) return;
+  // La página principal: SIEMPRE de la red si hay conexión (network-first).
+  // Con cache-first, un teléfono con la versión vieja guardada seguía
+  // viendo el Estaciones viejo aunque en GitHub ya estuviera la nueva.
+  // Solo sin conexión se usa la copia guardada.
+  // Con límite de 8 segundos: sin límite, una descarga colgada en una red
+  // lenta dejaba la app instalada atascada en la pantalla del logo sin
+  // pintar nada; a los 8 s se usa la copia guardada.
+  var esPagina = e.request.mode === "navigate" ||
+    url.pathname === "/" || url.pathname.endsWith("/index.html");
+  if (esPagina) {
+    e.respondWith(
+      Promise.race([
+        fetch(e.request).then(function (resp) {
+          var copy = resp.clone();
+          caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+          return resp;
+        }).catch(function () { return null; }),
+        new Promise(function (res) { setTimeout(function () { res(null); }, 8000); })
+      ]).then(function (resp) {
+        if (resp) return resp;
+        return caches.match(e.request).then(function (r) { return r || fetch(e.request); });
+      }).catch(function () { return caches.match(e.request); })
+    );
+    return;
+  }
+  e.respondWith(
+    caches.match(e.request).then(function (r) {
+      return r || fetch(e.request).then(function (resp) {
+        var copy = resp.clone();
+        caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+        return resp;
+      }).catch(function () { return caches.match("./index.html"); });
+    })
+  );
+});
+
+// ---------- Notificación push (llega con la app cerrada) ----------
+self.addEventListener("push", function (e) {
+  var d = { titulo: "Servicios Meteorológicos Pinar del Río", cuerpo: "", vista: "vista-avisos", tag: "aviso" };
+  try {
+    if (e.data) {
+      var j = e.data.json();
+      if (j.titulo) d.titulo = j.titulo;
+      if (j.cuerpo) d.cuerpo = j.cuerpo;
+      if (j.body) d.cuerpo = j.body;
+      if (j.vista) d.vista = j.vista;
+      if (j.tag) d.tag = j.tag;
+    }
+  } catch (err) {
+    try { if (e.data) d.cuerpo = e.data.text(); } catch (err2) {}
+  }
+  var url = "./index.html?vista=" + d.vista;
+  e.waitUntil(self.registration.showNotification(d.titulo, {
+    body: d.cuerpo,
+    icon: "iconos/icon-192.png",
+    badge: "iconos/icon-192.png",
+    tag: d.tag,
+    data: { vista: d.vista, url: url }
+  }));
+});
+
+// ---------- Al tocar la notificación, abrir su sección ----------
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  var datos = e.notification.data || {};
+  var vista = datos.vista || "vista-avisos";
+  var url = datos.url || ("./index.html?vista=" + vista);
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (lista) {
+      for (var i = 0; i < lista.length; i++) {
+        var c = lista[i];
+        if (c.url.indexOf("servicios-meteorologicos") !== -1) {
+          c.postMessage({ vista: vista });
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    })
+  );
+});
+
+// ---------- Revisión en segundo plano (Android Chrome) ----------
+self.addEventListener("periodicsync", function (e) {
+  if (e.tag !== "revisar-avisos") return;
+  e.waitUntil(revisarAvisosFondo());
+});
+
+function vistaDeTipo(tipo) {
+  var mapa = { manana: "vista-manana", cinco: "vista-5dias", ciclones: "vista-ciclones", frente: "vista-frente", lluvia: "vista-lluvia", avisos: "vista-avisos", estaciones: "vista-estaciones" };
+  return mapa[tipo] || "vista-avisos";
+}
+
+function leerPrefsIDB() {
+  return new Promise(function (res) {
+    try {
+      var req = indexedDB.open("spn-notif", 1);
+      req.onsuccess = function () {
+        try {
+          var tx = req.result.transaction("kv", "readonly");
+          var g = tx.objectStore("kv").get("prefs");
+          g.onsuccess = function () { res(g.result || { tipos: {}, vistos: [] }); };
+          g.onerror = function () { res({ tipos: {}, vistos: [] }); };
+        } catch (err) { res({ tipos: {}, vistos: [] }); }
+      };
+      req.onerror = function () { res({ tipos: {}, vistos: [] }); };
+    } catch (err) { res({ tipos: {}, vistos: [] }); }
+  });
+}
+
+function guardarVistosIDB(vistos) {
+  try {
+    var req = indexedDB.open("spn-notif", 1);
+    req.onsuccess = function () {
+      try {
+        var tx = req.result.transaction("kv", "readwrite");
+        var g = tx.objectStore("kv").get("prefs");
+        g.onsuccess = function () {
+          var p = g.result || { tipos: {}, vistos: [] };
+          p.vistos = vistos;
+          tx.objectStore("kv").put(p, "prefs");
+        };
+      } catch (err) {}
+    };
+  } catch (err) {}
+}
+
+function revisarAvisosFondo() {
+  return fetch("avisos.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (feed) {
+    var lista = (feed && Array.isArray(feed.avisos)) ? feed.avisos : [];
+    if (!lista.length) return;
+    return leerPrefsIDB().then(function (prefs) {
+      var vistos = prefs.vistos || [];
+      var tipos = prefs.tipos || {};
+      var ahora = Date.now();
+      var nuevos = [];
+      lista.forEach(function (av) {
+        if (!av || !av.id || !av.tipo) return;
+        if (vistos.indexOf(av.id) !== -1) return;
+        if (tipos[av.tipo] === false) return;
+        var ts = av.ts || 0;
+        if (ts && ahora - ts > 12 * 60 * 60 * 1000) return;
+        nuevos.push(av);
+        vistos.push(av.id);
+      });
+      if (!nuevos.length) return;
+      guardarVistosIDB(vistos);
+      var promesas = nuevos.slice(0, 3).map(function (av) {
+        return self.registration.showNotification(av.titulo || "Aviso", {
+          body: av.cuerpo || "",
+          icon: "iconos/icon-192.png",
+          badge: "iconos/icon-192.png",
+          tag: "aviso-" + av.id,
+          data: { vista: vistaDeTipo(av.tipo), url: "./index.html?vista=" + vistaDeTipo(av.tipo) }
+        });
+      });
+      return Promise.all(promesas);
+    });
+  }).catch(function () {});
+}
