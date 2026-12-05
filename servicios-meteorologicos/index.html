@@ -1093,7 +1093,7 @@
         </div>
         <h3 class="doc-subtitulo">Archivos de la app</h3>
         <p class="ajustes-nota">Regla de archivos: todo archivo de 1 MB o más se borra a los 7 días de subido, y su descarga desaparece de la app. Los archivos de menos de 1 MB no se borran.</p>
-        <p class="ajustes-nota" id="version-app">Versión de la app: v16 · 4 de diciembre de 2026</p>
+        <p class="ajustes-nota" id="version-app">Versión de la app: v17 · 4 de diciembre de 2026</p>
         <div class="lista-avisos" id="lista-archivos"></div>
       </div>
     </section>
@@ -1124,7 +1124,7 @@
           <p class="ajustes-nota" id="texto-ultima-revision">Última revisión de avisos: todavía no se ha revisado.</p>
         </div>
         <div id="lista-tipos"></div>
-        <p class="ajustes-nota">Con la app cerrada, la notificación solo puede llegar si está activado el servicio de push. Hoy eso está pendiente: falta crear la cuenta gratuita de OneSignal y poner su App ID en la app. Mientras tanto, los avisos se muestran en cuanto abres la app, y en Android Chrome la app intenta revisarlos en segundo plano cada cierto tiempo (no es inmediato). Los interruptores de abajo controlan qué avisos te llegan.</p>
+        <p class="ajustes-nota">Con la app cerrada, la notificación llega por el servicio de push (OneSignal). Si arriba dice que este teléfono NO está suscrito, toca «Activar notificaciones». Los avisos también se muestran en cuanto abres la app, y en Android Chrome la app intenta revisarlos en segundo plano cada cierto tiempo (no es inmediato). Los interruptores de abajo controlan qué avisos te llegan.</p>
         <p class="ajustes-nota" id="texto-push-fondo">Push en segundo plano: pendiente de activar.</p>
       </div>
     </section>
@@ -1811,10 +1811,21 @@
       //   y muestra la notificación en el teléfono. Eso funciona hoy.
       // - Con la app CERRADA, la única forma es Web Push: hace falta un
       //   emisor con claves VAPID que despierte al teléfono. GitHub Pages
-      //   no tiene emisor, así que eso está preparado pero PENDIENTE: hay
-      //   que crear la cuenta gratuita de OneSignal y poner su App ID en
-      //   ONESIGNAL_APP_ID, aquí abajo. Sin App ID no se carga nada de
-      //   OneSignal y la app lo dice claro en los ajustes.
+      //   no tiene emisor, así que el emisor es OneSignal (cuenta gratuita,
+      //   App ID en ONESIGNAL_APP_ID, aquí abajo).
+      // - OJO, dos cosas que costaron un diagnóstico el 4 dic 2026:
+      //   1) El permiso del navegador NO suscribe a nadie a OneSignal:
+      //      hay que llamar a OneSignal.User.PushSubscription.optIn()
+      //      (suscribirOneSignal), si no OneSignal marca 0 suscritos.
+      //   2) El worker de OneSignal vive en push/ y su scope ES push/
+      //      ("./push/"). Antes se le puso scope "./" (toda la carpeta),
+      //      pero ese scope ya lo tiene el worker propio de la app (sw.js)
+      //      y, además, GitHub Pages no manda la cabecera
+      //      Service-Worker-Allowed que haría falta para un scope mayor
+      //      que la carpeta del worker: el registro fallaba en silencio
+      //      y no había ni un solo suscrito. Un scope solo admite un
+      //      worker: con scopes distintos (sw.js en la carpeta, OneSignal
+      //      en push/) ya no se pelean.
       // - Al tocar una notificación, la app se abre en la sección que
       //   toca (mañana, 5 días, ciclones, frente frío, lluvia o avisos).
       (function () {
@@ -1822,6 +1833,11 @@
         // "Servicios Meteorológicos Pinar del Río" creada por Henry en
         // OneSignal. Nunca pegar aquí la REST API Key.
         var ONESIGNAL_APP_ID = "464990d0-f9ff-4040-bc45-273c6b0c57a1";
+        // Estado real de OneSignal (aparte del permiso del navegador):
+        // suscritoOneSignal null = sin comprobar, true/false = estado real.
+        var oneSignalListo = false;
+        var oneSignalError = null;
+        var suscritoOneSignal = null;
         var CLAVE_PREFS = "spn-notif-v1";
         var TIPOS = [
           { id: "manana", nombre: "Pronóstico para mañana", desc: "Cuando llegue el pronóstico de mañana, con su resumen.", vista: "vista-manana" },
@@ -1890,8 +1906,21 @@
           if (!txt) return;
           var p = estadoPermiso();
           if (p === "granted") {
-            txt.textContent = "Notificaciones activadas en este teléfono. Abajo elige qué avisos quieres recibir.";
-            if (btn) { btn.textContent = "Notificaciones activadas"; btn.disabled = true; }
+            // El permiso del navegador NO es la suscripción: hay que
+            // mirar si OneSignal lo tiene suscrito de verdad.
+            if (oneSignalError) {
+              txt.textContent = "Permiso concedido, pero OneSignal no se pudo iniciar (" + oneSignalError + "). Toca «Activar notificaciones» para reintentar.";
+              if (btn) { btn.textContent = "Reintentar suscripción"; btn.disabled = false; }
+            } else if (suscritoOneSignal === true) {
+              txt.textContent = "Notificaciones activadas en este teléfono. Abajo elige qué avisos quieres recibir.";
+              if (btn) { btn.textContent = "Notificaciones activadas"; btn.disabled = true; }
+            } else if (suscritoOneSignal === false) {
+              txt.textContent = "Permiso concedido, pero este teléfono todavía NO está suscrito al push. Toca «Activar notificaciones» para suscribirte.";
+              if (btn) { btn.textContent = "Activar notificaciones"; btn.disabled = false; }
+            } else {
+              txt.textContent = "Notificaciones activadas en este teléfono. Comprobando la suscripción al push…";
+              if (btn) { btn.textContent = "Activar notificaciones"; btn.disabled = false; }
+            }
           } else if (p === "denied") {
             txt.textContent = "Las notificaciones están bloqueadas en este teléfono. Para activarlas, abre los ajustes del navegador o de la app, busca Permisos y activa Notificaciones.";
             if (btn) { btn.textContent = "Activar notificaciones"; btn.disabled = false; }
@@ -1902,7 +1931,13 @@
             txt.textContent = "Las notificaciones están apagadas. Toca «Activar notificaciones» y acepta el permiso del teléfono.";
             if (btn) { btn.textContent = "Activar notificaciones"; btn.disabled = false; }
           }
-          if (fondo) fondo.textContent = ONESIGNAL_APP_ID ? "Push en segundo plano: activado (OneSignal)." : "Push en segundo plano: pendiente de activar. Falta crear la cuenta gratuita de OneSignal y poner su App ID en la app.";
+          if (fondo) {
+            if (!ONESIGNAL_APP_ID) fondo.textContent = "Push en segundo plano: pendiente de activar. Falta crear la cuenta gratuita de OneSignal y poner su App ID en la app.";
+            else if (oneSignalError) fondo.textContent = "Push en segundo plano: error de OneSignal (" + oneSignalError + ").";
+            else if (suscritoOneSignal === true) fondo.textContent = "Push en segundo plano: activado (OneSignal). Este teléfono está suscrito.";
+            else if (suscritoOneSignal === false) fondo.textContent = "Push en segundo plano: activado (OneSignal). Este teléfono NO está suscrito todavía.";
+            else fondo.textContent = "Push en segundo plano: activado (OneSignal). Comprobando la suscripción…";
+          }
         }
         function pintarTipos() {
           var cont = document.getElementById("lista-tipos");
@@ -1975,6 +2010,7 @@
             prefs.activadas = true;
             guardarPrefs();
             registrarRevisionFondo();
+            suscribirOneSignal();
             sincronizarEtiquetasOneSignal();
             pintarEstado();
             return;
@@ -1984,6 +2020,7 @@
               prefs.activadas = true;
               guardarPrefs();
               registrarRevisionFondo();
+              suscribirOneSignal();
               sincronizarEtiquetasOneSignal();
               mostrarLocal("Notificaciones activadas", "Ya te avisaremos cuando llegue un pronóstico o un aviso.", "vista-notificaciones");
             }
@@ -2029,16 +2066,77 @@
             }).catch(function () {});
           } catch (e) {}
         }
+        // Suscribir este teléfono al push de OneSignal. Sin esto, el
+        // permiso del navegador no sirve de nada: OneSignal marca 0
+        // suscritos. Solo se llama con el permiso ya concedido.
+        function suscribirOneSignal() {
+          if (!ONESIGNAL_APP_ID) return;
+          window.OneSignalDeferred = window.OneSignalDeferred || [];
+          window.OneSignalDeferred.push(function (OneSignal) {
+            try {
+              var sub = OneSignal.User && OneSignal.User.PushSubscription;
+              if (!sub || !sub.optIn) return;
+              var prom = sub.optIn();
+              if (prom && prom.then) {
+                prom.then(function () {
+                  try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
+                  sincronizarEtiquetasOneSignal();
+                  pintarEstado();
+                }).catch(function (err) {
+                  oneSignalError = err && err.message ? err.message : "no se pudo suscribir";
+                  pintarEstado();
+                });
+              } else {
+                try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
+                pintarEstado();
+              }
+            } catch (err) {
+              oneSignalError = err && err.message ? err.message : "no se pudo suscribir";
+              pintarEstado();
+            }
+          });
+        }
+        function asegurarSuscripcion() {
+          try {
+            if (Notification.permission === "granted") suscribirOneSignal();
+          } catch (e) {}
+        }
         function iniciarOneSignal() {
           if (!ONESIGNAL_APP_ID) return;
           window.OneSignalDeferred = window.OneSignalDeferred || [];
           window.OneSignalDeferred.push(function (OneSignal) {
-            OneSignal.init({ appId: ONESIGNAL_APP_ID, serviceWorkerPath: "push/OneSignalSDKWorker.js", serviceWorkerParam: { scope: "./" } }).then(function () { sincronizarEtiquetasOneSignal(); }).catch(function () {});
+            // Scope "./push/": el worker vive en push/ y ese es su propio
+            // directorio, así que Chrome lo admite sin cabeceras raras.
+            // Con scope "./" el registro fallaba (ese scope ya lo tiene
+            // sw.js y GitHub Pages no manda Service-Worker-Allowed).
+            OneSignal.init({ appId: ONESIGNAL_APP_ID, serviceWorkerPath: "push/OneSignalSDKWorker.js", serviceWorkerParam: { scope: "./push/" } }).then(function () {
+              oneSignalListo = true;
+              try {
+                var sub = OneSignal.User && OneSignal.User.PushSubscription;
+                if (sub) {
+                  try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
+                  if (sub.addEventListener) sub.addEventListener("change", function (cambio) {
+                    try { suscritoOneSignal = !!(cambio && cambio.current && cambio.current.optedIn); } catch (e) {}
+                    pintarEstado();
+                  });
+                }
+              } catch (e) {}
+              sincronizarEtiquetasOneSignal();
+              asegurarSuscripcion();
+              pintarEstado();
+            }).catch(function (err) {
+              oneSignalError = err && err.message ? err.message : "no se pudo iniciar";
+              pintarEstado();
+            });
           });
           var s = document.createElement("script");
           s.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
           s.defer = true;
+          s.onerror = function () { oneSignalError = "no se cargó el SDK de OneSignal"; pintarEstado(); };
           document.head.appendChild(s);
+          setTimeout(function () {
+            if (!oneSignalListo && !oneSignalError) { oneSignalError = "el SDK de OneSignal no respondió"; pintarEstado(); }
+          }, 15000);
         }
         function sincronizarEtiquetasOneSignal() {
           try {

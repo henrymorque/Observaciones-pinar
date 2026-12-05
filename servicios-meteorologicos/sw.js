@@ -20,13 +20,16 @@
      teléfono. GitHub Pages no tiene emisor: el emisor es OneSignal
      (cuenta gratuita, App ID en la app) o un Worker con claves VAPID.
      Sin emisor configurado, este evento simplemente no se dispara.
+     OJO (4 dic 2026): el worker de OneSignal (push/) tiene su propio
+     scope ("./push/") y NO comparte este scope: un scope solo admite
+     un worker, y con el mismo scope se reemplazaban el uno al otro.
    - "notificationclick": al tocar la notificación, abre la app en la
      sección que toca (mañana, 5 días, ciclones, frente frío, lluvia
      o avisos), y si ya está abierta, le avisa para que abra esa vista.
    - "periodicsync": en Android Chrome, el navegador puede despertar
      al worker cada cierto tiempo para revisar avisos.json. Es un
      complemento, no es inmediato ni está garantizado. */
-var CACHE = "servicios-pinar-v16";
+var CACHE = "servicios-pinar-v17";
 var SHELL = ["./", "./index.html", "./manifest.json", "./iconos/icon-192.png", "./iconos/icon-512.png"];
 
 self.addEventListener("install", function (e) {
