@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
   <head>
-    <!-- v31 -->
+    <!-- v32 -->
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
@@ -2469,12 +2469,14 @@
           // Si el sistema de notificaciones no responde (p. ej. el
           // SDK de OneSignal no cargó), no quedarse colgado en
           // «Comprobando…»: fallar a los 30 s para poder reintentar.
+          // El fallo lleva un motivo para que la pantalla diga la
+          // causa exacta: "permiso", "tiempo" o "suscripcion".
           var terminado = false;
           var listoOrig = listo, falloOrig = fallo;
           listo = function () { if (terminado) return; terminado = true; listoOrig(); };
-          fallo = function () { if (terminado) return; terminado = true; falloOrig(); };
-          setTimeout(function () { fallo(); }, 30000);
-          if (!ONESIGNAL_APP_ID) { fallo(); return; }
+          fallo = function (motivo) { if (terminado) return; terminado = true; falloOrig(motivo); };
+          setTimeout(function () { fallo("tiempo"); }, 30000);
+          if (!ONESIGNAL_APP_ID) { fallo("permiso"); return; }
           function conPermiso() {
             prefs.activadas = true;
             guardarPrefs();
@@ -2484,32 +2486,32 @@
             window.OneSignalDeferred.push(function (OneSignal) {
               try {
                 var sub = OneSignal.User && OneSignal.User.PushSubscription;
-                if (!sub || !sub.optIn) { fallo(); return; }
+                if (!sub || !sub.optIn) { fallo("suscripcion"); return; }
                 var prom = sub.optIn();
                 function trasOptIn() {
                   try {
                     var suscrito = false;
                     try { suscrito = !!sub.optedIn; } catch (e) {}
-                    if (!suscrito) { fallo(); return; }
+                    if (!suscrito) { fallo("suscripcion"); return; }
                     suscritoOneSignal = true;
                     oneSignalError = null;
                     OneSignal.User.addTag("trabajador_" + id, "1");
                     sincronizarEtiquetasOneSignal();
                     pintarEstadoNotif();
                     listo();
-                  } catch (e) { fallo(); }
+                  } catch (e) { fallo("suscripcion"); }
                 }
-                if (prom && prom.then) prom.then(trasOptIn).catch(function () { fallo(); });
+                if (prom && prom.then) prom.then(trasOptIn).catch(function () { fallo("suscripcion"); });
                 else trasOptIn();
-              } catch (e) { fallo(); }
+              } catch (e) { fallo("suscripcion"); }
             });
           }
-          if (!("Notification" in window)) { fallo(); return; }
+          if (!("Notification" in window)) { fallo("permiso"); return; }
           if (Notification.permission === "granted") { conPermiso(); return; }
-          if (Notification.permission === "denied") { fallo(); return; }
+          if (Notification.permission === "denied") { fallo("permiso"); return; }
           Notification.requestPermission().then(function (p) {
-            if (p === "granted") conPermiso(); else fallo();
-          }).catch(function () { fallo(); });
+            if (p === "granted") conPermiso(); else fallo("permiso");
+          }).catch(function () { fallo("permiso"); });
         }
         window.ServiciosPinar = window.ServiciosPinar || {};
         window.ServiciosPinar.reservarNombre = reservarNombre;
@@ -2689,8 +2691,10 @@
               guardar({ id: t.id, nombre: t.nombre });
               procesando = false;
               mostrarBienvenida({ id: t.id, nombre: t.nombre });
-            }, function () {
-              ponerEstado("Sin notificaciones no se puede reservar tu nombre. Toca de nuevo para intentarlo.");
+            }, function (motivo) {
+              if (motivo === "tiempo") ponerEstado("El sistema de notificaciones no respondió. Revisa la conexión y toca de nuevo.");
+              else if (motivo === "suscripcion") ponerEstado("No se pudo activar la suscripción. Toca de nuevo para intentarlo.");
+              else ponerEstado("Sin notificaciones no se puede reservar tu nombre. Toca de nuevo para intentarlo.");
               procesando = false;
             });
           } else {
