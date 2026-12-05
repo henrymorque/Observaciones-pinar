@@ -1093,7 +1093,7 @@
         </div>
         <h3 class="doc-subtitulo">Archivos de la app</h3>
         <p class="ajustes-nota">Regla de archivos: todo archivo de 1 MB o más se borra a los 7 días de subido, y su descarga desaparece de la app. Los archivos de menos de 1 MB no se borran.</p>
-        <p class="ajustes-nota" id="version-app">Versión de la app: v17 · 4 de diciembre de 2026</p>
+        <p class="ajustes-nota" id="version-app">Versión de la app: v18 · 4 de diciembre de 2026</p>
         <div class="lista-avisos" id="lista-archivos"></div>
       </div>
     </section>
@@ -1818,14 +1818,27 @@
       //      hay que llamar a OneSignal.User.PushSubscription.optIn()
       //      (suscribirOneSignal), si no OneSignal marca 0 suscritos.
       //   2) El worker de OneSignal vive en push/ y su scope ES push/
-      //      ("./push/"). Antes se le puso scope "./" (toda la carpeta),
-      //      pero ese scope ya lo tiene el worker propio de la app (sw.js)
-      //      y, además, GitHub Pages no manda la cabecera
+      //      ("/Observaciones-pinar/servicios-meteorologicos/push/").
+      //      Antes se le puso scope "./" (toda la carpeta), pero ese
+      //      scope ya lo tiene el worker propio de la app (sw.js) y,
+      //      además, GitHub Pages no manda la cabecera
       //      Service-Worker-Allowed que haría falta para un scope mayor
       //      que la carpeta del worker: el registro fallaba en silencio
       //      y no había ni un solo suscrito. Un scope solo admite un
       //      worker: con scopes distintos (sw.js en la carpeta, OneSignal
       //      en push/) ya no se pelean.
+      //   3) En el panel de OneSignal la integración Web TIENE que ser
+      //      "Custom Code", no "Typical Site": con Typical Site el SDK
+      //      ignora serviceWorkerPath/serviceWorkerParam e intenta
+      //      registrar el worker en la raíz del sitio
+      //      (henrymorque.github.io/OneSignalSDKWorker.js), que da 404
+      //      porque no hay sitio de usuario, solo el sitio de proyecto
+      //      en /Observaciones-pinar/. Además serviceWorkerPath es la
+      //      ruta DESDE LA RAÍZ DEL SITIO (según la doc oficial de
+      //      OneSignal), no desde la carpeta de la app: por eso va la
+      //      ruta completa "Observaciones-pinar/servicios-meteorologicos/
+      //      push/OneSignalSDKWorker.js" y el scope absoluto de esa
+      //      misma carpeta.
       // - Al tocar una notificación, la app se abre en la sección que
       //   toca (mañana, 5 días, ciclones, frente frío, lluvia o avisos).
       (function () {
@@ -2105,11 +2118,11 @@
           if (!ONESIGNAL_APP_ID) return;
           window.OneSignalDeferred = window.OneSignalDeferred || [];
           window.OneSignalDeferred.push(function (OneSignal) {
-            // Scope "./push/": el worker vive en push/ y ese es su propio
-            // directorio, así que Chrome lo admite sin cabeceras raras.
-            // Con scope "./" el registro fallaba (ese scope ya lo tiene
-            // sw.js y GitHub Pages no manda Service-Worker-Allowed).
-            OneSignal.init({ appId: ONESIGNAL_APP_ID, serviceWorkerPath: "push/OneSignalSDKWorker.js", serviceWorkerParam: { scope: "./push/" } }).then(function () {
+            // Ruta desde la RAÍZ DEL SITIO (doc oficial de OneSignal):
+            // la app vive en /Observaciones-pinar/servicios-meteorologicos/,
+            // así que la ruta corta "push/..." apuntaría a la raíz del
+            // sitio y daría 404. El scope es la carpeta del worker.
+            OneSignal.init({ appId: ONESIGNAL_APP_ID, serviceWorkerPath: "Observaciones-pinar/servicios-meteorologicos/push/OneSignalSDKWorker.js", serviceWorkerParam: { scope: "/Observaciones-pinar/servicios-meteorologicos/push/" } }).then(function () {
               oneSignalListo = true;
               try {
                 var sub = OneSignal.User && OneSignal.User.PushSubscription;
