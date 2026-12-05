@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
   <head>
-    <!-- v26 -->
+    <!-- v27 -->
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
@@ -425,16 +425,48 @@
         font-weight: 700;
         color: var(--ink-soft);
       }
-      .btn-cambiar {
-        background: none;
+      /* ---------- Pantalla de bienvenida (v27) ---------- */
+      #pantalla-bienvenida {
+        position: fixed;
+        inset: 0;
+        z-index: 45;
+        display: none;
+        overflow-y: auto;
+        background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 42%, var(--sky-3) 100%);
+        background-attachment: fixed;
+        padding: 1.4rem 1.1rem calc(1.4rem + env(safe-area-inset-bottom));
+      }
+      #pantalla-bienvenida.visible { display: block; }
+      .bienvenida-inner { max-width: 560px; margin: 16vh auto 0; text-align: center; }
+      .bienvenida-nombre {
+        margin: 0;
+        font-size: 2rem;
+        font-weight: 900;
+        line-height: 1.15;
+        color: var(--ink);
+      }
+      .bienvenida-texto {
+        margin: 1rem 0 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+        line-height: 1.45;
+        color: var(--ink-soft);
+      }
+      .bienvenida-continuar {
+        width: 100%;
+        margin-top: 2rem;
+        padding: 1rem 1.1rem;
         border: none;
-        padding: 0;
-        font-size: inherit;
+        border-radius: 18px;
+        background: #ffffff;
+        color: #11106c;
+        font-family: inherit;
+        font-size: 1.15rem;
         font-weight: 800;
-        color: var(--accent);
-        text-decoration: underline;
+        box-shadow: var(--shadow);
         cursor: pointer;
       }
+      .bienvenida-continuar:active { transform: scale(0.97); }
       /* Teléfonos chicos (≤360 px: Spark Go, Smart 8/9, Itel A70, Galaxy
          A0x): las tarjetas llegaban a 255 px de alto y el panel pedía
          5 pantallas de scroll. Tarjetas más bajas sin recortar texto.
@@ -923,6 +955,15 @@
       </div>
     </section>
 
+    <!-- Pantalla de bienvenida (v27) -->
+    <section id="pantalla-bienvenida" aria-hidden="true" aria-label="Bienvenido">
+      <div class="bienvenida-inner">
+        <h2 class="bienvenida-nombre" id="bienvenida-nombre"></h2>
+        <p class="bienvenida-texto">Bienvenido a Servicios Meteorológicos Pinar del Río</p>
+        <button class="bienvenida-continuar" id="btn-bienvenida-continuar" type="button">Continuar</button>
+      </div>
+    </section>
+
     <!-- Panel principal -->
     <main id="panel" aria-hidden="true">
       <header class="cabecera">
@@ -933,7 +974,7 @@
         </div>
       </header>
 
-      <p class="saludo-trabajador" id="saludo-trabajador" hidden>Hola, <span id="saludo-nombre"></span> · <button type="button" id="btn-cambiar-trabajador" class="btn-cambiar">Cambiar</button></p>
+      <p class="saludo-trabajador" id="saludo-trabajador" hidden>Hola, <span id="saludo-nombre"></span></p>
 
       <nav class="rejilla" aria-label="Secciones">
         <button class="boton-seccion" data-vista="vista-manana" type="button">
@@ -2368,6 +2409,15 @@
             });
           } catch (e) {}
         }
+        // Quitar la reserva de un nombre (v27): si alguien tocó un
+        // nombre, volvió atrás y tocó otro, la etiqueta del primero
+        // debe quitarse para no bloquear dos nombres a la vez.
+        function quitarEtiquetaTrabajador(id) {
+          window.OneSignalDeferred = window.OneSignalDeferred || [];
+          window.OneSignalDeferred.push(function (OneSignal) {
+            try { if (OneSignal.User) OneSignal.User.removeTag("trabajador_" + id); } catch (e) {}
+          });
+        }
         function abrirVistaPendiente() {
           var vista = null;
           try {
@@ -2433,6 +2483,7 @@
         }
         window.ServiciosPinar = window.ServiciosPinar || {};
         window.ServiciosPinar.reservarNombre = reservarNombre;
+        window.ServiciosPinar.quitarEtiquetaTrabajador = quitarEtiquetaTrabajador;
         window.ServiciosPinar.abrirVistaPendiente = abrirVistaPendiente;
         if ("serviceWorker" in navigator) {
           navigator.serviceWorker.addEventListener("message", function (e) {
@@ -2473,7 +2524,7 @@
     </script>
 
     <script>
-      // ---------- Puerta de entrada: ¿Quién eres? (v25) ----------
+      // ---------- Puerta de entrada: ¿Quién eres? (v25, bienvenida v27) ----------
       // Después de la presentación, cada trabajador toca su nombre
       // para entrar. Al tocarlo, el nombre queda reservado para ese
       // teléfono (etiqueta trabajador_<id> en OneSignal); la lista se
@@ -2481,22 +2532,29 @@
       // podrían tocar el mismo nombre, y Muse bloquea el nombre en
       // trabajadores.json cada 5 minutos. El bloqueo NUNCA se quita
       // solo: solo Henry lo libera, y Muse lo hace a mano.
+      // Tras reservar, sale la pantalla de bienvenida (v27) con el
+      // nombre en grande y el botón «Continuar»: Continuar es la
+      // ÚNICA manera de llegar al panel. El botón atrás desde la
+      // bienvenida vuelve a la pantalla de nombre. NO hay opción de
+      // cambiar de trabajador: la entrada con ese perfil es única.
       // El teléfono recuerda el nombre (localStorage spn-trabajador-v1)
-      // y entra directo la próxima vez. «Cambiar» borra el recuerdo
-      // de ESTE teléfono, pero NO desbloquea el nombre.
+      // y entra directo al panel la próxima vez, sin bienvenida.
       (function () {
         var CLAVE_TRABAJADOR = "spn-trabajador-v1";
         var pantalla = document.getElementById("pantalla-nombre");
+        var bienvenida = document.getElementById("pantalla-bienvenida");
+        var bienvenidaNombre = document.getElementById("bienvenida-nombre");
+        var btnContinuar = document.getElementById("btn-bienvenida-continuar");
         var panel = document.getElementById("panel");
         var listaEl = document.getElementById("nombre-lista");
         var buscador = document.getElementById("nombre-buscador");
         var estadoEl = document.getElementById("nombre-estado");
         var saludoEl = document.getElementById("saludo-trabajador");
         var saludoNombre = document.getElementById("saludo-nombre");
-        var btnCambiar = document.getElementById("btn-cambiar-trabajador");
         var trabajadores = [];
         var procesando = false;
         var filtro = "";
+        var trabajadorBienvenida = null;
 
         function esc(s) {
           return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -2509,9 +2567,6 @@
         }
         function guardar(t) {
           try { localStorage.setItem(CLAVE_TRABAJADOR, JSON.stringify(t)); } catch (e) {}
-        }
-        function olvidar() {
-          try { localStorage.removeItem(CLAVE_TRABAJADOR); } catch (e) {}
         }
         function ponerEstado(txt) {
           if (estadoEl) estadoEl.textContent = txt || "";
@@ -2554,6 +2609,7 @@
           listaEl.innerHTML = h;
         }
         function mostrarPantallaNombre() {
+          if (bienvenida) { bienvenida.classList.remove("visible"); bienvenida.setAttribute("aria-hidden", "true"); }
           if (panel) { panel.classList.remove("visible"); panel.setAttribute("aria-hidden", "true"); }
           if (pantalla) { pantalla.classList.add("visible"); pantalla.setAttribute("aria-hidden", "false"); }
           try { history.replaceState({ nombre: true }, "", window.location.href); } catch (e) {}
@@ -2565,11 +2621,24 @@
             ponerEstado("No se pudo cargar la lista. Toca aquí para intentarlo de nuevo.");
           });
         }
+        // Pantalla de bienvenida (v27): el nombre en grande y el
+        // botón «Continuar», la ÚNICA manera de llegar al panel.
+        function mostrarBienvenida(t, sinHistorial) {
+          trabajadorBienvenida = t;
+          if (pantalla) { pantalla.classList.remove("visible"); pantalla.setAttribute("aria-hidden", "true"); }
+          if (panel) { panel.classList.remove("visible"); panel.setAttribute("aria-hidden", "true"); }
+          if (bienvenidaNombre) bienvenidaNombre.textContent = t.nombre;
+          if (bienvenida) { bienvenida.classList.add("visible"); bienvenida.setAttribute("aria-hidden", "false"); }
+          if (!sinHistorial) {
+            try { history.pushState({ bienvenida: true }, "", window.location.href); } catch (e) {}
+          }
+        }
         function entrarAlPanel(t) {
           if (saludoEl && saludoNombre) {
             saludoNombre.textContent = t.nombre;
             saludoEl.hidden = false;
           }
+          if (bienvenida) { bienvenida.classList.remove("visible"); bienvenida.setAttribute("aria-hidden", "true"); }
           if (pantalla) { pantalla.classList.remove("visible"); pantalla.setAttribute("aria-hidden", "true"); }
           if (panel) { panel.classList.add("visible"); panel.setAttribute("aria-hidden", "false"); }
           try { history.replaceState({ panel: true }, "", window.location.href); } catch (e) {}
@@ -2579,9 +2648,16 @@
         function pedirPermisoYReservar(t) {
           if (window.ServiciosPinar && window.ServiciosPinar.reservarNombre) {
             window.ServiciosPinar.reservarNombre(t.id, function () {
+              // Si este teléfono ya tenía otro nombre reservado (tocó
+              // uno, volvió atrás y tocó otro), quitar la etiqueta del
+              // anterior para no bloquear dos nombres a la vez.
+              var anterior = recordar();
+              if (anterior && anterior.id && anterior.id !== t.id && window.ServiciosPinar.quitarEtiquetaTrabajador) {
+                window.ServiciosPinar.quitarEtiquetaTrabajador(anterior.id);
+              }
               guardar({ id: t.id, nombre: t.nombre });
               procesando = false;
-              entrarAlPanel({ id: t.id, nombre: t.nombre });
+              mostrarBienvenida({ id: t.id, nombre: t.nombre });
             }, function () {
               ponerEstado("Sin notificaciones no se puede reservar tu nombre. Toca de nuevo para intentarlo.");
               procesando = false;
@@ -2622,13 +2698,21 @@
           // Si la lista no cargó, tocar el mensaje reintenta.
           if (!trabajadores.length) mostrarPantallaNombre();
         });
-        if (btnCambiar) btnCambiar.addEventListener("click", function () {
-          // Cambiar de trabajador: borra el recuerdo de ESTE teléfono,
-          // pero NO desbloquea el nombre: sigue tomado hasta que Henry
-          // lo libere.
-          olvidar();
-          if (saludoEl) saludoEl.hidden = true;
-          mostrarPantallaNombre();
+        if (btnContinuar) btnContinuar.addEventListener("click", function () {
+          // «Continuar» es la ÚNICA manera de llegar al panel desde
+          // la bienvenida.
+          if (trabajadorBienvenida) entrarAlPanel(trabajadorBienvenida);
+        });
+        // Atrás del teléfono desde la bienvenida: vuelve a la pantalla
+        // de nombre, NO al panel.
+        window.addEventListener("popstate", function (e) {
+          var est = (e && e.state) || {};
+          if (est.bienvenida) {
+            var t = trabajadorBienvenida || recordar();
+            if (t) mostrarBienvenida(t, true);
+            return;
+          }
+          if (est.nombre) mostrarPantallaNombre();
         });
         window.ServiciosPinar = window.ServiciosPinar || {};
         window.ServiciosPinar.despuesDeSplash = function () {
