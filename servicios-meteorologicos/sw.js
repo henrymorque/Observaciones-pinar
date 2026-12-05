@@ -29,7 +29,7 @@
    - "periodicsync": en Android Chrome, el navegador puede despertar
      al worker cada cierto tiempo para revisar avisos.json. Es un
      complemento, no es inmediato ni está garantizado. */
-var CACHE = "servicios-pinar-v24";
+var CACHE = "servicios-pinar-v25";
 var SHELL = ["./", "./index.html", "./manifest.json", "./iconos/icon-192.png", "./iconos/icon-512.png"];
 
 self.addEventListener("install", function (e) {
@@ -59,6 +59,7 @@ self.addEventListener("fetch", function (e) {
   if (url.pathname.indexOf("avisos.json") !== -1) return; // avisos: siempre frescos
   if (url.pathname.indexOf("archivos.json") !== -1) return; // regla de archivos: siempre fresca
   if (url.pathname.indexOf("record.json") !== -1) return; // récords (v23): siempre frescos, se regeneran cuando Henry mande el archivo actualizado
+  if (url.pathname.indexOf("trabajadores.json") !== -1) return; // puerta de entrada (v25): siempre fresca, Henry cambia la lista y Muse marca los tomados
   if (url.pathname.indexOf("imagen-frente-frio.jpg") !== -1) return; // mapa del frente: siempre fresco, Henry lo cambia a diario
   if (url.pathname.indexOf("frente-") !== -1) return; // pronósticos de superficie del frente a 24/48/72 h (NHC/TAFB, v24): siempre frescos
   if (url.pathname.indexOf("lluvia-") !== -1) return; // mapas de lluvia (GFS/ECMWF): siempre frescos, se cambian a diario con cada corrida nueva
