@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
   <head>
-    <!-- v21 -->
+    <!-- v23 -->
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
@@ -768,6 +768,34 @@
       .fila-notif.encendido .interruptor-ios { background: #34c759; }
       .fila-notif.encendido .interruptor-ios i { transform: translateX(28px); }
       .ajustes-nota { font-size: 0.88rem; font-weight: 700; color: var(--ink-soft); line-height: 1.5; margin: 0.9rem 0 0; }
+      /* ---------- Récords (v23) ---------- */
+      .record-selector { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 0.4rem; }
+      .record-pill { border: 1px solid var(--card-edge); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 0.9rem; font-weight: 800; padding: 0.5rem 0.9rem; cursor: pointer; }
+      .record-pill.activo { background: var(--accent); border-color: transparent; color: #fff; }
+      @media (prefers-color-scheme: dark) { .record-pill.activo { color: #11106c; } }
+      .record-estado { font-size: 0.92rem; font-weight: 700; color: var(--ink-soft); line-height: 1.5; margin: 0.7rem 0 0; }
+      .record-tarjetas { display: grid; grid-template-columns: 1fr; gap: 0.7rem; margin-top: 0.9rem; }
+      @media (min-width: 560px) { .record-tarjetas { grid-template-columns: 1fr 1fr; } }
+      .record-tarjeta { background: var(--card); border: 1px solid var(--card-edge); border-left: 5px solid var(--accent); border-radius: 16px; box-shadow: var(--shadow); padding: 0.85rem 1rem; }
+      .record-tarjeta.maximo { border-left-color: var(--rojo); }
+      .record-tarjeta.minimo { border-left-color: var(--verde); }
+      .record-etiqueta { margin: 0 0 0.2rem; font-size: 0.86rem; font-weight: 800; color: var(--ink-soft); }
+      .record-valor { margin: 0; font-size: 1.65rem; font-weight: 900; line-height: 1.15; color: var(--ink); }
+      .record-valor small { font-size: 1rem; font-weight: 800; }
+      .record-fecha { margin: 0.25rem 0 0; font-size: 0.9rem; font-weight: 700; color: var(--ink-soft); }
+      .record-periodo { margin: 0.1rem 0 0; font-size: 0.82rem; font-weight: 700; color: var(--ink-soft); }
+      .record-bloque-titulo { margin: 1.4rem 0 0.2rem; font-size: 1.08rem; font-weight: 900; color: var(--ink); }
+      .record-bloque-sub { margin: 0 0 0.6rem; font-size: 0.9rem; font-weight: 700; color: var(--ink-soft); }
+      .record-tabla { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--card-edge); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); font-size: 0.92rem; }
+      .record-tabla th, .record-tabla td { padding: 0.5rem 0.6rem; text-align: right; border-bottom: 1px solid var(--card-edge); }
+      .record-tabla th:first-child, .record-tabla td:first-child { text-align: left; }
+      .record-tabla thead th { background: var(--chip); color: var(--accent-deep); font-weight: 900; }
+      .record-tabla tbody tr:last-child th, .record-tabla tbody tr:last-child td { border-bottom: none; }
+      .record-tabla tbody th { font-weight: 800; color: var(--ink); }
+      .record-tabla td { font-weight: 700; color: var(--ink-soft); }
+      .record-tabla td.record-resaltado { color: var(--rojo); font-weight: 900; }
+      .record-tabla-envuelve { overflow-x: auto; margin-top: 0.6rem; }
+      .record-fuente { margin: 1.4rem 0 0; font-size: 0.88rem; font-weight: 700; color: var(--ink-soft); line-height: 1.5; }
       @media (prefers-reduced-motion: reduce) {
         #splash.play .splash-logo, #splash.play .splash-nombre, #splash.play .splash-barra, #splash.play .splash-toca, #splash.play .splash-entrar { animation: none; }
         #splash.play .splash-logo-wrap::before, #splash.play .splash-logo-wrap::after { animation: none; opacity: 0; }
@@ -887,8 +915,17 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
           </span>
           <span class="titulo">Notificaciones</span>
-          <span class="detalle">Activa los avisos por tipo, también con la app cerrada</span>
+          <span class="detalle">Activa los avisos, también con la app cerrada</span>
           <span class="punto-aviso" id="punto-notif" hidden></span>
+          <span class="flecha" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>
+        </button>
+        <button class="boton-seccion" data-vista="vista-records" type="button">
+          <span class="icono" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v6a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2 1.5 3 4 3"/><path d="M17 6h3a1 1 0 0 1 1 1c0 2-1.5 3-4 3"/></svg>
+          </span>
+          <span class="titulo">Récords</span>
+          <span class="detalle">Los valores más altos y más bajos de cada estación</span>
+          <span class="punto-aviso" data-punto-vista="vista-records" hidden></span>
           <span class="flecha" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>
         </button>
 
@@ -1119,6 +1156,54 @@
             <span class="interruptor-ios" aria-hidden="true"><i></i></span>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section class="vista" id="vista-records" aria-hidden="true">
+      <div class="vista-inner">
+        <div class="vista-top">
+          <button class="btn-volver" type="button" data-volver>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+            Volver
+          </button>
+        </div>
+        <div class="vista-encabezado">
+          <span class="icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v6a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2 1.5 3 4 3"/><path d="M17 6h3a1 1 0 0 1 1 1c0 2-1.5 3-4 3"/></svg></span>
+          <div>
+            <h2>Récords</h2>
+            <p>Valores extremos y promedios por estaciones</p>
+          </div>
+        </div>
+        <div class="record-selector" id="record-selector" role="tablist" aria-label="Estación"></div>
+        <p class="record-estado" id="record-estado">Cargando los récords…</p>
+        <div class="record-tarjetas" id="record-tarjetas"></div>
+        <h3 class="record-bloque-titulo">Récords por mes</h3>
+        <p class="record-bloque-sub">Elige una variable para ver sus 12 récords mensuales.</p>
+        <div class="record-selector" id="record-var-selector" role="tablist" aria-label="Variable"></div>
+        <div class="record-tabla-envuelve">
+          <table class="record-tabla" id="record-tabla-mensual">
+            <thead><tr><th>Mes</th><th>Valor</th><th>Fecha</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <h3 class="record-bloque-titulo">Promedios mensuales</h3>
+        <p class="record-bloque-sub">Temperatura media, lluvia promedio y humedad promedio de cada mes.</p>
+        <div class="record-tabla-envuelve">
+          <table class="record-tabla" id="record-tabla-promedios">
+            <thead><tr><th>Mes</th><th>Temp. media</th><th>Lluvia prom.</th><th>Humedad prom.</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="archivo">
+          <p class="archivo-nombre">Base de datos completa</p>
+          <div class="archivo-botones">
+            <a class="btn-descarga principal" href="documentos/valores-extremos-y-records.xls" download="valores-extremos-y-records.xls" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M6 11l6 6 6-6"/><path d="M4 21h16"/></svg>
+              Descarga directa · Excel
+            </a>
+          </div>
+        </div>
+        <p class="record-fuente">Fuente: base de datos del Centro Meteorológico Provincial (valores extremos y promedios por estaciones).</p>
       </div>
     </section>
 
@@ -1852,7 +1937,8 @@
           { id: "frente", nombre: "Frente frío", desc: "Aproximación y llegada, con el cambio de temperatura.", vista: "vista-frente" },
           { id: "lluvia", nombre: "Lluvia para hoy", desc: "Cuando se espere lluvia en las próximas horas.", vista: "vista-lluvia" },
           { id: "avisos", nombre: "Avisos del INSMET", desc: "Avisos especiales, tormentas, viento fuerte, calor y actualizaciones del pronóstico.", vista: "vista-avisos" },
-          { id: "estaciones", nombre: "Estaciones: valores extremos", desc: "Lluvia alta en 24 horas o temperatura extrema en una estación.", vista: "vista-estaciones" }
+          { id: "estaciones", nombre: "Estaciones: valores extremos", desc: "Lluvia alta en 24 horas o temperatura extrema en una estación.", vista: "vista-estaciones" },
+          { id: "records", nombre: "Récords de las estaciones", desc: "Se rompió un récord en una estación: temperatura, lluvia, viento o presión.", vista: "vista-records" }
         ];
 
         function prefsDefecto() {
@@ -2559,6 +2645,121 @@
           }
         }
 
+        // ---------- Récords (v23) ----------
+        // Se carga bajo demanda al abrir la sección (no al arrancar la app).
+        var datosRecords = null;
+        var estacionRecords = 0;
+        var variableRecords = "temp_max";
+        var VARIABLES_RECORD = [
+          { id: "temp_max", titulo: "Temperatura máxima", corto: "Temp. máx.", unidad: "°C", tipo: "max" },
+          { id: "temp_min", titulo: "Temperatura mínima", corto: "Temp. mín.", unidad: "°C", tipo: "min" },
+          { id: "lluvia_24h", titulo: "Lluvia máxima en 24 horas", corto: "Lluvia 24 h", unidad: "mm", tipo: "max" },
+          { id: "lluvia_mensual_max", titulo: "Lluvia máxima mensual", corto: "Lluvia mensual", unidad: "mm", tipo: "max" },
+          { id: "racha_viento", titulo: "Racha máxima de viento", corto: "Racha", unidad: "km/h", tipo: "max" },
+          { id: "presion_mar_max", titulo: "Presión máxima (nivel del mar)", corto: "Pres. mar máx.", unidad: "hPa", tipo: "max" },
+          { id: "presion_mar_min", titulo: "Presión mínima (nivel del mar)", corto: "Pres. mar mín.", unidad: "hPa", tipo: "min" },
+          { id: "presion_est_max", titulo: "Presión máxima (nivel de estación)", corto: "Pres. est. máx.", unidad: "hPa", tipo: "max" },
+          { id: "presion_est_min", titulo: "Presión mínima (nivel de estación)", corto: "Pres. est. mín.", unidad: "hPa", tipo: "min" }
+        ];
+        var MESES_CORTO = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
+        function fmtValorRecord(v, unidad) {
+          if (v === null || v === undefined) return "sin dato";
+          var n = (typeof v === "number" && Math.abs(v - Math.round(v)) > 0.001) ? (Math.round(v * 10) / 10) : v;
+          return String(n).replace(".", ",") + " " + unidad;
+        }
+        function fmtFechaRecord(f, dudoso) {
+          if (f) return f;
+          return dudoso ? "fecha por confirmar" : "sin fecha";
+        }
+        function pintarRecords() {
+          var sel = document.getElementById("record-selector");
+          var estado = document.getElementById("record-estado");
+          var tarjetas = document.getElementById("record-tarjetas");
+          var varSel = document.getElementById("record-var-selector");
+          var tabMensual = document.getElementById("record-tabla-mensual");
+          var tabProm = document.getElementById("record-tabla-promedios");
+          if (!datosRecords || !datosRecords.estaciones || !datosRecords.estaciones.length) {
+            if (estado) estado.textContent = "No se pudieron cargar los récords. Revisa la conexión y vuelve a abrir Récords.";
+            return;
+          }
+          var est = datosRecords.estaciones[estacionRecords];
+          sel.innerHTML = "";
+          datosRecords.estaciones.forEach(function (e, i) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "record-pill" + (i === estacionRecords ? " activo" : "");
+            b.setAttribute("role", "tab");
+            b.setAttribute("aria-selected", i === estacionRecords ? "true" : "false");
+            b.textContent = e.corto;
+            b.addEventListener("click", function () { estacionRecords = i; pintarRecords(); });
+            sel.appendChild(b);
+          });
+          if (estado) estado.textContent = est.nombre + " · base de datos actualizada en " + (datosRecords.actualizacion || "—");
+          var h = "";
+          VARIABLES_RECORD.forEach(function (v) {
+            var rec = est.records[v.id];
+            if (!rec) return;
+            var an = rec.anual;
+            var clase = v.tipo === "max" ? "maximo" : (v.tipo === "min" ? "minimo" : "");
+            var valor = an ? fmtValorRecord(an.valor, v.unidad) : "sin dato";
+            if (an && an.direccion) valor += " · " + an.direccion;
+            h += '<article class="record-tarjeta ' + clase + '">'
+              + '<p class="record-etiqueta">' + escapar(v.titulo) + '</p>'
+              + '<p class="record-valor">' + escapar(valor) + '</p>'
+              + '<p class="record-fecha">' + escapar(fmtFechaRecord(an && an.fecha, an && an.dudoso)) + '</p>'
+              + '<p class="record-periodo">Periodo ' + escapar(rec.periodo || "") + '</p>'
+              + '</article>';
+          });
+          tarjetas.innerHTML = h;
+          varSel.innerHTML = "";
+          VARIABLES_RECORD.forEach(function (v) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "record-pill" + (v.id === variableRecords ? " activo" : "");
+            b.setAttribute("role", "tab");
+            b.setAttribute("aria-selected", v.id === variableRecords ? "true" : "false");
+            b.textContent = v.corto;
+            b.addEventListener("click", function () { variableRecords = v.id; pintarRecords(); });
+            varSel.appendChild(b);
+          });
+          var recVar = est.records[variableRecords];
+          if (recVar && tabMensual) {
+            var tb = tabMensual.querySelector("tbody");
+            var filas = "";
+            recVar.mensual.forEach(function (m, i) {
+              var esAnual = recVar.anual && m.valor !== null && m.valor === recVar.anual.valor;
+              var valMes = fmtValorRecord(m.valor, recVar.unidad);
+              if (m.direccion) valMes += " · " + m.direccion;
+              filas += "<tr><th>" + MESES_CORTO[i] + "</th>"
+                + '<td class="' + (esAnual ? "record-resaltado" : "") + '">' + escapar(valMes) + "</td>"
+                + "<td>" + escapar(fmtFechaRecord(m.fecha, m.dudoso)) + "</td></tr>";
+            });
+            tb.innerHTML = filas;
+          }
+          if (tabProm) {
+            var tbp = tabProm.querySelector("tbody");
+            var tm = est.promedios.temp_media, ll = est.promedios.lluvia_promedio, hu = est.promedios.humedad_promedio;
+            var filasP = "";
+            for (var i = 0; i < 12; i++) {
+              filasP += "<tr><th>" + MESES_CORTO[i] + "</th>"
+                + "<td>" + escapar(fmtValorRecord(tm.mensual[i], tm.unidad)) + "</td>"
+                + "<td>" + escapar(fmtValorRecord(ll.mensual[i], ll.unidad)) + "</td>"
+                + "<td>" + escapar(fmtValorRecord(hu.mensual[i], hu.unidad)) + "</td></tr>";
+            }
+            tbp.innerHTML = filasP;
+          }
+        }
+        function cargarRecords() {
+          if (datosRecords) { pintarRecords(); return; }
+          var estado = document.getElementById("record-estado");
+          fetch("record.json", { cache: "no-store" })
+            .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+            .then(function (j) { datosRecords = j; pintarRecords(); })
+            .catch(function () {
+              if (estado) estado.textContent = "No se pudieron cargar los récords. Revisa la conexión y vuelve a abrir Récords.";
+            });
+        }
+
         // ---------- Arranque ----------
         cargarEstaciones(false);
         cargarArchivos();
@@ -2573,11 +2774,14 @@
         if (bAct) bAct.addEventListener("click", function () { cargarEstaciones(true); });
         var btnEst = document.querySelector('[data-vista="vista-estaciones"]');
         if (btnEst) btnEst.addEventListener("click", function () { setTimeout(function () { cargarEstaciones(false); }, 250); });
+        var btnRec = document.querySelector('[data-vista="vista-records"]');
+        if (btnRec) btnRec.addEventListener("click", function () { setTimeout(function () { cargarRecords(); }, 250); });
         if (window.ServiciosPinar && window.ServiciosPinar.abrirVista) {
           var abrirOriginal = window.ServiciosPinar.abrirVista;
           window.ServiciosPinar.abrirVista = function (id) {
             abrirOriginal(id);
             if (id === "vista-estaciones") cargarEstaciones(false);
+            if (id === "vista-records") cargarRecords();
           };
         }
       })();

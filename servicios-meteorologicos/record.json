@@ -1,0 +1,5684 @@
+{
+ "fuente": "Valores extremos y promedios por estaciones",
+ "actualizacion": "enero 2026",
+ "archivo": "valores-extremos-y-records.xls",
+ "generado": "2026-12-05",
+ "estaciones": [
+  {
+   "nombre": "Cabo de San Antonio",
+   "corto": "Cabo",
+   "codigo": "78310",
+   "nombre_archivo": "CABO S. ANTONIO",
+   "records": {
+    "temp_max": {
+     "titulo": "Temperatura máxima",
+     "unidad": "°C",
+     "periodo": "1949–2025",
+     "anual": {
+      "valor": 37.5,
+      "fecha": "29/06/1958"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 32.3,
+       "fecha": "24/01/1962"
+      },
+      {
+       "mes": 2,
+       "valor": 32,
+       "fecha": "25/02/1962"
+      },
+      {
+       "mes": 3,
+       "valor": 33.3,
+       "fecha": "01/03/1962"
+      },
+      {
+       "mes": 4,
+       "valor": 33.1,
+       "fecha": "30/04/1970"
+      },
+      {
+       "mes": 5,
+       "valor": 36.8,
+       "fecha": "09/05/2024"
+      },
+      {
+       "mes": 6,
+       "valor": 37.5,
+       "fecha": "29/06/1958"
+      },
+      {
+       "mes": 7,
+       "valor": 34.8,
+       "fecha": "16/07/2023"
+      },
+      {
+       "mes": 8,
+       "valor": 35.6,
+       "fecha": "08/08/2023"
+      },
+      {
+       "mes": 9,
+       "valor": 34.6,
+       "fecha": "13/09/1963"
+      },
+      {
+       "mes": 10,
+       "valor": 33.5,
+       "fecha": "02/10/1959"
+      },
+      {
+       "mes": 11,
+       "valor": 32.5,
+       "fecha": "09/11/1972"
+      },
+      {
+       "mes": 12,
+       "valor": 32.4,
+       "fecha": "08/12/1951"
+      }
+     ]
+    },
+    "temp_min": {
+     "titulo": "Temperatura mínima",
+     "unidad": "°C",
+     "periodo": "1949–2025",
+     "anual": {
+      "valor": 9,
+      "fecha": "28/01/1966"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 9,
+       "fecha": "28/01/1966"
+      },
+      {
+       "mes": 2,
+       "valor": 9.8,
+       "fecha": "06/02/1966"
+      },
+      {
+       "mes": 3,
+       "valor": 10.7,
+       "fecha": "04/03/1980"
+      },
+      {
+       "mes": 4,
+       "valor": 10.2,
+       "fecha": "01/04/1950"
+      },
+      {
+       "mes": 5,
+       "valor": 15.5,
+       "fecha": "02/05/1950"
+      },
+      {
+       "mes": 6,
+       "valor": 14.1,
+       "fecha": "01/06/1968"
+      },
+      {
+       "mes": 7,
+       "valor": 16.7,
+       "fecha": "20/07/1952"
+      },
+      {
+       "mes": 8,
+       "valor": 18.1,
+       "fecha": "21/08/1964"
+      },
+      {
+       "mes": 9,
+       "valor": 19.7,
+       "fecha": "26/09/1956"
+      },
+      {
+       "mes": 10,
+       "valor": 16.9,
+       "fecha": "23/10/1961"
+      },
+      {
+       "mes": 11,
+       "valor": 12.8,
+       "fecha": "27/11/1949"
+      },
+      {
+       "mes": 12,
+       "valor": 10.6,
+       "fecha": "21/12/1981"
+      }
+     ]
+    },
+    "lluvia_24h": {
+     "titulo": "Lluvia máxima en 24 horas",
+     "unidad": "mm",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 348.9,
+      "fecha": "15/09/2000"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 93.1,
+       "fecha": "21/01/2016"
+      },
+      {
+       "mes": 2,
+       "valor": 115.1,
+       "fecha": "05/02/2007"
+      },
+      {
+       "mes": 3,
+       "valor": 72.7,
+       "fecha": "26/03/2003"
+      },
+      {
+       "mes": 4,
+       "valor": 86.4,
+       "fecha": "23/04/1979"
+      },
+      {
+       "mes": 5,
+       "valor": 225,
+       "fecha": "31/05/2007"
+      },
+      {
+       "mes": 6,
+       "valor": 229.6,
+       "fecha": "21/06/2012"
+      },
+      {
+       "mes": 7,
+       "valor": 168.1,
+       "fecha": "03/07/2005"
+      },
+      {
+       "mes": 8,
+       "valor": 268,
+       "fecha": "18/08/1973"
+      },
+      {
+       "mes": 9,
+       "valor": 348.9,
+       "fecha": "15/09/2000"
+      },
+      {
+       "mes": 10,
+       "valor": 151,
+       "fecha": "08/10/2018"
+      },
+      {
+       "mes": 11,
+       "valor": 130.6,
+       "fecha": "09/11/1980"
+      },
+      {
+       "mes": 12,
+       "valor": 154.6,
+       "fecha": "15/12/2005"
+      }
+     ]
+    },
+    "lluvia_mensual_max": {
+     "titulo": "Lluvia máxima mensual",
+     "unidad": "mm",
+     "periodo": "1949–2024",
+     "anual": {
+      "valor": 768,
+      "fecha": "01/06/1969"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 239.4,
+       "fecha": "1969"
+      },
+      {
+       "mes": 2,
+       "valor": 172.7,
+       "fecha": "1983"
+      },
+      {
+       "mes": 3,
+       "valor": 189.4,
+       "fecha": "1987"
+      },
+      {
+       "mes": 4,
+       "valor": 178.6,
+       "fecha": "1960"
+      },
+      {
+       "mes": 5,
+       "valor": 669.3,
+       "fecha": "1954"
+      },
+      {
+       "mes": 6,
+       "valor": 768,
+       "fecha": "1969"
+      },
+      {
+       "mes": 7,
+       "valor": 393.1,
+       "fecha": "1970"
+      },
+      {
+       "mes": 8,
+       "valor": 493.3,
+       "fecha": "1973"
+      },
+      {
+       "mes": 9,
+       "valor": 680.9,
+       "fecha": "1995"
+      },
+      {
+       "mes": 10,
+       "valor": 466.5,
+       "fecha": "1993"
+      },
+      {
+       "mes": 11,
+       "valor": 378.2,
+       "fecha": "1980"
+      },
+      {
+       "mes": 12,
+       "valor": 304.6,
+       "fecha": "1995"
+      }
+     ]
+    },
+    "racha_viento": {
+     "titulo": "Racha máxima de viento",
+     "unidad": "km/h",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 192,
+      "fecha": "13/09/2004"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 99,
+       "fecha": "27/01/2019",
+       "direccion": "N"
+      },
+      {
+       "mes": 2,
+       "valor": 99,
+       "fecha": "22/02/2002",
+       "direccion": "NW"
+      },
+      {
+       "mes": 3,
+       "valor": 132,
+       "fecha": "13/03/1993"
+      },
+      {
+       "mes": 4,
+       "valor": 118,
+       "fecha": "29/04/2003",
+       "direccion": "W"
+      },
+      {
+       "mes": 5,
+       "valor": 125,
+       "fecha": "22/05/1994"
+      },
+      {
+       "mes": 6,
+       "valor": 106,
+       "fecha": "05/06/2013",
+       "direccion": "S"
+      },
+      {
+       "mes": 7,
+       "valor": 116,
+       "fecha": "11/07/1972"
+      },
+      {
+       "mes": 8,
+       "valor": 128,
+       "fecha": "28/08/2023",
+       "direccion": "E"
+      },
+      {
+       "mes": 9,
+       "valor": 192,
+       "fecha": "13/09/2004"
+      },
+      {
+       "mes": 10,
+       "valor": 171,
+       "fecha": "08/10/2018",
+       "direccion": "SSW"
+      },
+      {
+       "mes": 11,
+       "valor": 92,
+       "fecha": "10/11/2020",
+       "direccion": "WSW"
+      },
+      {
+       "mes": 12,
+       "valor": 104,
+       "fecha": "25/12/2004",
+       "direccion": "NW"
+      }
+     ]
+    },
+    "presion_est_max": {
+     "titulo": "Presión máxima (nivel de estación)",
+     "unidad": "hPa",
+     "periodo": "1975–2024",
+     "anual": {
+      "valor": 1031.1,
+      "fecha": "28/01/1988"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1031.1,
+       "fecha": "28/01/1988"
+      },
+      {
+       "mes": 2,
+       "valor": 1030.1,
+       "fecha": "05/02/1996"
+      },
+      {
+       "mes": 3,
+       "valor": 1027.5,
+       "fecha": "18/03/1978"
+      },
+      {
+       "mes": 4,
+       "valor": 1025.5,
+       "fecha": "01/04/2003"
+      },
+      {
+       "mes": 5,
+       "valor": 1020,
+       "fecha": "14/05/2013"
+      },
+      {
+       "mes": 6,
+       "valor": 1020.6,
+       "fecha": "11/06/2016"
+      },
+      {
+       "mes": 7,
+       "valor": 1020.4,
+       "fecha": "09/07/2014"
+      },
+      {
+       "mes": 8,
+       "valor": 1021.9,
+       "fecha": "15/08/1972"
+      },
+      {
+       "mes": 9,
+       "valor": 1018.7,
+       "fecha": "07/09/2016"
+      },
+      {
+       "mes": 10,
+       "valor": 1024.1,
+       "fecha": "30/10/2008"
+      },
+      {
+       "mes": 11,
+       "valor": 1024.4,
+       "fecha": "22/11/2008"
+      },
+      {
+       "mes": 12,
+       "valor": 1026,
+       "fecha": "17/12/1972"
+      }
+     ]
+    },
+    "presion_est_min": {
+     "titulo": "Presión mínima (nivel de estación)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 980.3,
+      "fecha": "08/10/2018"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1003,
+       "fecha": "17/01/2001"
+      },
+      {
+       "mes": 2,
+       "valor": 999.6,
+       "fecha": "02/02/1998"
+      },
+      {
+       "mes": 3,
+       "valor": 993.6,
+       "fecha": "16/03/1983"
+      },
+      {
+       "mes": 4,
+       "valor": 1005.2,
+       "fecha": "23/04/1997"
+      },
+      {
+       "mes": 5,
+       "valor": 1000,
+       "fecha": "28/05/1987"
+      },
+      {
+       "mes": 6,
+       "valor": 986.9,
+       "fecha": "07/06/1972"
+      },
+      {
+       "mes": 7,
+       "valor": 1005.6,
+       "fecha": "09/07/2005"
+      },
+      {
+       "mes": 8,
+       "valor": 985.3,
+       "fecha": "28/08/2023"
+      },
+      {
+       "mes": 9,
+       "valor": 991.4,
+       "fecha": "21/09/2002"
+      },
+      {
+       "mes": 10,
+       "valor": 980.3,
+       "fecha": "08/10/2018"
+      },
+      {
+       "mes": 11,
+       "valor": 997.5,
+       "fecha": "10/11/2020"
+      },
+      {
+       "mes": 12,
+       "valor": 1000.6,
+       "fecha": "17/12/1996"
+      }
+     ]
+    },
+    "presion_mar_max": {
+     "titulo": "Presión máxima (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 1032.2,
+      "fecha": "28/01/1988"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1032.2,
+       "fecha": "28/01/1988"
+      },
+      {
+       "mes": 2,
+       "valor": 1031.2,
+       "fecha": "05/02/1996"
+      },
+      {
+       "mes": 3,
+       "valor": 1028.6,
+       "fecha": "18/03/1978"
+      },
+      {
+       "mes": 4,
+       "valor": 1026.6,
+       "fecha": "01/04/2003"
+      },
+      {
+       "mes": 5,
+       "valor": 1021,
+       "fecha": "14/05/2013"
+      },
+      {
+       "mes": 6,
+       "valor": 1021.6,
+       "fecha": "11/06/2016"
+      },
+      {
+       "mes": 7,
+       "valor": 1021.4,
+       "fecha": "09/07/2014"
+      },
+      {
+       "mes": 8,
+       "valor": 1022.9,
+       "fecha": "15/08/1972"
+      },
+      {
+       "mes": 9,
+       "valor": 1019.7,
+       "fecha": "07/09/2016"
+      },
+      {
+       "mes": 10,
+       "valor": 1025.2,
+       "fecha": "30/10/2008"
+      },
+      {
+       "mes": 11,
+       "valor": 1025.5,
+       "fecha": "22/11/2008"
+      },
+      {
+       "mes": 12,
+       "valor": 1027.1,
+       "fecha": "17/12/1972"
+      }
+     ]
+    },
+    "presion_mar_min": {
+     "titulo": "Presión mínima (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 987.9,
+      "fecha": "17/06/1972"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1004,
+       "fecha": "17/01/2001"
+      },
+      {
+       "mes": 2,
+       "valor": 1000.6,
+       "fecha": "02/02/1998"
+      },
+      {
+       "mes": 3,
+       "valor": 996,
+       "fecha": "16/03/1983"
+      },
+      {
+       "mes": 4,
+       "valor": 1006.2,
+       "fecha": "23/04/1997"
+      },
+      {
+       "mes": 5,
+       "valor": 1001,
+       "fecha": "28/05/1987"
+      },
+      {
+       "mes": 6,
+       "valor": 987.9,
+       "fecha": "17/06/1972"
+      },
+      {
+       "mes": 7,
+       "valor": 1006.6,
+       "fecha": "09/07/2005"
+      },
+      {
+       "mes": 8,
+       "valor": 1001.9,
+       "fecha": "27/08/2005"
+      },
+      {
+       "mes": 9,
+       "valor": 992.8,
+       "fecha": "14/09/1988"
+      },
+      {
+       "mes": 10,
+       "valor": 1000,
+       "fecha": "08/10/2018"
+      },
+      {
+       "mes": 11,
+       "valor": 998.5,
+       "fecha": "10/11/2020"
+      },
+      {
+       "mes": 12,
+       "valor": 1001.6,
+       "fecha": "17/12/1996"
+      }
+     ]
+    }
+   },
+   "promedios": {
+    "temp_media": {
+     "titulo": "Temperatura media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      22.8,
+      23.2,
+      24.3,
+      25.5,
+      26.6,
+      27.3,
+      27.5,
+      27.5,
+      27.1,
+      26.4,
+      24.8,
+      23.5
+     ],
+     "anual": 25.54
+    },
+    "temp_max_media": {
+     "titulo": "Temperatura máxima media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      26.5,
+      27,
+      28.1,
+      29.3,
+      30.3,
+      30.8,
+      31.3,
+      31.3,
+      30.8,
+      29.8,
+      28.3,
+      27.2
+     ],
+     "anual": 29.23
+    },
+    "temp_min_media": {
+     "titulo": "Temperatura mínima media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      19.3,
+      19.8,
+      20.7,
+      22,
+      23.3,
+      24.2,
+      24.2,
+      24.3,
+      24.2,
+      23.5,
+      21.7,
+      20.3
+     ],
+     "anual": 21
+    },
+    "lluvia_promedio": {
+     "titulo": "Lluvia promedio",
+     "unidad": "mm",
+     "periodo": "1970–2021",
+     "mensual": [
+      59.6,
+      52.1,
+      37.6,
+      47.3,
+      137,
+      212.4,
+      169,
+      195.8,
+      232.8,
+      160.8,
+      81.1,
+      60.3
+     ],
+     "anual": 120.48
+    },
+    "humedad_promedio": {
+     "titulo": "Humedad relativa promedio",
+     "unidad": "%",
+     "periodo": "1970–2021",
+     "mensual": [
+      77,
+      75,
+      75,
+      76,
+      79,
+      82,
+      81,
+      82,
+      84,
+      81,
+      78,
+      78
+     ],
+     "anual": 79
+    },
+    "viento_medio": {
+     "titulo": "Viento medio",
+     "unidad": "km/h",
+     "periodo": "1970–2021",
+     "mensual": [
+      13.6,
+      13.7,
+      15,
+      13,
+      10.1,
+      8.4,
+      6.8,
+      6.8,
+      7.6,
+      10.6,
+      12.7,
+      12.9
+     ],
+     "anual": 11
+    },
+    "presion_mar_media": {
+     "titulo": "Presión media (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1970–2021",
+     "mensual": [
+      1018.2,
+      1017.5,
+      1016.6,
+      1015.3,
+      1014.4,
+      1014.8,
+      1016.3,
+      1015,
+      1013.4,
+      1013.5,
+      1015.7,
+      1017.4
+     ],
+     "anual": 1015.7
+    }
+   }
+  },
+  {
+   "nombre": "Santa Lucía",
+   "corto": "Santa Lucía",
+   "codigo": "78312",
+   "nombre_archivo": "SANTA LUCIA",
+   "records": {
+    "temp_max": {
+     "titulo": "Temperatura máxima",
+     "unidad": "°C",
+     "periodo": "1966–2025",
+     "anual": {
+      "valor": 38.8,
+      "fecha": "16/05/2024"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 34.1,
+       "fecha": "19/01/2025"
+      },
+      {
+       "mes": 2,
+       "valor": 35,
+       "fecha": "23/02/2023"
+      },
+      {
+       "mes": 3,
+       "valor": 35.8,
+       "fecha": "16/03/2024"
+      },
+      {
+       "mes": 4,
+       "valor": 36.9,
+       "fecha": "14/04/2020"
+      },
+      {
+       "mes": 5,
+       "valor": 38.8,
+       "fecha": "16/05/2024"
+      },
+      {
+       "mes": 6,
+       "valor": 36.9,
+       "fecha": "06/06/1998"
+      },
+      {
+       "mes": 7,
+       "valor": 36.7,
+       "fecha": "16/07/1966"
+      },
+      {
+       "mes": 8,
+       "valor": 36,
+       "fecha": "23/08/2020"
+      },
+      {
+       "mes": 9,
+       "valor": 36.8,
+       "fecha": "18/09/2024"
+      },
+      {
+       "mes": 10,
+       "valor": 35.7,
+       "fecha": "13/10/2023"
+      },
+      {
+       "mes": 11,
+       "valor": 34.6,
+       "fecha": "27/11/2022"
+      },
+      {
+       "mes": 12,
+       "valor": 35.5,
+       "fecha": null,
+       "dudoso": true,
+       "nota": "Fecha en el archivo (12/07/2025) no coincide con el mes; fecha por confirmar."
+      }
+     ]
+    },
+    "temp_min": {
+     "titulo": "Temperatura mínima",
+     "unidad": "°C",
+     "periodo": "1967–2025",
+     "anual": {
+      "valor": 5.5,
+      "fecha": "14/01/1981"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 5.5,
+       "fecha": "14/01/1981"
+      },
+      {
+       "mes": 2,
+       "valor": 7,
+       "fecha": "05/02/1970"
+      },
+      {
+       "mes": 3,
+       "valor": 10,
+       "fecha": "07/03/2010"
+      },
+      {
+       "mes": 4,
+       "valor": 12,
+       "fecha": "18/04/1983"
+      },
+      {
+       "mes": 5,
+       "valor": 15,
+       "fecha": "02/05/1992"
+      },
+      {
+       "mes": 6,
+       "valor": 19,
+       "fecha": "04/06/1984"
+      },
+      {
+       "mes": 7,
+       "valor": 19,
+       "fecha": "21/07/1984"
+      },
+      {
+       "mes": 8,
+       "valor": 19.5,
+       "fecha": "23/08/1968"
+      },
+      {
+       "mes": 9,
+       "valor": 19.3,
+       "fecha": "05/09/1989"
+      },
+      {
+       "mes": 10,
+       "valor": 15,
+       "fecha": "04/10/2022"
+      },
+      {
+       "mes": 11,
+       "valor": 11.9,
+       "fecha": "24/11/2012"
+      },
+      {
+       "mes": 12,
+       "valor": 7.3,
+       "fecha": "16/12/2010"
+      }
+     ]
+    },
+    "lluvia_24h": {
+     "titulo": "Lluvia máxima en 24 horas",
+     "unidad": "mm",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 319.7,
+      "fecha": "02/06/1982"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 154.2,
+       "fecha": "09/01/1993"
+      },
+      {
+       "mes": 2,
+       "valor": 117.1,
+       "fecha": "16/02/2002"
+      },
+      {
+       "mes": 3,
+       "valor": 99.2,
+       "fecha": null,
+       "dudoso": true,
+       "nota": "fecha inválida: '29-02-2009'"
+      },
+      {
+       "mes": 4,
+       "valor": 193.7,
+       "fecha": "23/04/1979"
+      },
+      {
+       "mes": 5,
+       "valor": 96.6,
+       "fecha": "11/05/2018"
+      },
+      {
+       "mes": 6,
+       "valor": 319.7,
+       "fecha": "02/06/1982"
+      },
+      {
+       "mes": 7,
+       "valor": 97.3,
+       "fecha": "30/07/2004"
+      },
+      {
+       "mes": 8,
+       "valor": 139.2,
+       "fecha": "28/08/2016"
+      },
+      {
+       "mes": 9,
+       "valor": 152.3,
+       "fecha": "13/09/2004"
+      },
+      {
+       "mes": 10,
+       "valor": 119.5,
+       "fecha": "03/10/1996"
+      },
+      {
+       "mes": 11,
+       "valor": 110.7,
+       "fecha": "10/11/2020"
+      },
+      {
+       "mes": 12,
+       "valor": 101.2,
+       "fecha": "16/12/2024"
+      }
+     ]
+    },
+    "lluvia_mensual_max": {
+     "titulo": "Lluvia máxima mensual",
+     "unidad": "mm",
+     "periodo": "1967–2024",
+     "anual": {
+      "valor": 625.5,
+      "fecha": "01/06/1972"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 251.5,
+       "fecha": "1983"
+      },
+      {
+       "mes": 2,
+       "valor": 189.4,
+       "fecha": "2002"
+      },
+      {
+       "mes": 3,
+       "valor": 199.3,
+       "fecha": "1987"
+      },
+      {
+       "mes": 4,
+       "valor": 275.4,
+       "fecha": "1979"
+      },
+      {
+       "mes": 5,
+       "valor": 479.9,
+       "fecha": "2018"
+      },
+      {
+       "mes": 6,
+       "valor": 625.5,
+       "fecha": "1972"
+      },
+      {
+       "mes": 7,
+       "valor": 487.1,
+       "fecha": "1970"
+      },
+      {
+       "mes": 8,
+       "valor": 556.4,
+       "fecha": "1969"
+      },
+      {
+       "mes": 9,
+       "valor": 497.4,
+       "fecha": "2001"
+      },
+      {
+       "mes": 10,
+       "valor": 334,
+       "fecha": "1987"
+      },
+      {
+       "mes": 11,
+       "valor": 265.1,
+       "fecha": "1992"
+      },
+      {
+       "mes": 12,
+       "valor": 214.7,
+       "fecha": "1973"
+      }
+     ]
+    },
+    "racha_viento": {
+     "titulo": "Racha máxima de viento",
+     "unidad": "km/h",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 168,
+      "fecha": "30/08/2008",
+      "direccion": "NW"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 100,
+       "fecha": "27/01/2019",
+       "direccion": "NW"
+      },
+      {
+       "mes": 2,
+       "valor": 112,
+       "fecha": "15/02/1998",
+       "direccion": "SE"
+      },
+      {
+       "mes": 3,
+       "valor": 129,
+       "fecha": "13/03/1993",
+       "direccion": "SW"
+      },
+      {
+       "mes": 4,
+       "valor": 104,
+       "fecha": "05/04/2011",
+       "direccion": "N"
+      },
+      {
+       "mes": 5,
+       "valor": 88,
+       "fecha": "30/05/1990",
+       "direccion": "W"
+      },
+      {
+       "mes": 6,
+       "valor": 125,
+       "fecha": "13/06/2014",
+       "direccion": "ESE"
+      },
+      {
+       "mes": 7,
+       "valor": 125,
+       "fecha": "03/07/1985",
+       "direccion": "S"
+      },
+      {
+       "mes": 8,
+       "valor": 168,
+       "fecha": "30/08/2008",
+       "direccion": "NW"
+      },
+      {
+       "mes": 9,
+       "valor": 148,
+       "fecha": "27/09/2022",
+       "direccion": "N"
+      },
+      {
+       "mes": 10,
+       "valor": 124,
+       "fecha": "11/10/1987",
+       "direccion": "N"
+      },
+      {
+       "mes": 11,
+       "valor": 108,
+       "fecha": "16/11/1971"
+      },
+      {
+       "mes": 12,
+       "valor": 94,
+       "fecha": "10/12/2023",
+       "direccion": "NNW"
+      }
+     ]
+    },
+    "presion_est_max": {
+     "titulo": "Presión máxima (nivel de estación)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 1032.8,
+      "fecha": "09/01/1970"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1032.8,
+       "fecha": "09/01/1970"
+      },
+      {
+       "mes": 2,
+       "valor": 1030.7,
+       "fecha": "20/02/1972"
+      },
+      {
+       "mes": 3,
+       "valor": 1026.9,
+       "fecha": "11/03/1972"
+      },
+      {
+       "mes": 4,
+       "valor": 1026.9,
+       "fecha": "09/04/1971"
+      },
+      {
+       "mes": 5,
+       "valor": 1022.4,
+       "fecha": "02/05/1992"
+      },
+      {
+       "mes": 6,
+       "valor": 1022.7,
+       "fecha": "04/06/1971"
+      },
+      {
+       "mes": 7,
+       "valor": 1022.5,
+       "fecha": "08/07/1973"
+      },
+      {
+       "mes": 8,
+       "valor": 1023.5,
+       "fecha": "29/08/1984"
+      },
+      {
+       "mes": 9,
+       "valor": 1020.9,
+       "fecha": "13/09/1973"
+      },
+      {
+       "mes": 10,
+       "valor": 1021.3,
+       "fecha": "30/10/2008"
+      },
+      {
+       "mes": 11,
+       "valor": 1024.5,
+       "fecha": "25/11/1970"
+      },
+      {
+       "mes": 12,
+       "valor": 1030.4,
+       "fecha": "17/12/1972"
+      }
+     ]
+    },
+    "presion_est_min": {
+     "titulo": "Presión mínima (nivel de estación)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 962.5,
+      "fecha": "05/11/1998"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 994.3,
+       "fecha": "22/01/1987"
+      },
+      {
+       "mes": 2,
+       "valor": 993.6,
+       "fecha": "15/02/1987"
+      },
+      {
+       "mes": 3,
+       "valor": 991.7,
+       "fecha": "16/03/1983"
+      },
+      {
+       "mes": 4,
+       "valor": 992.8,
+       "fecha": "04/04/1998"
+      },
+      {
+       "mes": 5,
+       "valor": 993.9,
+       "fecha": "06/05/1981"
+      },
+      {
+       "mes": 6,
+       "valor": 990.7,
+       "fecha": "10/06/2005"
+      },
+      {
+       "mes": 7,
+       "valor": 996,
+       "fecha": "16/07/1978"
+      },
+      {
+       "mes": 8,
+       "valor": 979.8,
+       "fecha": "30/08/2008"
+      },
+      {
+       "mes": 9,
+       "valor": 979.6,
+       "fecha": "27/09/2022"
+      },
+      {
+       "mes": 10,
+       "valor": 973.5,
+       "fecha": "23/10/2005"
+      },
+      {
+       "mes": 11,
+       "valor": 962.5,
+       "fecha": "05/11/1998"
+      },
+      {
+       "mes": 12,
+       "valor": 996.1,
+       "fecha": "14/12/1983"
+      }
+     ]
+    },
+    "presion_mar_max": {
+     "titulo": "Presión máxima (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 1034.1,
+      "fecha": "09/01/1970"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1034.1,
+       "fecha": "09/01/1970"
+      },
+      {
+       "mes": 2,
+       "valor": 1032,
+       "fecha": "20/02/1972"
+      },
+      {
+       "mes": 3,
+       "valor": 1028.5,
+       "fecha": "11/03/1972"
+      },
+      {
+       "mes": 4,
+       "valor": 1028.4,
+       "fecha": "09/04/1971"
+      },
+      {
+       "mes": 5,
+       "valor": 1024.7,
+       "fecha": "02/05/1973"
+      },
+      {
+       "mes": 6,
+       "valor": 1024.8,
+       "fecha": "26/06/1970"
+      },
+      {
+       "mes": 7,
+       "valor": 1024.6,
+       "fecha": "08/07/1973"
+      },
+      {
+       "mes": 8,
+       "valor": 1024.8,
+       "fecha": "04/08/1973"
+      },
+      {
+       "mes": 9,
+       "valor": 1023.6,
+       "fecha": "13/09/1973"
+      },
+      {
+       "mes": 10,
+       "valor": 1024.1,
+       "fecha": "30/10/2008"
+      },
+      {
+       "mes": 11,
+       "valor": 1025.7,
+       "fecha": "25/11/1971"
+      },
+      {
+       "mes": 12,
+       "valor": 1030.8,
+       "fecha": "17/12/1972"
+      }
+     ]
+    },
+    "presion_mar_min": {
+     "titulo": "Presión mínima (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 976.1,
+      "fecha": "16/10/1980"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 997.1,
+       "fecha": "20/01/1979"
+      },
+      {
+       "mes": 2,
+       "valor": 998,
+       "fecha": "08/02/1978"
+      },
+      {
+       "mes": 3,
+       "valor": 994.4,
+       "fecha": "16/03/1983"
+      },
+      {
+       "mes": 4,
+       "valor": 996.2,
+       "fecha": "08/04/1976"
+      },
+      {
+       "mes": 5,
+       "valor": 996.6,
+       "fecha": "03/05/1978"
+      },
+      {
+       "mes": 6,
+       "valor": 993.4,
+       "fecha": "17/06/1972"
+      },
+      {
+       "mes": 7,
+       "valor": 1000.6,
+       "fecha": "09/07/2005"
+      },
+      {
+       "mes": 8,
+       "valor": 999.1,
+       "fecha": "27/08/2005"
+      },
+      {
+       "mes": 9,
+       "valor": 985.4,
+       "fecha": "10/09/1979"
+      },
+      {
+       "mes": 10,
+       "valor": 976.1,
+       "fecha": "16/10/1980"
+      },
+      {
+       "mes": 11,
+       "valor": 998,
+       "fecha": "05/11/1998"
+      },
+      {
+       "mes": 12,
+       "valor": 998,
+       "fecha": "06/12/1979"
+      }
+     ]
+    }
+   },
+   "promedios": {
+    "temp_media": {
+     "titulo": "Temperatura media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      21.8,
+      22.3,
+      23.4,
+      24.7,
+      26,
+      26.8,
+      27,
+      27,
+      26.5,
+      25.7,
+      23.9,
+      22.6
+     ],
+     "anual": 24.81
+    },
+    "temp_max_media": {
+     "titulo": "Temperatura máxima media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      26.6,
+      27.4,
+      28.7,
+      30.1,
+      31.1,
+      31.6,
+      32,
+      32.1,
+      31.5,
+      30.3,
+      28.5,
+      27.3
+     ],
+     "anual": 29.77
+    },
+    "temp_min_media": {
+     "titulo": "Temperatura mínima media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      17.5,
+      17.8,
+      18.8,
+      20.1,
+      21.9,
+      23.1,
+      23.1,
+      23.3,
+      23.2,
+      22.1,
+      20.1,
+      18.6
+     ],
+     "anual": 20.8
+    },
+    "lluvia_promedio": {
+     "titulo": "Lluvia promedio",
+     "unidad": "mm",
+     "periodo": "1970–2021",
+     "mensual": [
+      66,
+      63.3,
+      51,
+      76,
+      144.8,
+      232.3,
+      194.1,
+      207.1,
+      222.7,
+      130.5,
+      78.5,
+      64.3
+     ],
+     "anual": 127.55
+    },
+    "humedad_promedio": {
+     "titulo": "Humedad relativa promedio",
+     "unidad": "%",
+     "periodo": "1970–2021",
+     "mensual": [
+      74,
+      73,
+      71,
+      70,
+      75,
+      79,
+      79,
+      80,
+      82,
+      79,
+      77,
+      75
+     ],
+     "anual": 76
+    },
+    "viento_medio": {
+     "titulo": "Viento medio",
+     "unidad": "km/h",
+     "periodo": "1970–2021",
+     "mensual": [
+      9.3,
+      9.9,
+      10.9,
+      10.2,
+      8.5,
+      6.8,
+      5.8,
+      5.3,
+      5.5,
+      7,
+      8.1,
+      8.3
+     ],
+     "anual": 7.9
+    },
+    "presion_mar_media": {
+     "titulo": "Presión media (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1970–2021",
+     "mensual": [
+      1018,
+      1017.2,
+      1016.3,
+      1014.8,
+      1014.1,
+      1014.5,
+      1015.9,
+      1014.6,
+      1012.9,
+      1013.1,
+      1015.3,
+      1017.2
+     ],
+     "anual": 1015.33
+    }
+   }
+  },
+  {
+   "nombre": "Isabel Rubio",
+   "corto": "Isabel Rubio",
+   "codigo": "78313",
+   "nombre_archivo": "ISABEL RUBIO",
+   "records": {
+    "temp_max": {
+     "titulo": "Temperatura máxima",
+     "unidad": "°C",
+     "periodo": "1967–2025",
+     "anual": {
+      "valor": 36.8,
+      "fecha": "21/06/2019"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 31.9,
+       "fecha": "19/01/2024"
+      },
+      {
+       "mes": 2,
+       "valor": 32.5,
+       "fecha": "17/02/2001"
+      },
+      {
+       "mes": 3,
+       "valor": 35.9,
+       "fecha": "13/03/1967"
+      },
+      {
+       "mes": 4,
+       "valor": 35.8,
+       "fecha": "24/04/2015"
+      },
+      {
+       "mes": 5,
+       "valor": 36.6,
+       "fecha": "28/05/2024"
+      },
+      {
+       "mes": 6,
+       "valor": 36.8,
+       "fecha": "21/06/2019"
+      },
+      {
+       "mes": 7,
+       "valor": 36.5,
+       "fecha": "14/07/2023"
+      },
+      {
+       "mes": 8,
+       "valor": 36.8,
+       "fecha": "09/08/2023"
+      },
+      {
+       "mes": 9,
+       "valor": 35,
+       "fecha": "18/09/1996"
+      },
+      {
+       "mes": 10,
+       "valor": 35,
+       "fecha": "10/10/1973"
+      },
+      {
+       "mes": 11,
+       "valor": 32.8,
+       "fecha": "02/11/1997"
+      },
+      {
+       "mes": 12,
+       "valor": 32.4,
+       "fecha": null,
+       "dudoso": true,
+       "nota": "Fecha en el archivo (12/02/2025) no coincide con el mes; fecha por confirmar."
+      }
+     ]
+    },
+    "temp_min": {
+     "titulo": "Temperatura mínima",
+     "unidad": "°C",
+     "periodo": "1966–2025",
+     "anual": {
+      "valor": 3.9,
+      "fecha": "28/01/1966"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 3.9,
+       "fecha": "28/01/1966"
+      },
+      {
+       "mes": 2,
+       "valor": 4.9,
+       "fecha": "06/02/2009"
+      },
+      {
+       "mes": 3,
+       "valor": 7.2,
+       "fecha": "04/03/1980"
+      },
+      {
+       "mes": 4,
+       "valor": 8.5,
+       "fecha": "16/04/2004"
+      },
+      {
+       "mes": 5,
+       "valor": 12.9,
+       "fecha": "05/05/1971"
+      },
+      {
+       "mes": 6,
+       "valor": 17.9,
+       "fecha": "13/06/1971"
+      },
+      {
+       "mes": 7,
+       "valor": 17.9,
+       "fecha": "31/07/1971"
+      },
+      {
+       "mes": 8,
+       "valor": 19.4,
+       "fecha": "07/08/1980"
+      },
+      {
+       "mes": 9,
+       "valor": 19,
+       "fecha": "25/09/2004"
+      },
+      {
+       "mes": 10,
+       "valor": 13,
+       "fecha": "31/10/2012"
+      },
+      {
+       "mes": 11,
+       "valor": 8.8,
+       "fecha": "17/11/2007"
+      },
+      {
+       "mes": 12,
+       "valor": 6,
+       "fecha": "21/12/1981"
+      }
+     ]
+    },
+    "lluvia_24h": {
+     "titulo": "Lluvia máxima en 24 horas",
+     "unidad": "mm",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 380.1,
+      "fecha": "02/06/1982"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 71.4,
+       "fecha": "09/01/1983"
+      },
+      {
+       "mes": 2,
+       "valor": 226.1,
+       "fecha": "26/02/2005"
+      },
+      {
+       "mes": 3,
+       "valor": 92.7,
+       "fecha": "13/03/1997"
+      },
+      {
+       "mes": 4,
+       "valor": 336.7,
+       "fecha": "23/04/1979"
+      },
+      {
+       "mes": 5,
+       "valor": 201.2,
+       "fecha": "31/05/2007"
+      },
+      {
+       "mes": 6,
+       "valor": 380.1,
+       "fecha": "02/06/1982"
+      },
+      {
+       "mes": 7,
+       "valor": 203.9,
+       "fecha": "19/07/1970"
+      },
+      {
+       "mes": 8,
+       "valor": 214.4,
+       "fecha": "28/08/2023"
+      },
+      {
+       "mes": 9,
+       "valor": 346.2,
+       "fecha": "20/09/2002"
+      },
+      {
+       "mes": 10,
+       "valor": 214.4,
+       "fecha": "21/10/2005"
+      },
+      {
+       "mes": 11,
+       "valor": 318,
+       "fecha": "27/11/2005"
+      },
+      {
+       "mes": 12,
+       "valor": 89.2,
+       "fecha": "18/12/2019"
+      }
+     ]
+    },
+    "lluvia_mensual_max": {
+     "titulo": "Lluvia máxima mensual",
+     "unidad": "mm",
+     "periodo": "1968–2024",
+     "anual": {
+      "valor": 855.1,
+      "fecha": "01/06/1982"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 256.4,
+       "fecha": "1983"
+      },
+      {
+       "mes": 2,
+       "valor": 262.6,
+       "fecha": "2005"
+      },
+      {
+       "mes": 3,
+       "valor": 145.2,
+       "fecha": "1987"
+      },
+      {
+       "mes": 4,
+       "valor": 510.2,
+       "fecha": "1979"
+      },
+      {
+       "mes": 5,
+       "valor": 678.9,
+       "fecha": "2018"
+      },
+      {
+       "mes": 6,
+       "valor": 855.1,
+       "fecha": "1982"
+      },
+      {
+       "mes": 7,
+       "valor": 421.9,
+       "fecha": "1970"
+      },
+      {
+       "mes": 8,
+       "valor": 435.1,
+       "fecha": "2023"
+      },
+      {
+       "mes": 9,
+       "valor": 787.7,
+       "fecha": "2002"
+      },
+      {
+       "mes": 10,
+       "valor": 605.4,
+       "fecha": "2005"
+      },
+      {
+       "mes": 11,
+       "valor": 497,
+       "fecha": "1980"
+      },
+      {
+       "mes": 12,
+       "valor": 204,
+       "fecha": "1986"
+      }
+     ]
+    },
+    "racha_viento": {
+     "titulo": "Racha máxima de viento",
+     "unidad": "km/h",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 148,
+      "fecha": "27/09/2022",
+      "direccion": "NNW"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 92,
+       "fecha": "27/01/2019",
+       "direccion": "N"
+      },
+      {
+       "mes": 2,
+       "valor": 112,
+       "fecha": "17/02/1972",
+       "direccion": "S"
+      },
+      {
+       "mes": 3,
+       "valor": 108,
+       "fecha": "13/03/1993",
+       "direccion": "NW"
+      },
+      {
+       "mes": 4,
+       "valor": 85,
+       "fecha": "20/04/2023",
+       "direccion": "E"
+      },
+      {
+       "mes": 5,
+       "valor": 110,
+       "fecha": "22/05/2012",
+       "direccion": "NE"
+      },
+      {
+       "mes": 6,
+       "valor": 100,
+       "fecha": "19/06/2017",
+       "direccion": "SE"
+      },
+      {
+       "mes": 7,
+       "valor": 125,
+       "fecha": null,
+       "direccion": "SSW",
+       "dudoso": true,
+       "nota": "fecha ilegible: '35-07- 74'"
+      },
+      {
+       "mes": 8,
+       "valor": 118,
+       "fecha": "07/08/1980",
+       "direccion": "ESE"
+      },
+      {
+       "mes": 9,
+       "valor": 148,
+       "fecha": "27/09/2022",
+       "direccion": "NNW"
+      },
+      {
+       "mes": 10,
+       "valor": 120,
+       "fecha": "08/10/2018",
+       "direccion": "E"
+      },
+      {
+       "mes": 11,
+       "valor": 108,
+       "fecha": "16/11/1971"
+      },
+      {
+       "mes": 12,
+       "valor": 81,
+       "fecha": "16/12/1973",
+       "direccion": "W"
+      }
+     ]
+    },
+    "presion_est_max": {
+     "titulo": "Presión máxima (nivel de estación)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 1029.3,
+      "fecha": "09/01/1970"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1029.3,
+       "fecha": "09/01/1970"
+      },
+      {
+       "mes": 2,
+       "valor": 1027.8,
+       "fecha": "05/02/1996"
+      },
+      {
+       "mes": 3,
+       "valor": 1024.6,
+       "fecha": "15/03/1993"
+      },
+      {
+       "mes": 4,
+       "valor": 1024.3,
+       "fecha": "09/04/1991"
+      },
+      {
+       "mes": 5,
+       "valor": 1019.4,
+       "fecha": "07/05/1970"
+      },
+      {
+       "mes": 6,
+       "valor": 1019.7,
+       "fecha": "26/06/1970"
+      },
+      {
+       "mes": 7,
+       "valor": 1019.3,
+       "fecha": "15/07/1970"
+      },
+      {
+       "mes": 8,
+       "valor": 1017.6,
+       "fecha": "22/08/2006"
+      },
+      {
+       "mes": 9,
+       "valor": 1017.5,
+       "fecha": "16/09/1970"
+      },
+      {
+       "mes": 10,
+       "valor": 1021.6,
+       "fecha": "30/10/2008"
+      },
+      {
+       "mes": 11,
+       "valor": 1022.7,
+       "fecha": "25/11/1970"
+      },
+      {
+       "mes": 12,
+       "valor": 1024,
+       "fecha": "20/12/1991"
+      }
+     ]
+    },
+    "presion_est_min": {
+     "titulo": "Presión mínima (nivel de estación)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 975.5,
+      "fecha": "20/09/2002"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1003,
+       "fecha": "14/01/1995"
+      },
+      {
+       "mes": 2,
+       "valor": 996.7,
+       "fecha": "02/02/1998"
+      },
+      {
+       "mes": 3,
+       "valor": 991.5,
+       "fecha": "16/03/1983"
+      },
+      {
+       "mes": 4,
+       "valor": 1003,
+       "fecha": "03/04/1973"
+      },
+      {
+       "mes": 5,
+       "valor": 1000.4,
+       "fecha": "31/05/1993"
+      },
+      {
+       "mes": 6,
+       "valor": 990.3,
+       "fecha": "27/06/1972"
+      },
+      {
+       "mes": 7,
+       "valor": 999.9,
+       "fecha": "31/07/1971"
+      },
+      {
+       "mes": 8,
+       "valor": 983,
+       "fecha": "05/08/1999"
+      },
+      {
+       "mes": 9,
+       "valor": 975.5,
+       "fecha": "20/09/2002"
+      },
+      {
+       "mes": 10,
+       "valor": 989.5,
+       "fecha": "23/10/2005"
+      },
+      {
+       "mes": 11,
+       "valor": 996.6,
+       "fecha": "04/11/1998"
+      },
+      {
+       "mes": 12,
+       "valor": 990,
+       "fecha": "27/12/1981"
+      }
+     ]
+    },
+    "presion_mar_max": {
+     "titulo": "Presión máxima (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 1032.6,
+      "fecha": "09/01/1970"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1032.6,
+       "fecha": "09/01/1970"
+      },
+      {
+       "mes": 2,
+       "valor": 1031.1,
+       "fecha": "05/02/1996"
+      },
+      {
+       "mes": 3,
+       "valor": 1027.9,
+       "fecha": "15/03/1993"
+      },
+      {
+       "mes": 4,
+       "valor": 1027.6,
+       "fecha": "09/04/1971"
+      },
+      {
+       "mes": 5,
+       "valor": 1022.6,
+       "fecha": "07/05/1970"
+      },
+      {
+       "mes": 6,
+       "valor": 1022.8,
+       "fecha": "26/06/1970"
+      },
+      {
+       "mes": 7,
+       "valor": 1022.5,
+       "fecha": "15/07/1970"
+      },
+      {
+       "mes": 8,
+       "valor": 1020.8,
+       "fecha": "22/08/2006"
+      },
+      {
+       "mes": 9,
+       "valor": 1020.7,
+       "fecha": "16/09/1970"
+      },
+      {
+       "mes": 10,
+       "valor": 1024.9,
+       "fecha": "30/10/2008"
+      },
+      {
+       "mes": 11,
+       "valor": 1026,
+       "fecha": "25/11/1970"
+      },
+      {
+       "mes": 12,
+       "valor": 1027.2,
+       "fecha": "20/12/1991"
+      }
+     ]
+    },
+    "presion_mar_min": {
+     "titulo": "Presión mínima (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 978.5,
+      "fecha": "20/09/2002"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1006.2,
+       "fecha": "14/01/1995"
+      },
+      {
+       "mes": 2,
+       "valor": 999.8,
+       "fecha": "02/02/1998"
+      },
+      {
+       "mes": 3,
+       "valor": 994.6,
+       "fecha": "16/03/1986"
+      },
+      {
+       "mes": 4,
+       "valor": 1006.1,
+       "fecha": "23/04/1997"
+      },
+      {
+       "mes": 5,
+       "valor": 1003.5,
+       "fecha": "31/05/1993"
+      },
+      {
+       "mes": 6,
+       "valor": 995.2,
+       "fecha": "17/06/1992"
+      },
+      {
+       "mes": 7,
+       "valor": 1003,
+       "fecha": "31/07/1970"
+      },
+      {
+       "mes": 8,
+       "valor": 986.1,
+       "fecha": "05/08/1999"
+      },
+      {
+       "mes": 9,
+       "valor": 978.5,
+       "fecha": "20/09/2002"
+      },
+      {
+       "mes": 10,
+       "valor": 992.6,
+       "fecha": "23/10/2005"
+      },
+      {
+       "mes": 11,
+       "valor": 999.7,
+       "fecha": "04/11/1998"
+      },
+      {
+       "mes": 12,
+       "valor": 993.1,
+       "fecha": "27/12/1981"
+      }
+     ]
+    }
+   },
+   "promedios": {
+    "temp_media": {
+     "titulo": "Temperatura media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      21.2,
+      21.8,
+      23.1,
+      24.7,
+      26,
+      26.8,
+      26.8,
+      26.7,
+      26.2,
+      25.3,
+      23.4,
+      22
+     ],
+     "anual": 24.5
+    },
+    "temp_max_media": {
+     "titulo": "Temperatura máxima media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      26.8,
+      27.5,
+      28.7,
+      30.4,
+      31.4,
+      31.7,
+      32.6,
+      32.5,
+      31.6,
+      30.5,
+      28.8,
+      27.4
+     ],
+     "anual": 29.99
+    },
+    "temp_min_media": {
+     "titulo": "Temperatura mínima media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      16.5,
+      16.9,
+      18,
+      19.6,
+      21.6,
+      23,
+      22.7,
+      22.8,
+      22.8,
+      21.6,
+      19.2,
+      17.6
+     ],
+     "anual": 20.19
+    },
+    "lluvia_promedio": {
+     "titulo": "Lluvia promedio",
+     "unidad": "mm",
+     "periodo": "1970–2021",
+     "mensual": [
+      52.1,
+      48.7,
+      45.6,
+      64.5,
+      134.6,
+      205.3,
+      111.3,
+      166.8,
+      230.7,
+      161.9,
+      72.3,
+      46.2
+     ],
+     "anual": 111.67
+    },
+    "humedad_promedio": {
+     "titulo": "Humedad relativa promedio",
+     "unidad": "%",
+     "periodo": "1970–2021",
+     "mensual": [
+      78,
+      77,
+      74,
+      73,
+      76,
+      80,
+      79,
+      81,
+      84,
+      82,
+      80,
+      79
+     ],
+     "anual": 79
+    },
+    "viento_medio": {
+     "titulo": "Viento medio",
+     "unidad": "km/h",
+     "periodo": "1970–2021",
+     "mensual": [
+      8.8,
+      9.3,
+      10.6,
+      10.3,
+      8.3,
+      6.6,
+      5.3,
+      5.3,
+      5.4,
+      6.6,
+      7.8,
+      8.2
+     ],
+     "anual": 7.7
+    },
+    "presion_mar_media": {
+     "titulo": "Presión media (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1970–2021",
+     "mensual": [
+      1018.4,
+      1017.7,
+      1016.7,
+      1015.4,
+      1014.4,
+      1014.9,
+      1016.3,
+      1015.1,
+      1013.4,
+      1013.6,
+      1015.7,
+      1017.6
+     ],
+     "anual": 1015.8
+    }
+   }
+  },
+  {
+   "nombre": "San Juan y Martínez",
+   "corto": "San Juan",
+   "codigo": "78314",
+   "nombre_archivo": "SAN J. Y MARTÍNEZ",
+   "records": {
+    "temp_max": {
+     "titulo": "Temperatura máxima",
+     "unidad": "°C",
+     "periodo": "1939–2025",
+     "anual": {
+      "valor": 36.5,
+      "fecha": "03/06/2004"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 31.6,
+       "fecha": "31/01/2023"
+      },
+      {
+       "mes": 2,
+       "valor": 33.1,
+       "fecha": "03/02/2023"
+      },
+      {
+       "mes": 3,
+       "valor": 34,
+       "fecha": "20/03/2022"
+      },
+      {
+       "mes": 4,
+       "valor": 35.3,
+       "fecha": "24/04/2015"
+      },
+      {
+       "mes": 5,
+       "valor": 36.3,
+       "fecha": "20/05/2023"
+      },
+      {
+       "mes": 6,
+       "valor": 36.5,
+       "fecha": "03/06/2004"
+      },
+      {
+       "mes": 7,
+       "valor": 36.5,
+       "fecha": "03/07/2019"
+      },
+      {
+       "mes": 8,
+       "valor": 36.3,
+       "fecha": "09/08/2023"
+      },
+      {
+       "mes": 9,
+       "valor": 35.4,
+       "fecha": "24/09/2022"
+      },
+      {
+       "mes": 10,
+       "valor": 35,
+       "fecha": "15/10/2023"
+      },
+      {
+       "mes": 11,
+       "valor": 33.5,
+       "fecha": "12/11/2024"
+      },
+      {
+       "mes": 12,
+       "valor": 33.2,
+       "fecha": "04/12/2023"
+      }
+     ]
+    },
+    "temp_min": {
+     "titulo": "Temperatura mínima",
+     "unidad": "°C",
+     "periodo": "1939–2025",
+     "anual": {
+      "valor": 5.6,
+      "fecha": "29/01/1940"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 5.6,
+       "fecha": "29/01/1940"
+      },
+      {
+       "mes": 2,
+       "valor": 6,
+       "fecha": "05/02/1970"
+      },
+      {
+       "mes": 3,
+       "valor": 7.6,
+       "fecha": "02/03/1968"
+      },
+      {
+       "mes": 4,
+       "valor": 10.4,
+       "fecha": "08/04/1950"
+      },
+      {
+       "mes": 5,
+       "valor": 13.6,
+       "fecha": "04/05/1940"
+      },
+      {
+       "mes": 6,
+       "valor": 18.6,
+       "fecha": "21/06/1969"
+      },
+      {
+       "mes": 7,
+       "valor": 19,
+       "fecha": "21/07/1977"
+      },
+      {
+       "mes": 8,
+       "valor": 18.8,
+       "fecha": "01/08/1985"
+      },
+      {
+       "mes": 9,
+       "valor": 19,
+       "fecha": "30/09/1968"
+      },
+      {
+       "mes": 10,
+       "valor": 13.5,
+       "fecha": "30/10/1944"
+      },
+      {
+       "mes": 11,
+       "valor": 10.8,
+       "fecha": "14/11/1984"
+      },
+      {
+       "mes": 12,
+       "valor": 7.8,
+       "fecha": "23/12/1973"
+      }
+     ]
+    },
+    "lluvia_24h": {
+     "titulo": "Lluvia máxima en 24 horas",
+     "unidad": "mm",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 377.2,
+      "fecha": "24/06/1992"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 128.4,
+       "fecha": "14/01/1995"
+      },
+      {
+       "mes": 2,
+       "valor": 152.1,
+       "fecha": "25/02/2005"
+      },
+      {
+       "mes": 3,
+       "valor": 91.9,
+       "fecha": "17/03/1993"
+      },
+      {
+       "mes": 4,
+       "valor": 240.9,
+       "fecha": "23/04/1979"
+      },
+      {
+       "mes": 5,
+       "valor": 170.5,
+       "fecha": "23/05/1970"
+      },
+      {
+       "mes": 6,
+       "valor": 377.2,
+       "fecha": "24/06/1992"
+      },
+      {
+       "mes": 7,
+       "valor": 166,
+       "fecha": "31/07/1970"
+      },
+      {
+       "mes": 8,
+       "valor": 214.6,
+       "fecha": "26/08/2005"
+      },
+      {
+       "mes": 9,
+       "valor": 281.3,
+       "fecha": "20/09/2002"
+      },
+      {
+       "mes": 10,
+       "valor": 196.3,
+       "fecha": "08/10/2018"
+      },
+      {
+       "mes": 11,
+       "valor": 190.4,
+       "fecha": "09/11/2020"
+      },
+      {
+       "mes": 12,
+       "valor": 223.6,
+       "fecha": "02/12/1981"
+      }
+     ]
+    },
+    "lluvia_mensual_max": {
+     "titulo": "Lluvia máxima mensual",
+     "unidad": "mm",
+     "periodo": "1938–2024",
+     "anual": {
+      "valor": 908.2,
+      "fecha": "01/06/1982"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 267.9,
+       "fecha": "1995"
+      },
+      {
+       "mes": 2,
+       "valor": 257.6,
+       "fecha": "1983"
+      },
+      {
+       "mes": 3,
+       "valor": 156,
+       "fecha": "1958"
+      },
+      {
+       "mes": 4,
+       "valor": 517.5,
+       "fecha": "1979"
+      },
+      {
+       "mes": 5,
+       "valor": 790.9,
+       "fecha": "2018"
+      },
+      {
+       "mes": 6,
+       "valor": 908.2,
+       "fecha": "1982"
+      },
+      {
+       "mes": 7,
+       "valor": 358.8,
+       "fecha": "1970"
+      },
+      {
+       "mes": 8,
+       "valor": 892,
+       "fecha": "1950"
+      },
+      {
+       "mes": 9,
+       "valor": 730.1,
+       "fecha": "2002"
+      },
+      {
+       "mes": 10,
+       "valor": 429.2,
+       "fecha": "2005"
+      },
+      {
+       "mes": 11,
+       "valor": 396.3,
+       "fecha": "1980"
+      },
+      {
+       "mes": 12,
+       "valor": 226.8,
+       "fecha": "1981"
+      }
+     ]
+    },
+    "racha_viento": {
+     "titulo": "Racha máxima de viento",
+     "unidad": "km/h",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 218,
+      "fecha": "27/09/2022",
+      "direccion": "N"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 114,
+       "fecha": "27/01/2019",
+       "direccion": "NW"
+      },
+      {
+       "mes": 2,
+       "valor": 82,
+       "fecha": "02/02/1998",
+       "direccion": "WSW"
+      },
+      {
+       "mes": 3,
+       "valor": 100,
+       "fecha": "13/03/1993",
+       "direccion": "W"
+      },
+      {
+       "mes": 4,
+       "valor": 81,
+       "fecha": "27/04/1982",
+       "direccion": "NNE"
+      },
+      {
+       "mes": 5,
+       "valor": 92,
+       "fecha": "25/05/2016",
+       "direccion": "E"
+      },
+      {
+       "mes": 6,
+       "valor": 110,
+       "fecha": "03/06/1982",
+       "direccion": "SW"
+      },
+      {
+       "mes": 7,
+       "valor": 96,
+       "fecha": "12/07/2008",
+       "direccion": "SSE"
+      },
+      {
+       "mes": 8,
+       "valor": 107,
+       "fecha": "30/08/2008",
+       "direccion": "NNW"
+      },
+      {
+       "mes": 9,
+       "valor": 218,
+       "fecha": "27/09/2022",
+       "direccion": "N"
+      },
+      {
+       "mes": 10,
+       "valor": 165,
+       "fecha": "01/10/2002",
+       "direccion": "NNE"
+      },
+      {
+       "mes": 11,
+       "valor": 81,
+       "fecha": "23/11/1989",
+       "direccion": "NW"
+      },
+      {
+       "mes": 12,
+       "valor": 72,
+       "fecha": "20/12/2018",
+       "direccion": "S"
+      }
+     ]
+    },
+    "presion_est_max": {
+     "titulo": "Presión máxima (nivel de estación)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 1031.3,
+      "fecha": "09/01/1970"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1031.3,
+       "fecha": "09/01/1970"
+      },
+      {
+       "mes": 2,
+       "valor": 1028.3,
+       "fecha": "05/02/1996"
+      },
+      {
+       "mes": 3,
+       "valor": 1025,
+       "fecha": "15/03/1993"
+      },
+      {
+       "mes": 4,
+       "valor": 1024.6,
+       "fecha": "01/04/2003"
+      },
+      {
+       "mes": 5,
+       "valor": 1018.8,
+       "fecha": "02/05/1992"
+      },
+      {
+       "mes": 6,
+       "valor": 1019.3,
+       "fecha": "24/06/1975"
+      },
+      {
+       "mes": 7,
+       "valor": 1021,
+       "fecha": "16/07/1987"
+      },
+      {
+       "mes": 8,
+       "valor": 1019.6,
+       "fecha": "17/08/1989"
+      },
+      {
+       "mes": 9,
+       "valor": 1025.1,
+       "fecha": "29/09/1974"
+      },
+      {
+       "mes": 10,
+       "valor": 1022.5,
+       "fecha": "30/10/2008"
+      },
+      {
+       "mes": 11,
+       "valor": 1023.6,
+       "fecha": "22/11/2008"
+      },
+      {
+       "mes": 12,
+       "valor": 1025.1,
+       "fecha": "21/12/1991"
+      }
+     ]
+    },
+    "presion_est_min": {
+     "titulo": "Presión mínima (nivel de estación)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 962.9,
+      "fecha": "27/09/2022"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1001.9,
+       "fecha": "30/01/1980"
+      },
+      {
+       "mes": 2,
+       "valor": 997.2,
+       "fecha": "02/02/1998"
+      },
+      {
+       "mes": 3,
+       "valor": 991.9,
+       "fecha": "16/03/1983"
+      },
+      {
+       "mes": 4,
+       "valor": 1000,
+       "fecha": "19/04/1983"
+      },
+      {
+       "mes": 5,
+       "valor": 1000.4,
+       "fecha": "31/05/1993"
+      },
+      {
+       "mes": 6,
+       "valor": 991.9,
+       "fecha": "17/06/1972"
+      },
+      {
+       "mes": 7,
+       "valor": 1000.1,
+       "fecha": "09/07/2005"
+      },
+      {
+       "mes": 8,
+       "valor": 982.6,
+       "fecha": "30/08/2008"
+      },
+      {
+       "mes": 9,
+       "valor": 962.9,
+       "fecha": "27/09/2022"
+      },
+      {
+       "mes": 10,
+       "valor": 990.5,
+       "fecha": "23/10/2005"
+      },
+      {
+       "mes": 11,
+       "valor": 997.3,
+       "fecha": "04/11/1998"
+      },
+      {
+       "mes": 12,
+       "valor": 1002.4,
+       "fecha": "21/12/1972"
+      }
+     ]
+    },
+    "presion_mar_max": {
+     "titulo": "Presión máxima (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 1035,
+      "fecha": "09/01/1970"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1035,
+       "fecha": "09/01/1970"
+      },
+      {
+       "mes": 2,
+       "valor": 1031.9,
+       "fecha": "05/02/1996"
+      },
+      {
+       "mes": 3,
+       "valor": 1028.6,
+       "fecha": "15/03/1993"
+      },
+      {
+       "mes": 4,
+       "valor": 1028.2,
+       "fecha": "01/04/2003"
+      },
+      {
+       "mes": 5,
+       "valor": 1022.3,
+       "fecha": "02/05/1992"
+      },
+      {
+       "mes": 6,
+       "valor": 1021.5,
+       "fecha": "19/06/2000"
+      },
+      {
+       "mes": 7,
+       "valor": 1024.5,
+       "fecha": "16/07/1987"
+      },
+      {
+       "mes": 8,
+       "valor": 1023,
+       "fecha": "17/08/1989"
+      },
+      {
+       "mes": 9,
+       "valor": 1028.6,
+       "fecha": "29/09/1974"
+      },
+      {
+       "mes": 10,
+       "valor": 1026.1,
+       "fecha": "30/10/2008"
+      },
+      {
+       "mes": 11,
+       "valor": 1027.2,
+       "fecha": "22/11/2008"
+      },
+      {
+       "mes": 12,
+       "valor": 1028.7,
+       "fecha": "21/12/1991"
+      }
+     ]
+    },
+    "presion_mar_min": {
+     "titulo": "Presión mínima (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 990.1,
+      "fecha": "09/09/2008"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1005.4,
+       "fecha": "30/01/1980"
+      },
+      {
+       "mes": 2,
+       "valor": 1000.6,
+       "fecha": "02/02/1998"
+      },
+      {
+       "mes": 3,
+       "valor": 996.9,
+       "fecha": "16/03/1983"
+      },
+      {
+       "mes": 4,
+       "valor": 1003.5,
+       "fecha": "19/04/1983"
+      },
+      {
+       "mes": 5,
+       "valor": 1003.8,
+       "fecha": "31/05/1993"
+      },
+      {
+       "mes": 6,
+       "valor": 995.3,
+       "fecha": "17/06/1972"
+      },
+      {
+       "mes": 7,
+       "valor": 1003.5,
+       "fecha": "09/07/2005"
+      },
+      {
+       "mes": 8,
+       "valor": 1002,
+       "fecha": "24/08/2020"
+      },
+      {
+       "mes": 9,
+       "valor": 990.1,
+       "fecha": "09/09/2008"
+      },
+      {
+       "mes": 10,
+       "valor": 993.9,
+       "fecha": "23/10/2005"
+      },
+      {
+       "mes": 11,
+       "valor": 1000.7,
+       "fecha": "04/11/1998"
+      },
+      {
+       "mes": 12,
+       "valor": 1005.8,
+       "fecha": "21/12/1972"
+      }
+     ]
+    }
+   },
+   "promedios": {
+    "temp_media": {
+     "titulo": "Temperatura media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      21.4,
+      21.9,
+      23.2,
+      24.8,
+      26.1,
+      26.8,
+      27,
+      26.9,
+      26.5,
+      25.7,
+      23.8,
+      22.3
+     ],
+     "anual": 24.7
+    },
+    "temp_max_media": {
+     "titulo": "Temperatura máxima media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      26.8,
+      27.5,
+      28.7,
+      30.3,
+      31.2,
+      31.5,
+      32.3,
+      32.4,
+      31.8,
+      30.7,
+      29,
+      27.6
+     ],
+     "anual": 29.98
+    },
+    "temp_min_media": {
+     "titulo": "Temperatura mínima media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      16.8,
+      17.1,
+      18.2,
+      19.8,
+      21.8,
+      23.1,
+      23,
+      23.1,
+      23,
+      22,
+      19.8,
+      18
+     ],
+     "anual": 20.48
+    },
+    "lluvia_promedio": {
+     "titulo": "Lluvia promedio",
+     "unidad": "mm",
+     "periodo": "1970–2021",
+     "mensual": [
+      55.3,
+      52.2,
+      50.2,
+      64.9,
+      179.6,
+      270,
+      173.6,
+      216.7,
+      267.7,
+      171.5,
+      71.2,
+      43.9
+     ],
+     "anual": 134.7
+    },
+    "humedad_promedio": {
+     "titulo": "Humedad relativa promedio",
+     "unidad": "%",
+     "periodo": "1970–2021",
+     "mensual": [
+      77,
+      76,
+      74,
+      72,
+      76,
+      81,
+      80,
+      81,
+      83,
+      81,
+      78,
+      78
+     ],
+     "anual": 78
+    },
+    "viento_medio": {
+     "titulo": "Viento medio",
+     "unidad": "km/h",
+     "periodo": "1970–2021",
+     "mensual": [
+      6.6,
+      7,
+      8.4,
+      8.1,
+      6.9,
+      5.7,
+      5.1,
+      4.9,
+      5.2,
+      6.1,
+      7.1,
+      6.8
+     ],
+     "anual": 6.5
+    },
+    "presion_mar_media": {
+     "titulo": "Presión media (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1973–2021",
+     "mensual": [
+      1019.1,
+      1018.4,
+      1017.4,
+      1015.9,
+      1015.1,
+      1015.6,
+      1017,
+      1015.7,
+      1014,
+      1014.1,
+      1016.4,
+      1018.3
+     ],
+     "anual": 1016.4
+    }
+   }
+  },
+  {
+   "nombre": "La Ceniza",
+   "corto": "La Ceniza",
+   "codigo": "78315",
+   "nombre_archivo": "PINAR DEL RÍO",
+   "records": {
+    "temp_max": {
+     "titulo": "Temperatura máxima",
+     "unidad": "°C",
+     "periodo": "1967–2025",
+     "anual": {
+      "valor": 37.8,
+      "fecha": "29/05/2024"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 32.7,
+       "fecha": "23/01/2023"
+      },
+      {
+       "mes": 2,
+       "valor": 32.9,
+       "fecha": "17/02/2023"
+      },
+      {
+       "mes": 3,
+       "valor": 35,
+       "fecha": "29/03/2023"
+      },
+      {
+       "mes": 4,
+       "valor": 35.9,
+       "fecha": "25/04/2015"
+      },
+      {
+       "mes": 5,
+       "valor": 37.8,
+       "fecha": "29/05/2024"
+      },
+      {
+       "mes": 6,
+       "valor": 37,
+       "fecha": "24/06/2023"
+      },
+      {
+       "mes": 7,
+       "valor": 36.4,
+       "fecha": "24/07/2023"
+      },
+      {
+       "mes": 8,
+       "valor": 36.8,
+       "fecha": "09/08/2023"
+      },
+      {
+       "mes": 9,
+       "valor": 36,
+       "fecha": "14/09/2024"
+      },
+      {
+       "mes": 10,
+       "valor": 35.4,
+       "fecha": "01/10/2023"
+      },
+      {
+       "mes": 11,
+       "valor": 34,
+       "fecha": "25/11/2022"
+      },
+      {
+       "mes": 12,
+       "valor": 33,
+       "fecha": "14/12/2016"
+      }
+     ]
+    },
+    "temp_min": {
+     "titulo": "Temperatura mínima",
+     "unidad": "°C",
+     "periodo": "1966–2025",
+     "anual": {
+      "valor": 5.1,
+      "fecha": "14/01/1981"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 5.1,
+       "fecha": "14/01/1981"
+      },
+      {
+       "mes": 2,
+       "valor": 6.9,
+       "fecha": "05/02/1970"
+      },
+      {
+       "mes": 3,
+       "valor": 7.7,
+       "fecha": "02/03/1968"
+      },
+      {
+       "mes": 4,
+       "valor": 11.1,
+       "fecha": "01/04/2003"
+      },
+      {
+       "mes": 5,
+       "valor": 14.3,
+       "fecha": "08/05/1988"
+      },
+      {
+       "mes": 6,
+       "valor": 17.8,
+       "fecha": "04/06/1969"
+      },
+      {
+       "mes": 7,
+       "valor": 19.5,
+       "fecha": "09/07/1968"
+      },
+      {
+       "mes": 8,
+       "valor": 19.2,
+       "fecha": "28/08/1968"
+      },
+      {
+       "mes": 9,
+       "valor": 18.4,
+       "fecha": "24/09/1968"
+      },
+      {
+       "mes": 10,
+       "valor": 14.3,
+       "fecha": "27/10/2017"
+      },
+      {
+       "mes": 11,
+       "valor": 10.1,
+       "fecha": "14/11/1984"
+      },
+      {
+       "mes": 12,
+       "valor": 7,
+       "fecha": "21/12/1981"
+      }
+     ]
+    },
+    "lluvia_24h": {
+     "titulo": "Lluvia máxima en 24 horas",
+     "unidad": "mm",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 324.7,
+      "fecha": "24/06/1992"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 127.8,
+       "fecha": "14/01/1995"
+      },
+      {
+       "mes": 2,
+       "valor": 179.1,
+       "fecha": "26/02/2005"
+      },
+      {
+       "mes": 3,
+       "valor": 88.2,
+       "fecha": "17/03/1983"
+      },
+      {
+       "mes": 4,
+       "valor": 147.2,
+       "fecha": "24/04/1979"
+      },
+      {
+       "mes": 5,
+       "valor": 115.6,
+       "fecha": "06/05/1972"
+      },
+      {
+       "mes": 6,
+       "valor": 324.7,
+       "fecha": "24/06/1992"
+      },
+      {
+       "mes": 7,
+       "valor": 163.2,
+       "fecha": "31/07/1970"
+      },
+      {
+       "mes": 8,
+       "valor": 208.4,
+       "fecha": "26/08/2005"
+      },
+      {
+       "mes": 9,
+       "valor": 248.3,
+       "fecha": "20/09/2002"
+      },
+      {
+       "mes": 10,
+       "valor": 280.3,
+       "fecha": "01/10/2002"
+      },
+      {
+       "mes": 11,
+       "valor": 181.3,
+       "fecha": "15/11/1971"
+      },
+      {
+       "mes": 12,
+       "valor": 191.3,
+       "fecha": "02/12/1981"
+      }
+     ]
+    },
+    "lluvia_mensual_max": {
+     "titulo": "Lluvia máxima mensual",
+     "unidad": "mm",
+     "periodo": "1966–2024",
+     "anual": {
+      "valor": 772.4,
+      "fecha": "01/06/1992"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 257.3,
+       "fecha": "1995"
+      },
+      {
+       "mes": 2,
+       "valor": 262.6,
+       "fecha": "1983"
+      },
+      {
+       "mes": 3,
+       "valor": 212,
+       "fecha": "1984"
+      },
+      {
+       "mes": 4,
+       "valor": 319.3,
+       "fecha": "1979"
+      },
+      {
+       "mes": 5,
+       "valor": 477.6,
+       "fecha": "2018"
+      },
+      {
+       "mes": 6,
+       "valor": 772.4,
+       "fecha": "1992"
+      },
+      {
+       "mes": 7,
+       "valor": 425.6,
+       "fecha": "2004"
+      },
+      {
+       "mes": 8,
+       "valor": 392.7,
+       "fecha": "1969"
+      },
+      {
+       "mes": 9,
+       "valor": 561.5,
+       "fecha": "2002"
+      },
+      {
+       "mes": 10,
+       "valor": 400.4,
+       "fecha": "2005"
+      },
+      {
+       "mes": 11,
+       "valor": 319.9,
+       "fecha": "1971"
+      },
+      {
+       "mes": 12,
+       "valor": 192.6,
+       "fecha": "1981"
+      }
+     ]
+    },
+    "racha_viento": {
+     "titulo": "Racha máxima de viento",
+     "unidad": "km/h",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 195,
+      "fecha": "27/09/2022",
+      "direccion": "ENE"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 80,
+       "fecha": "02/01/2008",
+       "direccion": "N"
+      },
+      {
+       "mes": 2,
+       "valor": 120,
+       "fecha": "06/02/2015",
+       "direccion": "SE"
+      },
+      {
+       "mes": 3,
+       "valor": 114,
+       "fecha": "13/03/1993",
+       "direccion": "WSW"
+      },
+      {
+       "mes": 4,
+       "valor": 90,
+       "fecha": "26/04/1993",
+       "direccion": "S"
+      },
+      {
+       "mes": 5,
+       "valor": 110,
+       "fecha": "13/05/2007",
+       "direccion": "WNW"
+      },
+      {
+       "mes": 6,
+       "valor": 126,
+       "fecha": "03/06/1977",
+       "direccion": "SSE"
+      },
+      {
+       "mes": 7,
+       "valor": 106,
+       "fecha": "18/07/2000",
+       "direccion": "NNE"
+      },
+      {
+       "mes": 8,
+       "valor": 164,
+       "fecha": "30/08/2008",
+       "direccion": "NNW"
+      },
+      {
+       "mes": 9,
+       "valor": 195,
+       "fecha": "27/09/2022",
+       "direccion": "ENE"
+      },
+      {
+       "mes": 10,
+       "valor": 140,
+       "fecha": "01/10/2002",
+       "direccion": "E"
+      },
+      {
+       "mes": 11,
+       "valor": 80,
+       "fecha": "16/11/1971",
+       "direccion": "ENE"
+      },
+      {
+       "mes": 12,
+       "valor": 110,
+       "fecha": "29/12/2010",
+       "direccion": "NNE"
+      }
+     ]
+    },
+    "presion_est_max": {
+     "titulo": "Presión máxima (nivel de estación)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 1027.9,
+      "fecha": "21/02/1972"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": null,
+       "fecha": null
+      },
+      {
+       "mes": 2,
+       "valor": 1027.9,
+       "fecha": "21/02/1972"
+      },
+      {
+       "mes": 3,
+       "valor": 1023.7,
+       "fecha": "12/03/1972"
+      },
+      {
+       "mes": 4,
+       "valor": 1022.1,
+       "fecha": "13/04/1973"
+      },
+      {
+       "mes": 5,
+       "valor": 1019.8,
+       "fecha": "02/05/1973"
+      },
+      {
+       "mes": 6,
+       "valor": 1019.4,
+       "fecha": "22/06/1973"
+      },
+      {
+       "mes": 7,
+       "valor": 1020.7,
+       "fecha": "03/07/1972"
+      },
+      {
+       "mes": 8,
+       "valor": 1020.6,
+       "fecha": "01/08/1972"
+      },
+      {
+       "mes": 9,
+       "valor": 1019.5,
+       "fecha": "18/09/1972"
+      },
+      {
+       "mes": 10,
+       "valor": 1019.4,
+       "fecha": "11/10/1972"
+      },
+      {
+       "mes": 11,
+       "valor": 1025,
+       "fecha": "30/11/1973"
+      },
+      {
+       "mes": 12,
+       "valor": 1026.9,
+       "fecha": "17/12/1972"
+      }
+     ]
+    },
+    "presion_est_min": {
+     "titulo": "Presión mínima (nivel de estación)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 969,
+      "fecha": "26/10/1995"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 999.9,
+       "fecha": "23/01/2017"
+      },
+      {
+       "mes": 2,
+       "valor": 995.1,
+       "fecha": "02/02/1998"
+      },
+      {
+       "mes": 3,
+       "valor": 988.2,
+       "fecha": "16/03/1983"
+      },
+      {
+       "mes": 4,
+       "valor": 998.8,
+       "fecha": "29/04/2015"
+      },
+      {
+       "mes": 5,
+       "valor": 997.5,
+       "fecha": "26/05/2018"
+      },
+      {
+       "mes": 6,
+       "valor": 994.7,
+       "fecha": "17/06/1972"
+      },
+      {
+       "mes": 7,
+       "valor": 997.3,
+       "fecha": "09/07/2005"
+      },
+      {
+       "mes": 8,
+       "valor": 969.3,
+       "fecha": "30/08/2008"
+      },
+      {
+       "mes": 9,
+       "valor": 974,
+       "fecha": "08/09/2001"
+      },
+      {
+       "mes": 10,
+       "valor": 969,
+       "fecha": "26/10/1995"
+      },
+      {
+       "mes": 11,
+       "valor": 995,
+       "fecha": "04/11/2001"
+      },
+      {
+       "mes": 12,
+       "valor": 1000.7,
+       "fecha": "18/12/2009"
+      }
+     ]
+    },
+    "presion_mar_max": {
+     "titulo": "Presión máxima (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 1031.3,
+      "fecha": "17/12/1972"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1031.2,
+       "fecha": "28/01/1988"
+      },
+      {
+       "mes": 2,
+       "valor": 1030.8,
+       "fecha": "21/02/1972"
+      },
+      {
+       "mes": 3,
+       "valor": 1027.7,
+       "fecha": "11/03/1972"
+      },
+      {
+       "mes": 4,
+       "valor": 1026.4,
+       "fecha": "13/04/1973"
+      },
+      {
+       "mes": 5,
+       "valor": 1024.1,
+       "fecha": "02/05/1973"
+      },
+      {
+       "mes": 6,
+       "valor": 1023.6,
+       "fecha": "22/06/1973"
+      },
+      {
+       "mes": 7,
+       "valor": 1024.9,
+       "fecha": "03/07/1972"
+      },
+      {
+       "mes": 8,
+       "valor": 1024.8,
+       "fecha": "01/08/1972"
+      },
+      {
+       "mes": 9,
+       "valor": 1023.7,
+       "fecha": "18/09/1972"
+      },
+      {
+       "mes": 10,
+       "valor": 1024.7,
+       "fecha": "30/10/2008"
+      },
+      {
+       "mes": 11,
+       "valor": 1029.3,
+       "fecha": "30/11/1973"
+      },
+      {
+       "mes": 12,
+       "valor": 1031.3,
+       "fecha": "17/12/1972"
+      }
+     ]
+    },
+    "presion_mar_min": {
+     "titulo": "Presión mínima (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 973,
+      "fecha": "26/10/1995"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1005,
+       "fecha": "14/01/1995"
+      },
+      {
+       "mes": 2,
+       "valor": 999.3,
+       "fecha": "02/02/1998"
+      },
+      {
+       "mes": 3,
+       "valor": 992.3,
+       "fecha": "16/03/1983"
+      },
+      {
+       "mes": 4,
+       "valor": 1005.1,
+       "fecha": "29/04/2015"
+      },
+      {
+       "mes": 5,
+       "valor": 1002.1,
+       "fecha": "31/05/1993"
+      },
+      {
+       "mes": 6,
+       "valor": 998.9,
+       "fecha": "17/06/1972"
+      },
+      {
+       "mes": 7,
+       "valor": 1001.4,
+       "fecha": "09/07/2005"
+      },
+      {
+       "mes": 8,
+       "valor": 1001.4,
+       "fecha": "27/08/2005"
+      },
+      {
+       "mes": 9,
+       "valor": 978.1,
+       "fecha": "08/09/2001"
+      },
+      {
+       "mes": 10,
+       "valor": 973,
+       "fecha": "26/10/1995"
+      },
+      {
+       "mes": 11,
+       "valor": 998.1,
+       "fecha": "04/11/1998"
+      },
+      {
+       "mes": 12,
+       "valor": 1006.8,
+       "fecha": "01/12/1997"
+      }
+     ]
+    }
+   },
+   "promedios": {
+    "temp_media": {
+     "titulo": "Temperatura media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      21.45,
+      22.2,
+      22.76,
+      25.02,
+      25.48,
+      26.25,
+      26.48,
+      26.55,
+      26.1,
+      25.27,
+      23.56,
+      22.9
+     ],
+     "anual": 24.5
+    },
+    "temp_max_media": {
+     "titulo": "Temperatura máxima media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      27.5,
+      27.02,
+      29.48,
+      30.48,
+      31.65,
+      31.68,
+      32.38,
+      32.27,
+      31.56,
+      30.52,
+      28.76,
+      28.1
+     ],
+     "anual": 30.12
+    },
+    "temp_min_media": {
+     "titulo": "Temperatura mínima media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      17.4,
+      15.7,
+      18.15,
+      21,
+      21.5,
+      22.7,
+      23,
+      23.4,
+      23.4,
+      22.2,
+      19.77,
+      19.87
+     ],
+     "anual": 20.67
+    },
+    "lluvia_promedio": {
+     "titulo": "Lluvia promedio",
+     "unidad": "mm",
+     "periodo": "1970–2021",
+     "mensual": [
+      53.86,
+      53.53,
+      64.54,
+      75.36,
+      170.54,
+      241.24,
+      161.2,
+      202.85,
+      247.52,
+      143.42,
+      66.43,
+      34.64
+     ],
+     "anual": 126.3
+    },
+    "humedad_promedio": {
+     "titulo": "Humedad relativa promedio",
+     "unidad": "%",
+     "periodo": "1970–2021",
+     "mensual": [
+      78,
+      76,
+      74,
+      73,
+      77,
+      81,
+      81,
+      82,
+      84,
+      83,
+      80,
+      80
+     ],
+     "anual": 79
+    },
+    "viento_medio": {
+     "titulo": "Viento medio",
+     "unidad": "km/h",
+     "periodo": "1970–2021",
+     "mensual": [
+      6.4,
+      7,
+      7.7,
+      7.2,
+      5.9,
+      4.8,
+      4.1,
+      4.1,
+      4.2,
+      5.2,
+      5.8,
+      5.9
+     ],
+     "anual": 5.7
+    },
+    "presion_mar_media": {
+     "titulo": "Presión media (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1970–2021",
+     "mensual": [
+      1015.5,
+      1015.3,
+      1013.8,
+      1013,
+      1011.9,
+      1012.7,
+      1013.9,
+      1012.2,
+      1010.7,
+      1011,
+      1012.8,
+      1014.3
+     ],
+     "anual": 1013.1
+    }
+   }
+  },
+  {
+   "nombre": "La Palma",
+   "corto": "La Palma",
+   "codigo": "78316",
+   "nombre_archivo": "LA PALMA",
+   "records": {
+    "temp_max": {
+     "titulo": "Temperatura máxima",
+     "unidad": "°C",
+     "periodo": "1966–2025",
+     "anual": {
+      "valor": 37.1,
+      "fecha": "14/04/2020"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 32.4,
+       "fecha": "04/01/2020"
+      },
+      {
+       "mes": 2,
+       "valor": 33.1,
+       "fecha": "17/02/2020"
+      },
+      {
+       "mes": 3,
+       "valor": 35,
+       "fecha": "30/03/2020"
+      },
+      {
+       "mes": 4,
+       "valor": 37.1,
+       "fecha": "14/04/2020"
+      },
+      {
+       "mes": 5,
+       "valor": 36.9,
+       "fecha": "19/05/2024"
+      },
+      {
+       "mes": 6,
+       "valor": 36.6,
+       "fecha": "02/06/2004"
+      },
+      {
+       "mes": 7,
+       "valor": 36,
+       "fecha": "13/07/2023"
+      },
+      {
+       "mes": 8,
+       "valor": 35.5,
+       "fecha": "08/08/2019"
+      },
+      {
+       "mes": 9,
+       "valor": 35.7,
+       "fecha": "14/09/2019"
+      },
+      {
+       "mes": 10,
+       "valor": 35.2,
+       "fecha": "16/10/2019"
+      },
+      {
+       "mes": 11,
+       "valor": 33.8,
+       "fecha": "01/11/2019"
+      },
+      {
+       "mes": 12,
+       "valor": 32.8,
+       "fecha": "07/12/2016"
+      }
+     ]
+    },
+    "temp_min": {
+     "titulo": "Temperatura mínima",
+     "unidad": "°C",
+     "periodo": "1966–2025",
+     "anual": {
+      "valor": 6.7,
+      "fecha": "14/01/1981"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 6.7,
+       "fecha": "14/01/1981"
+      },
+      {
+       "mes": 2,
+       "valor": 8.4,
+       "fecha": "05/02/1970"
+      },
+      {
+       "mes": 3,
+       "valor": 9.8,
+       "fecha": "06/03/1978"
+      },
+      {
+       "mes": 4,
+       "valor": 11,
+       "fecha": "09/04/1971"
+      },
+      {
+       "mes": 5,
+       "valor": 14,
+       "fecha": "01/05/1967"
+      },
+      {
+       "mes": 6,
+       "valor": 17,
+       "fecha": "25/06/1967"
+      },
+      {
+       "mes": 7,
+       "valor": 17.8,
+       "fecha": "21/07/1977"
+      },
+      {
+       "mes": 8,
+       "valor": 19.3,
+       "fecha": "19/08/1971"
+      },
+      {
+       "mes": 9,
+       "valor": 18.3,
+       "fecha": "21/09/1971"
+      },
+      {
+       "mes": 10,
+       "valor": 14.9,
+       "fecha": "31/10/2012"
+      },
+      {
+       "mes": 11,
+       "valor": 10.5,
+       "fecha": "18/11/1970"
+      },
+      {
+       "mes": 12,
+       "valor": 9,
+       "fecha": "16/12/2010"
+      }
+     ]
+    },
+    "lluvia_24h": {
+     "titulo": "Lluvia máxima en 24 horas",
+     "unidad": "mm",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 402,
+      "fecha": "02/06/1982"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 329.8,
+       "fecha": "09/01/1993"
+      },
+      {
+       "mes": 2,
+       "valor": 88.1,
+       "fecha": "22/02/2003"
+      },
+      {
+       "mes": 3,
+       "valor": 126.7,
+       "fecha": "08/03/1983"
+      },
+      {
+       "mes": 4,
+       "valor": 149.5,
+       "fecha": "24/04/1979"
+      },
+      {
+       "mes": 5,
+       "valor": 131.8,
+       "fecha": "15/05/2014"
+      },
+      {
+       "mes": 6,
+       "valor": 402,
+       "fecha": "02/06/1982"
+      },
+      {
+       "mes": 7,
+       "valor": 118.5,
+       "fecha": "15/07/1982"
+      },
+      {
+       "mes": 8,
+       "valor": 148.3,
+       "fecha": "26/08/2005"
+      },
+      {
+       "mes": 9,
+       "valor": 284.4,
+       "fecha": "09/09/2008"
+      },
+      {
+       "mes": 10,
+       "valor": 219.5,
+       "fecha": "08/10/2018"
+      },
+      {
+       "mes": 11,
+       "valor": 137.5,
+       "fecha": "14/11/1997"
+      },
+      {
+       "mes": 12,
+       "valor": 101.4,
+       "fecha": "23/12/2000"
+      }
+     ]
+    },
+    "lluvia_mensual_max": {
+     "titulo": "Lluvia máxima mensual",
+     "unidad": "mm",
+     "periodo": "1966–2024",
+     "anual": {
+      "valor": 754,
+      "fecha": "01/06/1982"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 465,
+       "fecha": "1993"
+      },
+      {
+       "mes": 2,
+       "valor": 177.2,
+       "fecha": "1983"
+      },
+      {
+       "mes": 3,
+       "valor": 228,
+       "fecha": "1987"
+      },
+      {
+       "mes": 4,
+       "valor": 311,
+       "fecha": "1979"
+      },
+      {
+       "mes": 5,
+       "valor": 502.9,
+       "fecha": "2018"
+      },
+      {
+       "mes": 6,
+       "valor": 754,
+       "fecha": "1982"
+      },
+      {
+       "mes": 7,
+       "valor": 362.5,
+       "fecha": "1982"
+      },
+      {
+       "mes": 8,
+       "valor": 582.3,
+       "fecha": "1988"
+      },
+      {
+       "mes": 9,
+       "valor": 594.1,
+       "fecha": "2001"
+      },
+      {
+       "mes": 10,
+       "valor": 427,
+       "fecha": "1978"
+      },
+      {
+       "mes": 11,
+       "valor": 280.3,
+       "fecha": "2020"
+      },
+      {
+       "mes": 12,
+       "valor": 197.4,
+       "fecha": "1995"
+      }
+     ]
+    },
+    "racha_viento": {
+     "titulo": "Racha máxima de viento",
+     "unidad": "km/h",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 228,
+      "fecha": "30/08/2008"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 115,
+       "fecha": "14/01/1982",
+       "direccion": "WSW"
+      },
+      {
+       "mes": 2,
+       "valor": 102,
+       "fecha": "02/02/1998",
+       "direccion": "SSW"
+      },
+      {
+       "mes": 3,
+       "valor": 121,
+       "fecha": "13/03/1993",
+       "direccion": "W"
+      },
+      {
+       "mes": 4,
+       "valor": 104,
+       "fecha": "05/04/2011",
+       "direccion": "N"
+      },
+      {
+       "mes": 5,
+       "valor": 112,
+       "fecha": "01/05/2005",
+       "direccion": "NNW"
+      },
+      {
+       "mes": 6,
+       "valor": 100,
+       "fecha": null,
+       "direccion": "W",
+       "dudoso": true,
+       "nota": "fecha ilegible: '50-06-09'"
+      },
+      {
+       "mes": 7,
+       "valor": 90,
+       "fecha": "03/07/2003",
+       "direccion": "ENE"
+      },
+      {
+       "mes": 8,
+       "valor": 228,
+       "fecha": "30/08/2008"
+      },
+      {
+       "mes": 9,
+       "valor": 162,
+       "fecha": "27/09/2022",
+       "direccion": "ENE"
+      },
+      {
+       "mes": 10,
+       "valor": 112,
+       "fecha": "23/10/2005",
+       "direccion": "S"
+      },
+      {
+       "mes": 11,
+       "valor": 108,
+       "fecha": "03/11/1994",
+       "direccion": "E"
+      },
+      {
+       "mes": 12,
+       "valor": 77,
+       "fecha": "10/12/2023",
+       "direccion": "NNW"
+      }
+     ]
+    },
+    "presion_est_max": {
+     "titulo": "Presión máxima (nivel de estación)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 1026.9,
+      "fecha": "05/02/1996"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1026.7,
+       "fecha": "28/01/1988"
+      },
+      {
+       "mes": 2,
+       "valor": 1026.9,
+       "fecha": "05/02/1996"
+      },
+      {
+       "mes": 3,
+       "valor": 1023,
+       "fecha": "18/03/1978"
+      },
+      {
+       "mes": 4,
+       "valor": 1021.7,
+       "fecha": "01/04/2003"
+      },
+      {
+       "mes": 5,
+       "valor": 1016.1,
+       "fecha": "02/05/1992"
+      },
+      {
+       "mes": 6,
+       "valor": 1015.8,
+       "fecha": "27/06/2001"
+      },
+      {
+       "mes": 7,
+       "valor": 1018.3,
+       "fecha": "08/07/1973"
+      },
+      {
+       "mes": 8,
+       "valor": 1015.6,
+       "fecha": "03/08/2013"
+      },
+      {
+       "mes": 9,
+       "valor": 1015.1,
+       "fecha": "30/09/1986"
+      },
+      {
+       "mes": 10,
+       "valor": 1019.9,
+       "fecha": "31/10/2008"
+      },
+      {
+       "mes": 11,
+       "valor": 1023.8,
+       "fecha": "21/11/1984"
+      },
+      {
+       "mes": 12,
+       "valor": 1024.4,
+       "fecha": "09/12/1980"
+      }
+     ]
+    },
+    "presion_est_min": {
+     "titulo": "Presión mínima (nivel de estación)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 954,
+      "fecha": "15/11/1999"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 985.9,
+       "fecha": "30/01/1990"
+      },
+      {
+       "mes": 2,
+       "valor": 993.5,
+       "fecha": "02/02/1998"
+      },
+      {
+       "mes": 3,
+       "valor": 989.6,
+       "fecha": "16/03/1983"
+      },
+      {
+       "mes": 4,
+       "valor": 999.9,
+       "fecha": "03/04/1973"
+      },
+      {
+       "mes": 5,
+       "valor": 980.7,
+       "fecha": "02/05/1985"
+      },
+      {
+       "mes": 6,
+       "valor": 973,
+       "fecha": "03/06/1995"
+      },
+      {
+       "mes": 7,
+       "valor": 995.1,
+       "fecha": "09/07/2005"
+      },
+      {
+       "mes": 8,
+       "valor": 958,
+       "fecha": "30/08/2008"
+      },
+      {
+       "mes": 9,
+       "valor": 960,
+       "fecha": "09/09/2008"
+      },
+      {
+       "mes": 10,
+       "valor": 986.2,
+       "fecha": "13/10/2005"
+      },
+      {
+       "mes": 11,
+       "valor": 954,
+       "fecha": "15/11/1999"
+      },
+      {
+       "mes": 12,
+       "valor": 998.4,
+       "fecha": "21/12/1972"
+      }
+     ]
+    },
+    "presion_mar_max": {
+     "titulo": "Presión máxima (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 1032.6,
+      "fecha": "05/02/1996"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1032.4,
+       "fecha": "28/01/1988"
+      },
+      {
+       "mes": 2,
+       "valor": 1032.6,
+       "fecha": "05/02/1996"
+      },
+      {
+       "mes": 3,
+       "valor": 1028.7,
+       "fecha": "18/03/1978"
+      },
+      {
+       "mes": 4,
+       "valor": 1027.3,
+       "fecha": "01/04/2003"
+      },
+      {
+       "mes": 5,
+       "valor": 1021.6,
+       "fecha": "02/05/1992"
+      },
+      {
+       "mes": 6,
+       "valor": 1021.2,
+       "fecha": "27/06/2001"
+      },
+      {
+       "mes": 7,
+       "valor": 1023.1,
+       "fecha": "08/07/1973"
+      },
+      {
+       "mes": 8,
+       "valor": 1021,
+       "fecha": "03/08/2013"
+      },
+      {
+       "mes": 9,
+       "valor": 1020.5,
+       "fecha": "30/09/1986"
+      },
+      {
+       "mes": 10,
+       "valor": 1025.4,
+       "fecha": "31/10/2008"
+      },
+      {
+       "mes": 11,
+       "valor": 1028.5,
+       "fecha": "10/11/1993"
+      },
+      {
+       "mes": 12,
+       "valor": 1030,
+       "fecha": "09/12/1980"
+      }
+     ]
+    },
+    "presion_mar_min": {
+     "titulo": "Presión mínima (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1971–2024",
+     "anual": {
+      "valor": 959.2,
+      "fecha": "15/11/1999"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 991.3,
+       "fecha": "30/01/1990"
+      },
+      {
+       "mes": 2,
+       "valor": 998.8,
+       "fecha": "02/02/1998"
+      },
+      {
+       "mes": 3,
+       "valor": 996.3,
+       "fecha": "16/03/1983"
+      },
+      {
+       "mes": 4,
+       "valor": 1005.3,
+       "fecha": "03/04/1973"
+      },
+      {
+       "mes": 5,
+       "valor": 995.4,
+       "fecha": "01/05/1993"
+      },
+      {
+       "mes": 6,
+       "valor": 978.3,
+       "fecha": "03/06/1995"
+      },
+      {
+       "mes": 7,
+       "valor": 1000.4,
+       "fecha": "09/07/2005"
+      },
+      {
+       "mes": 8,
+       "valor": 1000.6,
+       "fecha": "27/08/2005"
+      },
+      {
+       "mes": 9,
+       "valor": 991.8,
+       "fecha": "10/09/1979"
+      },
+      {
+       "mes": 10,
+       "valor": 991.5,
+       "fecha": "23/10/2005"
+      },
+      {
+       "mes": 11,
+       "valor": 959.2,
+       "fecha": "15/11/1999"
+      },
+      {
+       "mes": 12,
+       "valor": 1003.8,
+       "fecha": "21/12/1972"
+      }
+     ]
+    }
+   },
+   "promedios": {
+    "temp_media": {
+     "titulo": "Temperatura media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      21.7,
+      22.2,
+      23.4,
+      24.7,
+      26,
+      26.8,
+      26.9,
+      26.9,
+      26.4,
+      25.5,
+      23.8,
+      22.5
+     ],
+     "anual": 24.73
+    },
+    "temp_max_media": {
+     "titulo": "Temperatura máxima media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      26.7,
+      27.5,
+      28.9,
+      30.4,
+      31.5,
+      31.9,
+      32.5,
+      32.6,
+      31.9,
+      30.4,
+      28.5,
+      27.4
+     ],
+     "anual": 30.02
+    },
+    "temp_min_media": {
+     "titulo": "Temperatura mínima media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      17.5,
+      17.8,
+      18.7,
+      19.9,
+      21.5,
+      22.8,
+      22.8,
+      22.9,
+      22.8,
+      21.9,
+      19.9,
+      18.5
+     ],
+     "anual": 20.58
+    },
+    "lluvia_promedio": {
+     "titulo": "Lluvia promedio",
+     "unidad": "mm",
+     "periodo": "1970–2021",
+     "mensual": [
+      73.8,
+      72.3,
+      60.7,
+      83.9,
+      161.2,
+      254.1,
+      199.9,
+      212.2,
+      233.3,
+      165.5,
+      98.1,
+      64.7
+     ],
+     "anual": 140
+    },
+    "humedad_promedio": {
+     "titulo": "Humedad relativa promedio",
+     "unidad": "%",
+     "periodo": "1970–2021",
+     "mensual": [
+      74,
+      73,
+      71,
+      71,
+      75,
+      80,
+      80,
+      81,
+      83,
+      81,
+      78,
+      76
+     ],
+     "anual": 77
+    },
+    "viento_medio": {
+     "titulo": "Viento medio",
+     "unidad": "km/h",
+     "periodo": "1970–2021",
+     "mensual": [
+      7.6,
+      8,
+      9.1,
+      8.4,
+      6.6,
+      5.3,
+      4.3,
+      4.3,
+      4.6,
+      5.6,
+      6.4,
+      6.7
+     ],
+     "anual": 6.4
+    },
+    "presion_mar_media": {
+     "titulo": "Presión media (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1971–2021",
+     "mensual": [
+      1018.7,
+      1018.1,
+      1017.1,
+      1015.7,
+      1014.8,
+      1015.4,
+      1016.8,
+      1015.5,
+      1013.7,
+      1013.9,
+      1016.2,
+      1018
+     ],
+     "anual": 1016.2
+    }
+   }
+  },
+  {
+   "nombre": "Paso Real de San Diego",
+   "corto": "Paso Real",
+   "codigo": "78317",
+   "nombre_archivo": "PASO R. DE S. DIEGO",
+   "records": {
+    "temp_max": {
+     "titulo": "Temperatura máxima",
+     "unidad": "°C",
+     "periodo": "1950–2025",
+     "anual": {
+      "valor": 38.2,
+      "fecha": "10/05/2024"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 32.4,
+       "fecha": "07/01/2024"
+      },
+      {
+       "mes": 2,
+       "valor": 33.2,
+       "fecha": "17/02/2001"
+      },
+      {
+       "mes": 3,
+       "valor": 35,
+       "fecha": "31/03/1997"
+      },
+      {
+       "mes": 4,
+       "valor": 38.1,
+       "fecha": "12/04/1999"
+      },
+      {
+       "mes": 5,
+       "valor": 38.2,
+       "fecha": "10/05/2024"
+      },
+      {
+       "mes": 6,
+       "valor": 37.4,
+       "fecha": "24/06/2019"
+      },
+      {
+       "mes": 7,
+       "valor": 38,
+       "fecha": "30/07/1993"
+      },
+      {
+       "mes": 8,
+       "valor": 38.1,
+       "fecha": "09/08/2023"
+      },
+      {
+       "mes": 9,
+       "valor": 36.4,
+       "fecha": "04/09/1996"
+      },
+      {
+       "mes": 10,
+       "valor": 35.5,
+       "fecha": "01/10/1997"
+      },
+      {
+       "mes": 11,
+       "valor": 34.3,
+       "fecha": "11/11/2000"
+      },
+      {
+       "mes": 12,
+       "valor": 33.7,
+       "fecha": "05/12/1994"
+      }
+     ]
+    },
+    "temp_min": {
+     "titulo": "Temperatura mínima",
+     "unidad": "°C",
+     "periodo": "1950–2025",
+     "anual": {
+      "valor": 4.2,
+      "fecha": "20/01/1977"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 4.2,
+       "fecha": "20/01/1977"
+      },
+      {
+       "mes": 2,
+       "valor": 5.7,
+       "fecha": "06/02/1966"
+      },
+      {
+       "mes": 3,
+       "valor": 6.4,
+       "fecha": "02/03/1968"
+      },
+      {
+       "mes": 4,
+       "valor": 8.8,
+       "fecha": "08/04/1950"
+      },
+      {
+       "mes": 5,
+       "valor": 14,
+       "fecha": "08/05/1958"
+      },
+      {
+       "mes": 6,
+       "valor": 18.1,
+       "fecha": "02/06/1968"
+      },
+      {
+       "mes": 7,
+       "valor": 19,
+       "fecha": "27/07/1959"
+      },
+      {
+       "mes": 8,
+       "valor": 17.5,
+       "fecha": "07/08/1950"
+      },
+      {
+       "mes": 9,
+       "valor": 19,
+       "fecha": "05/09/1957"
+      },
+      {
+       "mes": 10,
+       "valor": 13.4,
+       "fecha": "23/10/1961"
+      },
+      {
+       "mes": 11,
+       "valor": 9,
+       "fecha": "30/11/1950"
+      },
+      {
+       "mes": 12,
+       "valor": 4.8,
+       "fecha": "13/12/1957"
+      }
+     ]
+    },
+    "lluvia_24h": {
+     "titulo": "Lluvia máxima en 24 horas",
+     "unidad": "mm",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 305.3,
+      "fecha": "09/09/2008"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 122.8,
+       "fecha": "30/01/2009"
+      },
+      {
+       "mes": 2,
+       "valor": 110.8,
+       "fecha": "25/02/2024"
+      },
+      {
+       "mes": 3,
+       "valor": 100.6,
+       "fecha": "31/03/2012"
+      },
+      {
+       "mes": 4,
+       "valor": 170.1,
+       "fecha": "12/04/1985"
+      },
+      {
+       "mes": 5,
+       "valor": 134.1,
+       "fecha": "30/05/1993"
+      },
+      {
+       "mes": 6,
+       "valor": 236.2,
+       "fecha": "03/06/2022"
+      },
+      {
+       "mes": 7,
+       "valor": 86.8,
+       "fecha": "04/07/1996"
+      },
+      {
+       "mes": 8,
+       "valor": 140.8,
+       "fecha": "03/08/2019"
+      },
+      {
+       "mes": 9,
+       "valor": 305.3,
+       "fecha": "09/09/2008"
+      },
+      {
+       "mes": 10,
+       "valor": 196.3,
+       "fecha": "08/10/2018"
+      },
+      {
+       "mes": 11,
+       "valor": 208.5,
+       "fecha": "10/11/2020"
+      },
+      {
+       "mes": 12,
+       "valor": 101.2,
+       "fecha": "16/12/2024"
+      }
+     ]
+    },
+    "lluvia_mensual_max": {
+     "titulo": "Lluvia máxima mensual",
+     "unidad": "mm",
+     "periodo": "1949–2024",
+     "anual": {
+      "valor": 598.3,
+      "fecha": "01/08/1950"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 231.6,
+       "fecha": "2016"
+      },
+      {
+       "mes": 2,
+       "valor": 269,
+       "fecha": "1983"
+      },
+      {
+       "mes": 3,
+       "valor": 218.1,
+       "fecha": "1983"
+      },
+      {
+       "mes": 4,
+       "valor": 301.4,
+       "fecha": "1985"
+      },
+      {
+       "mes": 5,
+       "valor": 570.6,
+       "fecha": "1954"
+      },
+      {
+       "mes": 6,
+       "valor": 595.7,
+       "fecha": "1982"
+      },
+      {
+       "mes": 7,
+       "valor": 387.3,
+       "fecha": "1957"
+      },
+      {
+       "mes": 8,
+       "valor": 598.3,
+       "fecha": "1950"
+      },
+      {
+       "mes": 9,
+       "valor": 574.8,
+       "fecha": "2002"
+      },
+      {
+       "mes": 10,
+       "valor": 497.7,
+       "fecha": "1959"
+      },
+      {
+       "mes": 11,
+       "valor": 283.1,
+       "fecha": "1971"
+      },
+      {
+       "mes": 12,
+       "valor": 165.4,
+       "fecha": "1967"
+      }
+     ]
+    },
+    "racha_viento": {
+     "titulo": "Racha máxima de viento",
+     "unidad": "km/h",
+     "periodo": "1970–2024",
+     "anual": {
+      "valor": 340,
+      "fecha": "30/08/2008"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 124,
+       "fecha": "14/01/1997",
+       "direccion": "N"
+      },
+      {
+       "mes": 2,
+       "valor": 120,
+       "fecha": "25/02/2024",
+       "direccion": "W"
+      },
+      {
+       "mes": 3,
+       "valor": 103,
+       "fecha": "13/03/1993",
+       "direccion": "WSW"
+      },
+      {
+       "mes": 4,
+       "valor": 146,
+       "fecha": "12/04/1994",
+       "direccion": "E"
+      },
+      {
+       "mes": 5,
+       "valor": 115,
+       "fecha": "12/05/2023",
+       "direccion": "E"
+      },
+      {
+       "mes": 6,
+       "valor": 130,
+       "fecha": "20/06/1979",
+       "direccion": "ENE"
+      },
+      {
+       "mes": 7,
+       "valor": 112,
+       "fecha": "21/07/1988",
+       "direccion": "NE"
+      },
+      {
+       "mes": 8,
+       "valor": 340,
+       "fecha": "30/08/2008"
+      },
+      {
+       "mes": 9,
+       "valor": 190,
+       "fecha": "09/09/2008",
+       "direccion": "W"
+      },
+      {
+       "mes": 10,
+       "valor": 108,
+       "fecha": "01/10/2002",
+       "direccion": "E"
+      },
+      {
+       "mes": 11,
+       "valor": 86,
+       "fecha": "21/11/1971"
+      },
+      {
+       "mes": 12,
+       "valor": 77,
+       "fecha": "26/12/1976"
+      }
+     ]
+    },
+    "presion_est_max": {
+     "titulo": "Presión máxima (nivel de estación)",
+     "unidad": "hPa",
+     "periodo": "1973–2024",
+     "anual": {
+      "valor": 1026.5,
+      "fecha": "28/01/1988"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1026.5,
+       "fecha": "28/01/1988"
+      },
+      {
+       "mes": 2,
+       "valor": 1025.5,
+       "fecha": "05/02/2009"
+      },
+      {
+       "mes": 3,
+       "valor": 1022.4,
+       "fecha": "15/03/1993"
+      },
+      {
+       "mes": 4,
+       "valor": 1021.8,
+       "fecha": "01/04/2003"
+      },
+      {
+       "mes": 5,
+       "valor": 1016.4,
+       "fecha": "02/05/1992"
+      },
+      {
+       "mes": 6,
+       "valor": 1021.3,
+       "fecha": "22/06/1989"
+      },
+      {
+       "mes": 7,
+       "valor": 1017.1,
+       "fecha": "09/07/2018"
+      },
+      {
+       "mes": 8,
+       "valor": 1024.8,
+       "fecha": "15/08/1981"
+      },
+      {
+       "mes": 9,
+       "valor": 1016.5,
+       "fecha": "03/09/2017"
+      },
+      {
+       "mes": 10,
+       "valor": 1020,
+       "fecha": "30/10/2008"
+      },
+      {
+       "mes": 11,
+       "valor": 1021,
+       "fecha": "30/11/1996"
+      },
+      {
+       "mes": 12,
+       "valor": 1023.1,
+       "fecha": "20/12/1991"
+      }
+     ]
+    },
+    "presion_est_min": {
+     "titulo": "Presión mínima (nivel de estación)",
+     "unidad": "hPa",
+     "periodo": "1973–2024",
+     "anual": {
+      "valor": 969.6,
+      "fecha": "12/06/1973"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1001.2,
+       "fecha": "27/01/2019"
+      },
+      {
+       "mes": 2,
+       "valor": 994.1,
+       "fecha": "02/02/1998"
+      },
+      {
+       "mes": 3,
+       "valor": 987.9,
+       "fecha": "16/03/1983"
+      },
+      {
+       "mes": 4,
+       "valor": 1000,
+       "fecha": "21/04/2012"
+      },
+      {
+       "mes": 5,
+       "valor": 999.2,
+       "fecha": "31/05/1993"
+      },
+      {
+       "mes": 6,
+       "valor": 969.6,
+       "fecha": "12/06/1973"
+      },
+      {
+       "mes": 7,
+       "valor": 994.7,
+       "fecha": "09/07/2005"
+      },
+      {
+       "mes": 8,
+       "valor": 985,
+       "fecha": "27/08/2021"
+      },
+      {
+       "mes": 9,
+       "valor": 972,
+       "fecha": "09/09/2008"
+      },
+      {
+       "mes": 10,
+       "valor": 990.1,
+       "fecha": "23/10/2005"
+      },
+      {
+       "mes": 11,
+       "valor": 995.1,
+       "fecha": "04/11/2001"
+      },
+      {
+       "mes": 12,
+       "valor": 999.9,
+       "fecha": "21/12/1972"
+      }
+     ]
+    },
+    "presion_mar_max": {
+     "titulo": "Presión máxima (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1973–2024",
+     "anual": {
+      "valor": 1033.4,
+      "fecha": "09/01/1970"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1033.4,
+       "fecha": "09/01/1970"
+      },
+      {
+       "mes": 2,
+       "valor": 1033,
+       "fecha": "21/02/1970"
+      },
+      {
+       "mes": 3,
+       "valor": 1028.7,
+       "fecha": "11/03/1972"
+      },
+      {
+       "mes": 4,
+       "valor": 1028.6,
+       "fecha": "09/04/1971"
+      },
+      {
+       "mes": 5,
+       "valor": 1023.3,
+       "fecha": "08/05/1970"
+      },
+      {
+       "mes": 6,
+       "valor": null,
+       "fecha": null
+      },
+      {
+       "mes": 7,
+       "valor": 1024.7,
+       "fecha": "11/07/1972"
+      },
+      {
+       "mes": 8,
+       "valor": 1029.9,
+       "fecha": "15/08/1981"
+      },
+      {
+       "mes": 9,
+       "valor": 1024,
+       "fecha": "18/09/1972"
+      },
+      {
+       "mes": 10,
+       "valor": 1025.2,
+       "fecha": "30/10/2008"
+      },
+      {
+       "mes": 11,
+       "valor": 1026.9,
+       "fecha": "25/11/1970"
+      },
+      {
+       "mes": 12,
+       "valor": 1028.6,
+       "fecha": "18/12/1972"
+      }
+     ]
+    },
+    "presion_mar_min": {
+     "titulo": "Presión mínima (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1973–2024",
+     "anual": {
+      "valor": 974.4,
+      "fecha": "12/06/1973"
+     },
+     "mensual": [
+      {
+       "mes": 1,
+       "valor": 1006.3,
+       "fecha": "24/01/1973"
+      },
+      {
+       "mes": 2,
+       "valor": 999.1,
+       "fecha": "02/02/1998"
+      },
+      {
+       "mes": 3,
+       "valor": 993,
+       "fecha": "01/03/1999"
+      },
+      {
+       "mes": 4,
+       "valor": 1005,
+       "fecha": "21/04/2012"
+      },
+      {
+       "mes": 5,
+       "valor": 1004.1,
+       "fecha": "31/05/1993"
+      },
+      {
+       "mes": 6,
+       "valor": 974.4,
+       "fecha": "12/06/1973"
+      },
+      {
+       "mes": 7,
+       "valor": 999.6,
+       "fecha": "09/07/2005"
+      },
+      {
+       "mes": 8,
+       "valor": 998.9,
+       "fecha": "24/08/2020"
+      },
+      {
+       "mes": 9,
+       "valor": 989.3,
+       "fecha": "09/09/2008"
+      },
+      {
+       "mes": 10,
+       "valor": 995,
+       "fecha": "23/10/2005"
+      },
+      {
+       "mes": 11,
+       "valor": 1000.1,
+       "fecha": "04/11/2001"
+      },
+      {
+       "mes": 12,
+       "valor": 1004.9,
+       "fecha": "21/12/1972"
+      }
+     ]
+    }
+   },
+   "promedios": {
+    "temp_media": {
+     "titulo": "Temperatura media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      21.4,
+      22,
+      23.3,
+      24.9,
+      26.1,
+      26.8,
+      27.2,
+      27.2,
+      26.6,
+      25.6,
+      23.8,
+      null
+     ],
+     "anual": 24.99
+    },
+    "temp_max_media": {
+     "titulo": "Temperatura máxima media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      27,
+      27.7,
+      29,
+      30.6,
+      31.4,
+      31.6,
+      32.6,
+      32.7,
+      31.9,
+      30.8,
+      29,
+      27.8
+     ],
+     "anual": 30.18
+    },
+    "temp_min_media": {
+     "titulo": "Temperatura mínima media",
+     "unidad": "°C",
+     "periodo": "1970–2021",
+     "mensual": [
+      17,
+      17.4,
+      18.5,
+      20.1,
+      21.9,
+      23.2,
+      23.3,
+      23.5,
+      23.2,
+      22,
+      19.9,
+      18.2
+     ],
+     "anual": 20.68
+    },
+    "lluvia_promedio": {
+     "titulo": "Lluvia promedio",
+     "unidad": "mm",
+     "periodo": "1970–2021",
+     "mensual": [
+      53.7,
+      51.3,
+      51.6,
+      71,
+      160.9,
+      209,
+      139.4,
+      172.8,
+      219.1,
+      134.1,
+      61.1,
+      28.9
+     ],
+     "anual": 112.7
+    },
+    "humedad_promedio": {
+     "titulo": "Humedad relativa promedio",
+     "unidad": "%",
+     "periodo": "1970–2021",
+     "mensual": [
+      77,
+      76,
+      74,
+      72,
+      76,
+      81,
+      79,
+      81,
+      83,
+      82,
+      80,
+      79
+     ],
+     "anual": 78
+    },
+    "viento_medio": {
+     "titulo": "Viento medio",
+     "unidad": "km/h",
+     "periodo": "1970–2021",
+     "mensual": [
+      6.9,
+      7.4,
+      8.6,
+      8.1,
+      6.9,
+      5.8,
+      5.5,
+      5.2,
+      5,
+      6.1,
+      7.1,
+      6.9
+     ],
+     "anual": 6.6
+    },
+    "presion_mar_media": {
+     "titulo": "Presión media (nivel del mar)",
+     "unidad": "hPa",
+     "periodo": "1970–2021",
+     "mensual": [
+      1018.4,
+      1017.9,
+      1016.7,
+      1015.5,
+      1014.5,
+      1015.2,
+      1016.4,
+      1015.2,
+      1013.6,
+      1013.8,
+      1015.9,
+      1017.7
+     ],
+     "anual": 1015.9
+    }
+   }
+  }
+ ],
+ "dudosos": [
+  {
+   "estacion": "Santa Lucía",
+   "variable": "temp_max",
+   "mes": 9,
+   "valor": 36.4,
+   "nota": "Fecha emparejada dudosa: 09/02/2024 (extra fila 25)."
+  },
+  {
+   "estacion": "Santa Lucía",
+   "variable": "temp_max",
+   "mes": 12,
+   "valor": 34,
+   "nota": "Fecha emparejada dudosa: 12/07/2025 (extra fila 23)."
+  },
+  {
+   "estacion": "Santa Lucía",
+   "variable": "temp_max",
+   "mes": 12,
+   "valor": 35.5,
+   "nota": "Fecha emparejada dudosa: 12/07/2025 (extra fila 24)."
+  },
+  {
+   "estacion": "Isabel Rubio",
+   "variable": "temp_max",
+   "mes": 12,
+   "valor": 32.4,
+   "nota": "Fecha emparejada dudosa: 12/02/2025 (extra fila 39)."
+  },
+  {
+   "estacion": "Santa Lucía",
+   "variable": "lluvia_24h",
+   "mes": 3,
+   "valor": 99.2,
+   "nota": "fecha inválida: '29-02-2009' (extra fila 44)."
+  },
+  {
+   "estacion": "Isabel Rubio",
+   "variable": "racha_viento",
+   "mes": 7,
+   "valor": 125,
+   "nota": "fecha ilegible: '35-07- 74' (principal)."
+  },
+  {
+   "estacion": "La Palma",
+   "variable": "racha_viento",
+   "mes": 6,
+   "valor": 100,
+   "nota": "fecha ilegible: '50-06-09' (principal)."
+  },
+  {
+   "estacion": "La Ceniza",
+   "variable": "presion_est_max",
+   "mes": 1,
+   "valor": 26.8,
+   "nota": "Valor fuera de rango plausible (900–1060): no entra al récord (principal)."
+  },
+  {
+   "estacion": "Paso Real de San Diego",
+   "variable": "presion_mar_max",
+   "mes": 6,
+   "valor": 10126.3,
+   "nota": "Valor fuera de rango plausible (900–1060): no entra al récord (principal)."
+  }
+ ]
+}
