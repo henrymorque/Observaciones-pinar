@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
   <head>
-    <!-- v36 -->
+    <!-- v37 -->
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
@@ -2089,82 +2089,86 @@
       // - Con la app ABIERTA (o recién usada), los avisos llegan solos:
       //   la app revisa el archivo avisos.json al abrir y cada 5 minutos,
       //   y muestra la notificación en el teléfono. Eso funciona hoy.
-      // - Con la app CERRADA, la única forma es Web Push: hace falta un
-      //   emisor con claves VAPID que despierte al teléfono. GitHub Pages
-      //   no tiene emisor, así que el emisor es OneSignal (cuenta gratuita,
-      //   App ID en ONESIGNAL_APP_ID, aquí abajo).
-      // - OJO, dos cosas que costaron un diagnóstico el 4 dic 2026:
-      //   1) El permiso del navegador NO suscribe a nadie a OneSignal:
-      //      hay que llamar a OneSignal.User.PushSubscription.optIn()
-      //      (suscribirOneSignal), si no OneSignal marca 0 suscritos.
-      //   2) El worker de OneSignal vive en push/ y su scope ES push/
-      //      ("/Observaciones-pinar/servicios-meteorologicos/push/").
-      //      Antes se le puso scope "./" (toda la carpeta), pero ese
-      //      scope ya lo tiene el worker propio de la app (sw.js) y,
-      //      además, GitHub Pages no manda la cabecera
-      //      Service-Worker-Allowed que haría falta para un scope mayor
-      //      que la carpeta del worker: el registro fallaba en silencio
-      //      y no había ni un solo suscrito. Un scope solo admite un
-      //      worker: con scopes distintos (sw.js en la carpeta, OneSignal
-      //      en push/) ya no se pelean.
-      //   3) En el panel de OneSignal la integración Web TIENE que ser
-      //      "Custom Code", no "Typical Site": con Typical Site el SDK
-      //      ignora serviceWorkerPath/serviceWorkerParam e intenta
-      //      registrar el worker en la raíz del sitio
-      //      (henrymorque.github.io/OneSignalSDKWorker.js), que da 404
-      //      porque no hay sitio de usuario, solo el sitio de proyecto
-      //      en /Observaciones-pinar/. Además serviceWorkerPath es la
-      //      ruta DESDE LA RAÍZ DEL SITIO (según la doc oficial de
-      //      OneSignal), no desde la carpeta de la app: por eso va la
-      //      ruta completa "Observaciones-pinar/servicios-meteorologicos/
-      //      push/OneSignalSDKWorker.js" y el scope absoluto de esa
-      //      misma carpeta.
+      // - Con la app CERRADA, la única forma es Web Push estándar: el
+      //   teléfono se suscribe con pushManager.subscribe y una clave
+      //   VAPID, y el remitente despierta al teléfono por FCM (los
+      //   servidores de Google, los mismos de Gmail). GitHub Pages no
+      //   tiene emisor: el remitente es un script de Muse que manda por
+      //   FCM HTTP v1 y lee las suscripciones de Firestore.
+      // - OneSignal se RETIRÓ en dic 2026 (v37): bloquea Cuba por país
+      //   ("Access denied, from a country we do not support"), así que
+      //   sin VPN su SDK nunca cargaba y nada funcionaba. No queda ni
+      //   una conexión con OneSignal en la app: ni SDK, ni etiquetas,
+      //   ni su worker.
+      // - OJO, dos cosas que costaron un diagnóstico en su día:
+      //   1) El permiso del navegador NO suscribe a nadie: hay que
+      //      llamar a pushManager.subscribe (suscribirPushNativo), si
+      //      no el teléfono no recibe nada con la app cerrada.
+      //   2) La suscripción y los nombres tomados viven en Firestore
+      //      (colecciones "suscripciones" y "reservas"), por su API
+      //      REST, sin SDK pesado. El worker propio de la app (sw.js)
+      //      es el que recibe el push: un scope solo admite un worker.
       // - Al tocar una notificación, la app se abre en la sección que
       //   toca (mañana, 5 días, ciclones, frente frío, lluvia o avisos).
       (function () {
-        // App ID de OneSignal (Web Push). Puesto el 4 dic 2026, de la app
-        // "Servicios Meteorológicos Pinar del Río" creada por Henry en
-        // OneSignal. Nunca pegar aquí la REST API Key.
-        var ONESIGNAL_APP_ID = "464990d0-f9ff-4040-bc45-273c6b0c57a1";
-        // Estado real de OneSignal (aparte del permiso del navegador):
-        // suscritoOneSignal null = sin comprobar, true/false = estado real.
-        var oneSignalListo = false;
-        var oneSignalError = null;
-        var suscritoOneSignal = null;
+        // Configuración de Firebase (v37). RELLENAR cuando el proyecto
+        // esté creado en la consola de Google con la cuenta de Henry:
+        // - FIREBASE_PROYECTO: ID del proyecto de Firebase.
+        // - FIREBASE_API_KEY: clave web (API key) del proyecto.
+        // - CLAVE_VAPID_PUBLICA: clave pública VAPID (Web Push) de
+        //   Cloud Messaging. La clave privada la guarda Firebase; en
+        //   la app solo va la pública (no es secreta).
+        // Sin estos tres valores, las notificaciones no se pueden
+        // activar y la puerta de entrada lo dice (motivo "suscripcion").
+        var FIREBASE_PROYECTO = "servicios-meteorologicos-pinar";
+        var FIREBASE_API_KEY = "AIzaSyBcZxxbFsZU2o7OUToZ0ADmDS38xGIgI98";
+        var CLAVE_VAPID_PUBLICA = "BKdwHlRZ4cBWfamx1Y6HlBQgfyu1U5GWqIglmj03dPmlVpm5uc5rtnhfy4Ni-1N1uyG0veDME1j_kJLVU8fu1Hc";
+        // Estado real del push (aparte del permiso del navegador):
+        // suscritoPush null = sin comprobar, true/false = estado real.
+        // suscripcionGuardada: null = sin comprobar, true = la
+        // suscripción está guardada en Firestore, false = el guardado
+        // falló. Sin suscripción guardada el remitente no sabe a
+        // dónde mandar los avisos, así que el interruptor no se
+        // muestra encendido aunque el navegador esté suscrito (v37:
+        // antes mentía "Activadas" con Firestore caído).
+        var pushListo = false;
+        var pushError = null;
+        var suscritoPush = null;
+        var suscripcionGuardada = null;
         // v33: la confirmación "Notificaciones activadas" solo se
-        // muestra cuando el optIn termina bien (antes salía antes de
-        // suscribirse, y mentía si el optIn fallaba o el SDK no cargaba).
+        // muestra cuando la suscripción termina bien (antes salía antes
+        // de suscribirse, y mentía si fallaba o no había red).
         var pendienteConfirmar = false;
         // v33: operación en curso ("encender" | "apagar" | null). El
         // interruptor sigue la operación pendiente, no el estado
         // asíncrono: dos toques rápidos ya no encienden dos veces.
         var operacionNotifPendiente = null;
-        // v35: generación de las operaciones de OneSignal (encender,
-        // apagar y reserva). Cada operación nueva sube osSeq; una
-        // resolución tardía (optIn/optOut que responde después de su
-        // tiempo máximo, o después de que el usuario tocara de nuevo)
-        // ya no sobrescribe el estado: conciliarTardio() lee la
-        // suscripción real y la deja como el usuario la dejó.
-        var osSeq = 0;
+        // v35: generación de las operaciones (encender, apagar y
+        // reserva). Cada operación nueva sube seqOp; una resolución
+        // tardía (suscripción que responde después de su tiempo
+        // máximo, o después de que el usuario tocara de nuevo) ya no
+        // sobrescribe el estado: conciliarTardio() lee la suscripción
+        // real y la deja como el usuario la dejó.
+        var seqOp = 0;
         // Generación de los apagados: una reserva solo se invalida si
         // un apagado empezó después de ella (un encendido posterior no
         // la deshace: el init vuelve a suscribir al abrir).
-        var osSeqApagar = 0;
-        // Generación del último encendido: solo su optIn puede mostrar
-        // la confirmación "Notificaciones activadas" (un on-off-on
-        // rápido mostraba la confirmación dos veces).
+        var seqOpApagar = 0;
+        // Generación del último encendido: solo su suscripción puede
+        // mostrar la confirmación "Notificaciones activadas" (un
+        // on-off-on rápido mostraba la confirmación dos veces).
         var seqConfirmar = 0;
         // Encendido real: suscrito Y permiso vigente. Con el permiso
         // revocado el interruptor no se muestra encendido aunque la
         // suscripción vieja siga guardada.
         function encendidoReal() {
-          return suscritoOneSignal === true && estadoPermiso() !== "denied";
+          return suscritoPush === true && suscripcionGuardada !== false && estadoPermiso() !== "denied";
         }
         // Un error de una operación (no se pudo encender/apagar) queda
         // obsoleto en cuanto otra operación termina bien; el de
         // etiquetas es de la sincronización de tipos y lo limpia ella.
         function limpiarErrorOperacion() {
-          if (oneSignalError && oneSignalError !== "etiquetas") oneSignalError = null;
+          if (pushError && pushError !== "tipos") pushError = null;
         }
         // v35: la confirmación "Notificaciones activadas" espera 500 ms
         // de calma: un on-off-on rápido (doble toque) la mostraba dos
@@ -2173,7 +2177,7 @@
         function confirmarActivacion(miSeq) {
           setTimeout(function () {
             if (!pendienteConfirmar || miSeq !== seqConfirmar) return;
-            if (!prefs.activadas || suscritoOneSignal !== true) return;
+            if (!prefs.activadas || suscritoPush !== true) return;
             pendienteConfirmar = false;
             mostrarLocal("Notificaciones activadas", "Ya te avisaremos cuando llegue un pronóstico o un aviso.", "vista-notificaciones");
           }, 500);
@@ -2181,24 +2185,18 @@
         function conciliarTardio() {
           // Una resolución tardía no pinta nada por sí sola: si hay
           // una operación pendiente, esa operación pondrá el estado al
-          // resolverse. Si no la hay, la realidad manda: leer optedIn
-          // y, si difiere de lo que el usuario dejó, llamar una vez a
-          // la operación contraria.
+          // resolverse. Si no la hay, la realidad manda: leer la
+          // suscripción push y, si difiere de lo que el usuario dejó,
+          // llamar una vez a la operación contraria.
           if (operacionNotifPendiente) return;
-          window.OneSignalDeferred = window.OneSignalDeferred || [];
-          window.OneSignalDeferred.push(function (OneSignal) {
-            try {
-              var sub = OneSignal.User && OneSignal.User.PushSubscription;
-              if (!sub) return;
-              var real = false;
-              try { real = !!sub.optedIn; } catch (e) {}
-              if (real === suscritoOneSignal && real === !!prefs.activadas) { limpiarErrorOperacion(); pintarEstadoNotif(); return; }
-              suscritoOneSignal = real;
-              if (prefs.activadas && !real) suscribirOneSignal();
-              else if (!prefs.activadas && real) desuscribirOneSignal();
-              else { limpiarErrorOperacion(); pintarEstadoNotif(); }
-            } catch (e) {}
-          });
+          obtenerSuscripcionPush().then(function (sub) {
+            var real = !!sub;
+            if (real === suscritoPush && real === !!prefs.activadas) { limpiarErrorOperacion(); pintarEstadoNotif(); return; }
+            suscritoPush = real;
+            if (prefs.activadas && !real) suscribirPush();
+            else if (!prefs.activadas && real) desuscribirPush();
+            else { limpiarErrorOperacion(); pintarEstadoNotif(); }
+          }).catch(function () {});
         }
         var CLAVE_PREFS = "spn-notif-v1";
         var TIPOS = [
@@ -2268,7 +2266,7 @@
           return Notification.permission;
         }
         // Un solo interruptor (v21, lo pidió Henry): lo que se muestra
-        // es la suscripción REAL de OneSignal, no solo el permiso del
+        // es la suscripción REAL push, no solo el permiso del
         // navegador. Encendido = el teléfono está suscrito de verdad.
         function pintarEstadoNotif() {
           var fila = document.getElementById("fila-interruptor-notif");
@@ -2281,13 +2279,13 @@
           // v33: el permiso denegado es lo primero que el usuario
           // puede arreglar; el error de apagar se muestra aunque el
           // interruptor siga encendido (el teléfono sigue suscrito); el
-          // error de etiquetas también se muestra aunque esté suscrito
+          // error de tipos también se muestra aunque esté suscrito
           // (los avisos por tipo no llegaron a aplicarse).
-          if (encendido && oneSignalError === "no se pudo apagar") txt.textContent = "No se pudo apagar. Toca de nuevo.";
+          if (encendido && pushError === "no se pudo apagar") txt.textContent = "No se pudo apagar. Toca de nuevo.";
           else if (p === "denied") txt.textContent = "Bloqueadas en este teléfono.";
-          else if (oneSignalError === "etiquetas") txt.textContent = "Avisos por tipo sin aplicar. Toca de nuevo.";
+          else if (pushError === "tipos") txt.textContent = "Avisos por tipo sin aplicar. Toca de nuevo.";
           else if (encendido) txt.textContent = "Activadas";
-          else if (oneSignalError) txt.textContent = "No se pudo activar. Toca de nuevo.";
+          else if (pushError) txt.textContent = "No se pudo activar. Toca de nuevo.";
           else if (p === "no-compatible") txt.textContent = "Este teléfono no admite notificaciones.";
           else txt.textContent = "Desactivadas";
         }
@@ -2371,13 +2369,249 @@
             });
           });
         }
+        // ---------- Firestore por REST + Web Push (v37, sin OneSignal) ----------
+        // La app habla con Firestore por su API REST (fetch normal, sin
+        // SDK pesado que bajar): dos colecciones, "reservas" (el nombre
+        // tomado por cada teléfono) y "suscripciones" (la suscripción
+        // push de cada teléfono, para que el remitente sepa a dónde
+        // mandar los avisos). Todo con tiempo máximo y reintentos, como
+        // el resto de la app.
+        function fsBase() {
+          return "https://firestore.googleapis.com/v1/projects/" + FIREBASE_PROYECTO + "/databases/(default)/documents/";
+        }
+        function fsConfigurada() { return !!FIREBASE_PROYECTO && !!FIREBASE_API_KEY; }
+        function fsValor(v) {
+          if (v === null || v === undefined) return { nullValue: null };
+          if (typeof v === "string") return { stringValue: v };
+          if (typeof v === "boolean") return { booleanValue: v };
+          if (typeof v === "number") return { integerValue: String(Math.round(v)) };
+          if (Array.isArray(v)) return { arrayValue: { values: v.map(fsValor) } };
+          if (v && typeof v === "object" && v.__ts) return { timestampValue: v.__ts };
+          if (v && typeof v === "object") {
+            var f = {};
+            for (var k in v) if (Object.prototype.hasOwnProperty.call(v, k)) f[k] = fsValor(v[k]);
+            return { mapValue: { fields: f } };
+          }
+          return { stringValue: String(v) };
+        }
+        function fsDesdeValor(v) {
+          if (!v || typeof v !== "object") return null;
+          if ("stringValue" in v) return v.stringValue;
+          if ("booleanValue" in v) return v.booleanValue;
+          if ("integerValue" in v) return parseInt(v.integerValue, 10);
+          if ("doubleValue" in v) return v.doubleValue;
+          if ("nullValue" in v) return null;
+          if ("timestampValue" in v) return v.timestampValue;
+          if ("arrayValue" in v) return (v.arrayValue.values || []).map(fsDesdeValor);
+          if ("mapValue" in v) {
+            var o = {};
+            var ff = v.mapValue.fields || {};
+            for (var k in ff) if (Object.prototype.hasOwnProperty.call(ff, k)) o[k] = fsDesdeValor(ff[k]);
+            return o;
+          }
+          return null;
+        }
+        function fsCampos(doc) {
+          var o = {};
+          var f = (doc && doc.fields) || {};
+          for (var k in f) if (Object.prototype.hasOwnProperty.call(f, k)) o[k] = fsDesdeValor(f[k]);
+          return o;
+        }
+        function fsDocId(doc) {
+          var n = (doc && doc.name) || "";
+          var partes = n.split("/");
+          return partes[partes.length - 1] || "";
+        }
+        function camposAFields(campos) {
+          var f = {};
+          for (var k in campos) if (Object.prototype.hasOwnProperty.call(campos, k)) f[k] = fsValor(campos[k]);
+          return f;
+        }
+        // fetch a Firestore con reintentos: una red lenta no tumba la
+        // reserva al primer intento. Reintenta 3 veces (esperas de 2 s,
+        // 4 s y 6 s); un 4xx es una respuesta (p. ej. 409 nombre
+        // tomado) y NO se reintenta.
+        function fsFetch(url, opciones, ms) {
+          var intentos = 0;
+          function intentar() {
+            intentos++;
+            return fetchConTiempo(url, opciones, ms).then(function (r) {
+              if (r.ok) return r;
+              var e = new Error("http " + r.status);
+              e.status = r.status;
+              throw e;
+            }).catch(function (e) {
+              var esRespuesta = e && e.status && e.status >= 400 && e.status < 500;
+              if (esRespuesta || intentos >= 3) throw e;
+              return new Promise(function (res) { setTimeout(res, intentos * 2000); }).then(intentar);
+            });
+          }
+          return intentar();
+        }
+        function fsListar(coleccion) {
+          if (!fsConfigurada()) return Promise.reject(new Error("firebase sin configurar"));
+          return fsFetch(fsBase() + coleccion + "?pageSize=100&key=" + encodeURIComponent(FIREBASE_API_KEY), { cache: "no-store" }, 30000).then(function (r) { return r.json(); }).then(function (d) {
+            var docs = (d && Array.isArray(d.documents)) ? d.documents : [];
+            return docs.map(function (doc) {
+              var o = fsCampos(doc);
+              o._id = fsDocId(doc);
+              return o;
+            });
+          });
+        }
+        // Crear (POST): falla con 409 si el documento ya existe. Así
+        // se reclama un nombre de forma atómica: dos teléfonos a la
+        // vez, solo uno gana.
+        function fsCrear(coleccion, id, campos) {
+          if (!fsConfigurada()) return Promise.reject(new Error("firebase sin configurar"));
+          return fsFetch(fsBase() + coleccion + "?documentId=" + encodeURIComponent(id) + "&key=" + encodeURIComponent(FIREBASE_API_KEY), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ fields: camposAFields(campos) })
+          }, 30000).then(function (r) { return r.json(); });
+        }
+        // Escribir (PATCH): crea el documento si no existe.
+        function fsEscribir(coleccion, id, campos) {
+          if (!fsConfigurada()) return Promise.reject(new Error("firebase sin configurar"));
+          var mascaras = Object.keys(campos).map(function (k) { return "updateMask.fieldPaths=" + encodeURIComponent(k); }).join("&");
+          return fsFetch(fsBase() + coleccion + "/" + encodeURIComponent(id) + "?" + mascaras + "&key=" + encodeURIComponent(FIREBASE_API_KEY), {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ fields: camposAFields(campos) })
+          }, 30000).then(function (r) { return r.json(); });
+        }
+        function fsBorrar(coleccion, id) {
+          if (!fsConfigurada()) return Promise.reject(new Error("firebase sin configurar"));
+          return fsFetch(fsBase() + coleccion + "/" + encodeURIComponent(id) + "?key=" + encodeURIComponent(FIREBASE_API_KEY), { method: "DELETE" }, 30000).then(function () { return true; });
+        }
+        // Reservas de nombre (colección "reservas", un documento por
+        // trabajador, id = id del trabajador).
+        function listarReservas() {
+          return fsListar("reservas").then(function (docs) {
+            return docs.map(function (d) { return d._id; });
+          });
+        }
+        function reclamarReserva(id, endpoint) {
+          return fsCrear("reservas", id, {
+            trabajadorId: id,
+            endpoint: endpoint || "",
+            creadoEl: { __ts: new Date().toISOString() }
+          });
+        }
+        function liberarReserva(id) {
+          // Libera un nombre reservado (v27): si alguien tocó un
+          // nombre, volvió atrás y tocó otro, la reserva del primero
+          // debe borrarse para no bloquear dos nombres a la vez.
+          if (!fsConfigurada()) return;
+          fsBorrar("reservas", id).catch(function () {});
+        }
+        // Identificador estable de este teléfono (para la colección
+        // "suscripciones"): se guarda una vez y no cambia aunque la
+        // suscripción push se renueve.
+        var CLAVE_DISPOSITIVO = "spn-dispositivo-v1";
+        function idDispositivo() {
+          try {
+            var id = localStorage.getItem(CLAVE_DISPOSITIVO);
+            if (!id) {
+              id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ("disp-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 1e9).toString(36));
+              localStorage.setItem(CLAVE_DISPOSITIVO, id);
+            }
+            return id;
+          } catch (e) {
+            return "disp-" + Date.now().toString(36);
+          }
+        }
+        function trabajadorRecordadoId() {
+          try {
+            var t = JSON.parse(localStorage.getItem("spn-trabajador-v1") || "null");
+            return (t && t.id) ? t.id : "";
+          } catch (e) { return ""; }
+        }
+        function claveVapidABytes(clave) {
+          var s = String(clave || "").replace(/-/g, "+").replace(/_/g, "/");
+          while (s.length % 4) s += "=";
+          var bin = atob(s);
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return bytes;
+        }
+        // El registro del service worker, con tiempo máximo: si el
+        // worker no responde, la suscripción no se queda colgada.
+        function regPush() {
+          if (!("serviceWorker" in navigator)) return Promise.reject(new Error("sin service worker"));
+          return Promise.race([
+            navigator.serviceWorker.ready,
+            new Promise(function (_, rechazar) { setTimeout(function () { rechazar(new Error("tiempo de espera agotado")); }, 30000); })
+          ]);
+        }
+        function obtenerSuscripcionPush() {
+          return regPush().then(function (reg) {
+            // v37: getSubscription también con tiempo máximo; si
+            // cuelga, el init no se queda en silencio para siempre.
+            return Promise.race([
+              reg.pushManager.getSubscription(),
+              new Promise(function (_, rechazar) { setTimeout(function () { rechazar(new Error("tiempo de espera agotado")); }, 30000); })
+            ]);
+          });
+        }
+        // Suscripción Web Push estándar (VAPID). Reintenta 3 veces si
+        // la red falla o expira el tiempo; un rechazo por permiso no
+        // se reintenta (no es un fallo de red).
+        function suscribirPushNativo() {
+          if (!CLAVE_VAPID_PUBLICA) return Promise.reject(new Error("vapid sin configurar"));
+          var intentos = 0;
+          function intentar() {
+            intentos++;
+            return regPush().then(function (reg) {
+              return reg.pushManager.getSubscription().then(function (existe) {
+                if (existe) return existe;
+                return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: claveVapidABytes(CLAVE_VAPID_PUBLICA) });
+              });
+            }).catch(function (e) {
+              var nombre = (e && e.name) || "";
+              if (nombre === "NotAllowedError" || nombre === "InvalidAccessError" || intentos >= 3) throw e;
+              return new Promise(function (res) { setTimeout(res, intentos * 2000); }).then(intentar);
+            });
+          }
+          return intentar();
+        }
+        function desuscribirPushNativo() {
+          return regPush().then(function (reg) {
+            return reg.pushManager.getSubscription().then(function (sub) {
+              if (!sub) return false;
+              return sub.unsubscribe();
+            });
+          });
+        }
+        function suscripcionAJson(sub) {
+          try {
+            var j = sub.toJSON();
+            return { endpoint: j.endpoint || "", p256dh: (j.keys && j.keys.p256dh) || "", auth: (j.keys && j.keys.auth) || "" };
+          } catch (e) {
+            return { endpoint: "", p256dh: "", auth: "" };
+          }
+        }
+        // Guarda la suscripción en Firestore para que el remitente
+        // sepa a dónde mandar los avisos (y con qué tipos).
+        function guardarSuscripcion(sub, trabajadorId) {
+          var j = suscripcionAJson(sub);
+          var tipos = [];
+          TIPOS.forEach(function (t) { if (prefs.tipos[t.id]) tipos.push(t.id); });
+          return fsEscribir("suscripciones", idDispositivo(), {
+            endpoint: j.endpoint,
+            p256dh: j.p256dh,
+            auth: j.auth,
+            trabajadorId: trabajadorId || "",
+            tipos: tipos,
+            actualizadoEl: { __ts: new Date().toISOString() }
+          });
+        }
         // Encender el interruptor: pide el permiso del teléfono si
-        // hace falta, hace el optIn de OneSignal y activa TODOS los
-        // tipos a la vez (sus 7 etiquetas tipo_*).
+        // hace falta, suscribe al push y activa TODOS los tipos a la
+        // vez (quedan en la suscripción de Firestore).
         function activarTodosLosTipos() {
           TIPOS.forEach(function (t) { prefs.tipos[t.id] = true; });
           guardarPrefs();
-          sincronizarEtiquetasOneSignal();
         }
         function encenderNotificaciones() {
           if (!("Notification" in window)) { pintarEstadoNotif(); return; }
@@ -2392,11 +2626,11 @@
             registrarRevisionFondo();
             activarTodosLosTipos();
             // v35: la confirmación se marca ANTES de suscribir, para
-            // que un re-suscribir del init (SDK lento) la tome.
+            // que un re-suscribir del init (red lenta) la tome.
             pendienteConfirmar = true;
-            seqConfirmar = suscribirOneSignal();
-            // v33: la confirmación ya no sale aquí (antes mentía si el
-            // optIn fallaba); sale solo cuando el optIn termina bien.
+            seqConfirmar = suscribirPush();
+            // v33: la confirmación ya no sale aquí (antes mentía si la
+            // suscripción fallaba); sale solo cuando termina bien.
             pintarEstadoNotif();
           }
           if (Notification.permission === "granted") { alConceder(); return; }
@@ -2405,24 +2639,35 @@
             else { if (operacionNotifPendiente === "encender") operacionNotifPendiente = null; pintarEstadoNotif(); }
           }).catch(function () { if (operacionNotifPendiente === "encender") operacionNotifPendiente = null; pintarEstadoNotif(); });
         }
-        // Apagar el interruptor: optOut de OneSignal y desactiva
-        // todos los tipos (se quitan sus etiquetas tipo_*).
+        // Apagar el interruptor: baja del push y desactiva todos los
+        // tipos (quedan en [] en la suscripción de Firestore).
         function apagarNotificaciones() {
           operacionNotifPendiente = "apagar";
           prefs.activadas = false;
           TIPOS.forEach(function (t) { prefs.tipos[t.id] = false; });
           guardarPrefs();
-          desuscribirOneSignal();
-          sincronizarEtiquetasOneSignal();
+          desuscribirPush();
+          sincronizarTipos();
           pintarEstadoNotif();
         }
         function alTocarInterruptorNotif() {
           // v33: manda la operación pendiente si la hay (dos toques
-          // rápidos: el segundo cancela el primero); si no, el estado
-          // real del interruptor.
+          // rápidos: el segundo cancela el primero). Si no, el toque
+          // tiene que hacer lo que el usuario ve que falta:
+          // - Si el apagado falló ("No se pudo apagar"), el teléfono
+          //   sigue suscrito y el toque reintenta el apagado (no un
+          //   encendido: las prefs ya dicen false, pero la realidad
+          //   es que sigue encendido).
+          // - Si no, la intención del usuario (prefs.activadas): si
+          //   el guardado en Firestore falló, el interruptor muestra
+          //   el error como apagado, pero la intención sigue siendo
+          //   "encendido" y el toque tiene que apagar (si se decidiera
+          //   por el estado real, ese toque volvería a encender y el
+          //   apagado sería imposible con Firestore caído).
           if (operacionNotifPendiente === "encender") { apagarNotificaciones(); return; }
           if (operacionNotifPendiente === "apagar") { encenderNotificaciones(); return; }
-          if (encendidoReal()) apagarNotificaciones();
+          if (pushError === "no se pudo apagar") { apagarNotificaciones(); return; }
+          if (prefs.activadas) apagarNotificaciones();
           else encenderNotificaciones();
         }
         var revisando = false;
@@ -2459,189 +2704,159 @@
             }).catch(function () {});
           } catch (e) {}
         }
-        // Suscribir este teléfono al push de OneSignal. Sin esto, el
-        // permiso del navegador no sirve de nada: OneSignal marca 0
-        // suscritos. Solo se llama con el permiso ya concedido.
-        function suscribirOneSignal() {
+        // Suscribir este teléfono al push estándar (VAPID). Sin esto,
+        // el permiso del navegador no sirve de nada: con la app
+        // cerrada no llega ningún aviso. Solo se llama con el permiso
+        // ya concedido.
+        function suscribirPush() {
           // v35: cada suscripción lleva su generación (miSeq). Una
           // resolución tardía ya no sobrescribe el estado: concilia.
           // Si hay una confirmación pendiente, esta suscripción la
-          // toma (el init vuelve a suscribir con el SDK lento y es su
-          // optIn el que completa la activación).
-          var miSeq = ++osSeq;
+          // toma (el init vuelve a suscribir con la red lenta y es su
+          // suscripción la que completa la activación).
+          var miSeq = ++seqOp;
           if (pendienteConfirmar) seqConfirmar = miSeq;
-          if (!ONESIGNAL_APP_ID) return miSeq;
-          window.OneSignalDeferred = window.OneSignalDeferred || [];
-          window.OneSignalDeferred.push(function (OneSignal) {
-            try {
-              var sub = OneSignal.User && OneSignal.User.PushSubscription;
-              if (!sub || !sub.optIn) { if (operacionNotifPendiente === "encender") operacionNotifPendiente = null; return; }
-              var prom = sub.optIn();
-              if (prom && prom.then) {
-                // v33: optIn sin tiempo máximo dejaba el interruptor en
-                // "Desactivadas" para siempre si la promesa no se
-                // resolvía; y si resolvía sin suscribir, no decía nada.
-                var resuelto = false;
-                var tOptIn = setTimeout(function () {
-                  if (resuelto) return;
-                  // v35: si el usuario tocó de nuevo, la operación
-                  // nueva es la que manda; este tiempo no pinta nada
-                  // y no marca resuelto: la resolución tardía del
-                  // optIn conciliará cuando llegue.
-                  if (miSeq !== osSeq) return;
-                  resuelto = true;
-                  pendienteConfirmar = false;
-                  if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
-                  // El encendido falló: la intención no queda en true.
-                  prefs.activadas = false;
-                  guardarPrefs();
-                  oneSignalError = "el sistema de notificaciones no respondió";
-                  pintarEstadoNotif();
-                }, 30000);
-                prom.then(function () {
-                  // v35: primero la obsolescencia (otra operación
-                  // empezó después: conciliar siempre, aunque el
-                  // tiempo ya hubiera avisado); si es esta misma
-                  // operación tras su timeout, se descarta.
-                  if (miSeq !== osSeq) { conciliarTardio(); return; }
-                  if (resuelto) return;
-                  resuelto = true; clearTimeout(tOptIn);
-                  if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
-                  limpiarErrorOperacion();
-                  // Solo vale si el usuario sigue queriendo las
-                  // notificaciones: si apagó el interruptor mientras
-                  // el optIn estaba en curso, no se vuelve a encender.
-                  if (prefs.activadas) {
-                    try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
-                    if (suscritoOneSignal === true) {
-                      confirmarActivacion(miSeq);
-                    } else {
-                      oneSignalError = "no se pudo suscribir";
-                      prefs.activadas = false;
-                      guardarPrefs();
-                    }
-                  } else {
-                    pendienteConfirmar = false;
-                  }
-                  sincronizarEtiquetasOneSignal();
-                  pintarEstadoNotif();
-                }).catch(function (err) {
-                  if (miSeq !== osSeq) { conciliarTardio(); return; }
-                  if (resuelto) return;
-                  resuelto = true; clearTimeout(tOptIn);
-                  pendienteConfirmar = false;
-                  if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
-                  // El encendido falló: la intención no queda en true.
-                  prefs.activadas = false;
-                  guardarPrefs();
-                  oneSignalError = err && err.message ? err.message : "no se pudo suscribir";
+          if (!fsConfigurada() || !CLAVE_VAPID_PUBLICA) {
+            pendienteConfirmar = false;
+            if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
+            prefs.activadas = false;
+            guardarPrefs();
+            pushError = "no se pudo suscribir";
+            pintarEstadoNotif();
+            return miSeq;
+          }
+          var resuelto = false;
+          var tMax = setTimeout(function () {
+            if (resuelto) return;
+            // v35: si el usuario tocó de nuevo, la operación nueva es
+            // la que manda; este tiempo no pinta nada y no marca
+            // resuelto: la resolución tardía conciliará cuando llegue.
+            if (miSeq !== seqOp) return;
+            resuelto = true;
+            pendienteConfirmar = false;
+            if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
+            // El encendido falló: la intención no queda en true.
+            prefs.activadas = false;
+            guardarPrefs();
+            pushError = "el sistema de notificaciones no respondió";
+            pintarEstadoNotif();
+          }, 30000);
+          suscribirPushNativo().then(function (sub) {
+            // v35: primero la obsolescencia (otra operación empezó
+            // después: conciliar siempre, aunque el tiempo ya hubiera
+            // avisado); si es esta misma operación tras su timeout,
+            // se descarta.
+            if (miSeq !== seqOp) { conciliarTardio(); return; }
+            if (resuelto) return;
+            resuelto = true; clearTimeout(tMax);
+            if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
+            limpiarErrorOperacion();
+            // Solo vale si el usuario sigue queriendo las
+            // notificaciones: si apagó el interruptor mientras la
+            // suscripción estaba en curso, no se vuelve a encender.
+            if (prefs.activadas) {
+              suscritoPush = !!sub;
+              if (suscritoPush === true) {
+                // La suscripción nueva aún no se sabe si quedó
+                // guardada: pendiente (null) hasta que el guardado
+                // diga sí o no. Si quedara el false de una baja
+                // anterior, el interruptor mentiría "Desactivadas"
+                // mientras el guardado va en curso.
+                suscripcionGuardada = null;
+                // La suscripción tiene que quedar en Firestore: sin
+                // ella el remitente no sabe a dónde mandar los
+                // avisos. La confirmación solo sale cuando se guarda
+                // bien (si no, mentiría como en v33). El resultado
+                // tardío de un guardado ya superado (el usuario tocó
+                // de nuevo y seqOp avanzó) no escribe nada: su error
+                // ya no es el estado actual.
+                guardarSuscripcion(sub, trabajadorRecordadoId()).then(function () {
+                  if (miSeq !== seqOp) return;
+                  suscripcionGuardada = true;
+                  confirmarActivacion(miSeq);
+                }).catch(function () {
+                  if (miSeq !== seqOp) return;
+                  suscripcionGuardada = false;
+                  pushError = "no se pudo guardar la suscripción";
                   pintarEstadoNotif();
                 });
               } else {
-                if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
-                limpiarErrorOperacion();
-                if (prefs.activadas) {
-                  try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
-                  if (suscritoOneSignal === true) {
-                    confirmarActivacion(miSeq);
-                  } else {
-                    oneSignalError = "no se pudo suscribir";
-                    prefs.activadas = false;
-                    guardarPrefs();
-                  }
-                } else {
-                  pendienteConfirmar = false;
-                }
-                pintarEstadoNotif();
+                pushError = "no se pudo suscribir";
+                prefs.activadas = false;
+                guardarPrefs();
               }
-            } catch (err) {
-              // v35: si otra operación empezó después, esta ya no manda.
-              if (miSeq !== osSeq) { conciliarTardio(); return; }
+            } else {
               pendienteConfirmar = false;
-              if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
-              prefs.activadas = false;
-              try { guardarPrefs(); } catch (e) {}
-              oneSignalError = err && err.message ? err.message : "no se pudo suscribir";
-              pintarEstadoNotif();
             }
+            pintarEstadoNotif();
+          }).catch(function (err) {
+            if (miSeq !== seqOp) { conciliarTardio(); return; }
+            if (resuelto) return;
+            resuelto = true; clearTimeout(tMax);
+            pendienteConfirmar = false;
+            if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
+            // El encendido falló: la intención no queda en true.
+            prefs.activadas = false;
+            guardarPrefs();
+            pushError = err && err.message ? err.message : "no se pudo suscribir";
+            pintarEstadoNotif();
           });
           return miSeq;
         }
-        // Lo contrario de suscribirOneSignal: deja de recibir el push.
-        function desuscribirOneSignal() {
+        // Lo contrario de suscribirPush: deja de recibir el push.
+        function desuscribirPush() {
           // v35: cada apagado lleva su generación (miSeq). Una
           // resolución tardía ya no sobrescribe el estado: concilia.
-          var miSeq = ++osSeq;
-          ++osSeqApagar;
+          var miSeq = ++seqOp;
+          ++seqOpApagar;
           // Un apagado cancela la confirmación pendiente de un
           // encendido anterior (on-off-on rápido: solo el último
           // encendido confirma).
           pendienteConfirmar = false;
-          if (!ONESIGNAL_APP_ID) return miSeq;
-          // v33: antes se ponía suscritoOneSignal=false de forma
-          // optimista y el interruptor decía "Desactivadas" aunque el
-          // optOut fallara: el teléfono seguía recibiendo avisos. Ahora,
-          // si el optOut no termina bien, se vuelve al estado real
-          // (sigue suscrito) y se avisa que no se pudo apagar.
-          var estaba = suscritoOneSignal;
-          suscritoOneSignal = false;
-          window.OneSignalDeferred = window.OneSignalDeferred || [];
-          window.OneSignalDeferred.push(function (OneSignal) {
-            function falloApagar() {
-              suscritoOneSignal = estaba;
-              if (operacionNotifPendiente === "apagar") operacionNotifPendiente = null;
-              oneSignalError = "no se pudo apagar";
-              pintarEstadoNotif();
-            }
-            try {
-              var sub = OneSignal.User && OneSignal.User.PushSubscription;
-              if (sub && sub.optOut) {
-                var prom = sub.optOut();
-                if (prom && prom.then) {
-                  var resuelto = false;
-                  var tOptOut = setTimeout(function () {
-                    if (resuelto) return;
-                    // v35: si el usuario tocó de nuevo, la operación
-                    // nueva es la que manda; este tiempo no pinta nada
-                    // y no marca resuelto: la resolución tardía del
-                    // optOut conciliará cuando llegue.
-                    if (miSeq !== osSeq) return;
-                    resuelto = true;
-                    falloApagar();
-                  }, 30000);
-                  prom.then(function () {
-                    if (miSeq !== osSeq) { conciliarTardio(); return; }
-                    if (resuelto) return;
-                    resuelto = true; clearTimeout(tOptOut);
-                    if (operacionNotifPendiente === "apagar") operacionNotifPendiente = null;
-                    // v35: un apagado que termina bien borra el error
-                    // de un intento anterior (antes quedaba el "No se
-                    // pudo activar" aunque el apagado sí funcionara).
-                    limpiarErrorOperacion();
-                    try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
-                    pintarEstadoNotif();
-                  }).catch(function () {
-                    if (miSeq !== osSeq) { conciliarTardio(); return; }
-                    if (resuelto) return;
-                    resuelto = true; clearTimeout(tOptOut);
-                    falloApagar();
-                  });
-                  return;
-                }
-                limpiarErrorOperacion();
-                try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
-                if (operacionNotifPendiente === "apagar") operacionNotifPendiente = null;
-              } else {
-                // Sin método optOut no hay forma de darse de baja.
-                falloApagar();
-                return;
-              }
-            } catch (e) {
-              if (miSeq !== osSeq) { conciliarTardio(); return; }
-              falloApagar();
-              return;
-            }
+          // v33: antes se ponía suscrito=false de forma optimista y
+          // el interruptor decía "Desactivadas" aunque la baja
+          // fallara: el teléfono seguía recibiendo avisos. Ahora, si
+          // la baja no termina bien, se vuelve al estado real (sigue
+          // suscrito) y se avisa que no se pudo apagar.
+          var estaba = suscritoPush;
+          suscritoPush = false;
+          var resuelto = false;
+          function falloApagar() {
+            suscritoPush = estaba;
+            if (operacionNotifPendiente === "apagar") operacionNotifPendiente = null;
+            pushError = "no se pudo apagar";
             pintarEstadoNotif();
+          }
+          var tMax = setTimeout(function () {
+            if (resuelto) return;
+            // v35: si el usuario tocó de nuevo, la operación nueva es
+            // la que manda; este tiempo no pinta nada y no marca
+            // resuelto: la resolución tardía conciliará cuando llegue.
+            if (miSeq !== seqOp) return;
+            resuelto = true;
+            falloApagar();
+          }, 30000);
+          desuscribirPushNativo().then(function () {
+            if (miSeq !== seqOp) { conciliarTardio(); return; }
+            if (resuelto) return;
+            resuelto = true; clearTimeout(tMax);
+            if (operacionNotifPendiente === "apagar") operacionNotifPendiente = null;
+            // v35: un apagado que termina bien borra el error de un
+            // intento anterior (antes quedaba el "No se pudo activar"
+            // aunque el apagado sí funcionara).
+            limpiarErrorOperacion();
+            suscritoPush = false;
+            suscripcionGuardada = false;
+            // Al darse de baja también se sincronizan los tipos (en
+            // []): si no, el documento quedaba con los tipos viejos
+            // y el remitente seguía intentando mandar a ese teléfono.
+            sincronizarTipos();
+            pintarEstadoNotif();
+          }).catch(function () {
+            if (miSeq !== seqOp) { conciliarTardio(); return; }
+            if (resuelto) return;
+            resuelto = true; clearTimeout(tMax);
+            falloApagar();
           });
           return miSeq;
         }
@@ -2649,90 +2864,56 @@
           try {
             // Solo si el usuario dejó el interruptor encendido: si lo
             // apagó, al abrir la app NO se vuelve a suscribir solo.
-            if (prefs.activadas && Notification.permission === "granted") suscribirOneSignal();
+            if (prefs.activadas && Notification.permission === "granted") suscribirPush();
           } catch (e) {}
         }
-        function iniciarOneSignal() {
-          if (!ONESIGNAL_APP_ID) return;
-          window.OneSignalDeferred = window.OneSignalDeferred || [];
-          window.OneSignalDeferred.push(function (OneSignal) {
-            // Ruta desde la RAÍZ DEL SITIO (doc oficial de OneSignal):
-            // la app vive en /Observaciones-pinar/servicios-meteorologicos/,
-            // así que la ruta corta "push/..." apuntaría a la raíz del
-            // sitio y daría 404. El scope es la carpeta del worker.
-            OneSignal.init({ appId: ONESIGNAL_APP_ID, serviceWorkerPath: "Observaciones-pinar/servicios-meteorologicos/push/OneSignalSDKWorker.js", serviceWorkerParam: { scope: "/Observaciones-pinar/servicios-meteorologicos/push/" } }).then(function () {
-              oneSignalListo = true;
-              oneSignalError = null;
-              try {
-                var sub = OneSignal.User && OneSignal.User.PushSubscription;
-                if (sub) {
-                  try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
-                  if (sub.addEventListener) sub.addEventListener("change", function (cambio) {
-                    try { suscritoOneSignal = !!(cambio && cambio.current && cambio.current.optedIn); } catch (e) {}
-                    pintarEstadoNotif();
-                  });
-                }
-              } catch (e) {}
-              // Si el usuario apagó el interruptor pero el teléfono
-              // seguía suscrito, se da de baja ahora.
-              if (!prefs.activadas && suscritoOneSignal === true) desuscribirOneSignal();
-              // v35: sin suscripción no hay etiquetas que sincronizar:
-              // antes el init ponía las 8 tipo_* aunque el teléfono
-              // no estuviera suscrito (permiso sin conceder), y una
-              // reserva fallida las dejaba puestas. Al suscribirse, el
-              // optIn ya sincroniza.
-              if (suscritoOneSignal === true) sincronizarEtiquetasOneSignal();
-              asegurarSuscripcion();
-              pintarEstadoNotif();
-            }).catch(function (err) {
-              oneSignalError = err && err.message ? err.message : "no se pudo iniciar";
-              pintarEstadoNotif();
-            });
+        function iniciarPush() {
+          // Sin SDK que cargar: el estado real es la suscripción del
+          // navegador (pushManager). Se lee al arrancar y se concilia
+          // con lo que el usuario dejó en el interruptor.
+          obtenerSuscripcionPush().then(function (sub) {
+            pushListo = true;
+            pushError = null;
+            suscritoPush = !!sub;
+            // Si el usuario apagó el interruptor pero el teléfono
+            // seguía suscrito, se da de baja ahora.
+            if (!prefs.activadas && suscritoPush === true) desuscribirPush();
+            // v35: sin suscripción no hay tipos que sincronizar:
+            // antes el init ponía las 8 tipo_* aunque el teléfono
+            // no estuviera suscrito (permiso sin conceder), y una
+            // reserva fallida las dejaba puestas. Al suscribirse, la
+            // suscripción ya guarda los tipos.
+            if (suscritoPush === true) sincronizarTipos();
+            asegurarSuscripcion();
+            pintarEstadoNotif();
+          }).catch(function (err) {
+            pushListo = true;
+            pushError = err && err.message ? err.message : "el sistema de notificaciones no respondió";
+            pintarEstadoNotif();
           });
-          var s = document.createElement("script");
-          s.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
-          s.defer = true;
-          s.onerror = function () { oneSignalError = "no se cargó el SDK de OneSignal"; pintarEstadoNotif(); };
-          document.head.appendChild(s);
-          setTimeout(function () {
-            if (!oneSignalListo && !oneSignalError) { oneSignalError = "el SDK de OneSignal no respondió"; pintarEstadoNotif(); }
-          }, 30000); // v33: antes 15 s; un SDK lento (20 s) mostraba un error transitorio.
         }
-        function sincronizarEtiquetasOneSignal() {
-          try {
-            if (!window.OneSignal || !window.OneSignal.User) return;
-            var fallos = 0;
-            function falloEtiqueta() {
-              // v33: antes un addTag que fallaba no se veía en ningún
-              // lado (el interruptor decía "Activadas" y los avisos
-              // por tipo no llegaban). Ahora se avisa.
-              fallos++;
-              oneSignalError = "etiquetas";
-              pintarEstadoNotif();
-            }
-            TIPOS.forEach(function (t) {
-              // v33: antes un addTag que lanzara abortaba el bucle y
-              // no se ponía ninguna etiqueta; cada etiqueta va por su
-              // cuenta y un rechazo no se queda sin controlar.
-              try {
-                var r;
-                if (prefs.tipos[t.id]) r = window.OneSignal.User.addTag("tipo_" + t.id, "1");
-                else r = window.OneSignal.User.removeTag("tipo_" + t.id);
-                if (r && r.catch) r.catch(function () { falloEtiqueta(); });
-              } catch (e) { falloEtiqueta(); }
-            });
-            // Si ninguna falló, limpiar un error de etiquetas anterior
-            // (una promesa que rechace luego lo volverá a poner).
-            if (fallos === 0 && oneSignalError === "etiquetas") { oneSignalError = null; pintarEstadoNotif(); }
-          } catch (e) {}
-        }
-        // Quitar la reserva de un nombre (v27): si alguien tocó un
-        // nombre, volvió atrás y tocó otro, la etiqueta del primero
-        // debe quitarse para no bloquear dos nombres a la vez.
-        function quitarEtiquetaTrabajador(id) {
-          window.OneSignalDeferred = window.OneSignalDeferred || [];
-          window.OneSignalDeferred.push(function (OneSignal) {
-            try { if (OneSignal.User) OneSignal.User.removeTag("trabajador_" + id); } catch (e) {}
+        // Sincroniza los tipos activados en Firestore (colección
+        // "suscripciones"): el remitente manda cada aviso solo a los
+        // teléfonos que tienen ese tipo. Un fallo se ve en el
+        // interruptor (antes un addTag que fallaba no se veía en
+        // ningún lado y los avisos por tipo no llegaban).
+        function sincronizarTipos() {
+          if (!fsConfigurada()) return;
+          // Con el interruptor apagado el teléfono no recibe nada:
+          // los tipos quedan en [] aunque las prefs por tipo sigan
+          // en true (son la preferencia para cuando se encienda).
+          // Sin esto, una baja al abrir dejaba el documento viejo
+          // diciendo que el teléfono quería tipos que ya no recibe.
+          var tipos = [];
+          if (prefs.activadas) TIPOS.forEach(function (t) { if (prefs.tipos[t.id]) tipos.push(t.id); });
+          fsEscribir("suscripciones", idDispositivo(), {
+            tipos: tipos,
+            actualizadoEl: { __ts: new Date().toISOString() }
+          }).then(function () {
+            if (pushError === "tipos") { pushError = null; pintarEstadoNotif(); }
+          }).catch(function () {
+            pushError = "tipos";
+            pintarEstadoNotif();
           });
         }
         var timerVistaPendiente = null;
@@ -2769,65 +2950,80 @@
           }, 300);
         }
         // Reservar un nombre de trabajador (v25, puerta de entrada):
-        // pide el permiso del teléfono si hace falta, hace el optIn de
-        // OneSignal y marca la etiqueta trabajador_<id> = "1". La
-        // etiqueta vive en la suscripción: sin suscripción no hay
-        // reserva. También deja las notificaciones encendidas (todos
-        // los tipos): si no, al abrir la app de nuevo el teléfono se
+        // pide el permiso del teléfono si hace falta, suscribe al
+        // push y reclama el nombre en Firestore (colección
+        // "reservas", creación atómica: si otro teléfono lo reclamó
+        // a la vez, solo uno gana). Sin suscripción no hay reserva.
+        // También deja las notificaciones encendidas (todos los
+        // tipos): si no, al abrir la app de nuevo el teléfono se
         // daría de baja solo y se perdería la reserva.
         function reservarNombre(id, listo, fallo) {
-          // Si el sistema de notificaciones no responde (p. ej. el
-          // SDK de OneSignal no cargó), no quedarse colgado en
-          // «Comprobando…»: fallar a los 30 s para poder reintentar.
-          // El fallo lleva un motivo para que la pantalla diga la
-          // causa exacta: "permiso", "tiempo" o "suscripcion".
+          // Si el sistema de notificaciones no responde, no quedarse
+          // colgado en «Comprobando…»: fallar a los 30 s para poder
+          // reintentar. El fallo lleva un motivo para que la pantalla
+          // diga la causa exacta: "permiso", "tiempo", "suscripcion"
+          // o "tomado".
           var terminado = false;
           var listoOrig = listo, falloOrig = fallo;
           listo = function () { if (terminado) return; terminado = true; listoOrig(); };
           fallo = function (motivo) { if (terminado) return; terminado = true; falloOrig(motivo); };
           setTimeout(function () { fallo("tiempo"); }, 30000);
-          if (!ONESIGNAL_APP_ID) { fallo("permiso"); return; }
+          if (!fsConfigurada() || !CLAVE_VAPID_PUBLICA) { fallo("suscripcion"); return; }
           function conPermiso() {
             // v35: si el permiso tardó más de 30 s, la reserva ya
             // falló por tiempo: una concesión tardía no activa las
-            // prefs ni las etiquetas por detrás.
+            // prefs ni la suscripción por detrás.
             if (terminado) return;
             // v35: la reserva es una operación más: sube la
-            // generación para que el optOut inicial, si resuelve
+            // generación para que el apagado inicial, si resuelve
             // después, se reconozca obsoleto y no la deshaga.
-            ++osSeq;
-            var miSeqApagar = osSeqApagar;
-            prefs.activadas = true;
-            guardarPrefs();
-            registrarRevisionFondo();
-            activarTodosLosTipos();
-            window.OneSignalDeferred = window.OneSignalDeferred || [];
-            window.OneSignalDeferred.push(function (OneSignal) {
-              try {
-                var sub = OneSignal.User && OneSignal.User.PushSubscription;
-                if (!sub || !sub.optIn) { fallo("suscripcion"); return; }
-                var prom = sub.optIn();
-                function trasOptIn() {
-                  try {
-                    // v35: si un apagado empezó después de la reserva,
-                    // la reserva ya no manda: conciliar y fallar (la
-                    // puerta no se queda en "Comprobando…"). Un
-                    // encendido posterior no la invalida.
-                    if (miSeqApagar !== osSeqApagar) { conciliarTardio(); fallo("suscripcion"); return; }
-                    var suscrito = false;
-                    try { suscrito = !!sub.optedIn; } catch (e) {}
-                    if (!suscrito) { fallo("suscripcion"); return; }
-                    suscritoOneSignal = true;
-                    oneSignalError = null;
-                    OneSignal.User.addTag("trabajador_" + id, "1");
-                    sincronizarEtiquetasOneSignal();
-                    pintarEstadoNotif();
-                    listo();
-                  } catch (e) { fallo("suscripcion"); }
-                }
-                if (prom && prom.then) prom.then(trasOptIn).catch(function () { fallo("suscripcion"); });
-                else trasOptIn();
-              } catch (e) { fallo("suscripcion"); }
+            ++seqOp;
+            var miSeqApagar = seqOpApagar;
+            // 1) Suscribirse al push (con reintentos si la red va lenta).
+            suscribirPushNativo().then(function (sub) {
+              if (terminado) return;
+              // v35: si un apagado empezó después de la reserva, la
+              // reserva ya no manda: conciliar y fallar (la puerta
+              // no se queda en "Comprobando…"). Un encendido
+              // posterior no la invalida.
+              if (miSeqApagar !== seqOpApagar) { conciliarTardio(); fallo("suscripcion"); return; }
+              if (!sub) { fallo("suscripcion"); return; }
+              suscritoPush = true;
+              pushError = null;
+              var j = suscripcionAJson(sub);
+              // 2) Reclamar el nombre en Firestore (atómico).
+              reclamarReserva(id, j.endpoint).then(function () {
+                if (terminado) return;
+                if (miSeqApagar !== seqOpApagar) { conciliarTardio(); fallo("suscripcion"); return; }
+                // 3) Guardar la suscripción con el nombre y los tipos.
+                prefs.activadas = true;
+                guardarPrefs();
+                registrarRevisionFondo();
+                activarTodosLosTipos();
+                guardarSuscripcion(sub, id).then(function () {
+                  suscripcionGuardada = true;
+                  pintarEstadoNotif();
+                  listo();
+                }).catch(function () {
+                  // La reserva quedó hecha pero la suscripción no se
+                  // guardó: liberar el nombre para no dejarlo
+                  // bloqueado sin teléfono suscrito, y no dejar la
+                  // intención en true (si no, al reabrir la app
+                  // creería que las notificaciones están encendidas).
+                  suscripcionGuardada = false;
+                  prefs.activadas = false;
+                  guardarPrefs();
+                  liberarReserva(id);
+                  fallo("tiempo");
+                });
+              }).catch(function (e) {
+                if (terminado) return;
+                if (e && e.status === 409) fallo("tomado");
+                else fallo("tiempo");
+              });
+            }).catch(function () {
+              if (terminado) return;
+              fallo("suscripcion");
             });
           }
           if (!("Notification" in window)) { fallo("permiso"); return; }
@@ -2839,7 +3035,8 @@
         }
         window.ServiciosPinar = window.ServiciosPinar || {};
         window.ServiciosPinar.reservarNombre = reservarNombre;
-        window.ServiciosPinar.quitarEtiquetaTrabajador = quitarEtiquetaTrabajador;
+        window.ServiciosPinar.liberarReserva = liberarReserva;
+        window.ServiciosPinar.listarReservas = listarReservas;
         window.ServiciosPinar.abrirVistaPendiente = abrirVistaPendiente;
         if ("serviceWorker" in navigator) {
           navigator.serviceWorker.addEventListener("message", function (e) {
@@ -2863,7 +3060,7 @@
         pintarEstadoNotif();
         espejoIDB();
         registrarRevisionFondo();
-        iniciarOneSignal();
+        iniciarPush();
         revisarAvisos(false);
         setInterval(function () { if (document.visibilityState === "visible") revisarAvisos(false); }, 5 * 60 * 1000);
         document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") revisarAvisos(false); });
@@ -2883,11 +3080,11 @@
       // ---------- Puerta de entrada: ¿Quién eres? (v25, bienvenida v27) ----------
       // Después de la presentación, cada trabajador toca su nombre
       // para entrar. Al tocarlo, el nombre queda reservado para ese
-      // teléfono (etiqueta trabajador_<id> en OneSignal); la lista se
-      // relee justo al tocar para achicar la ventana en la que dos
-      // podrían tocar el mismo nombre, y Muse bloquea el nombre en
-      // trabajadores.json cada 5 minutos. El bloqueo NUNCA se quita
-      // solo: solo Henry lo libera, y Muse lo hace a mano.
+      // teléfono (documento en la colección "reservas" de Firestore,
+      // creado de forma atómica); la lista se relee justo al tocar
+      // para achicar la ventana en la que dos podrían tocar el mismo
+      // nombre. El bloqueo NUNCA se quita solo: solo Henry lo libera,
+      // y Muse lo hace a mano.
       // Tras reservar, sale la pantalla de bienvenida (v27) con el
       // nombre en grande y el botón «Continuar»: Continuar es la
       // ÚNICA manera de llegar al panel. El botón atrás desde la
@@ -2940,6 +3137,22 @@
             lista.sort(function (a, b) { return String(a.nombre || "").localeCompare(String(b.nombre || ""), "es"); });
             trabajadores = lista;
             return lista;
+          }).then(function (lista) {
+            // v37: los tomados viven en Firestore (colección
+            // "reservas"), no en trabajadores.json. Si Firestore no
+            // responde en 5 s, se usan los tomado del archivo como
+            // respaldo y la lista no se queda sin cargar por eso.
+            if (!window.ServiciosPinar || !window.ServiciosPinar.listarReservas) return lista;
+            return Promise.race([
+              window.ServiciosPinar.listarReservas(),
+              new Promise(function (res) { setTimeout(function () { res(null); }, 5000); })
+            ]).then(function (tomados) {
+              if (!tomados) return lista;
+              var set = {};
+              tomados.forEach(function (id) { set[id] = true; });
+              lista.forEach(function (t) { t.tomado = !!set[t.id]; });
+              return lista;
+            }).catch(function () { return lista; });
           });
           var conTiempo = new Promise(function (_, rechazar) {
             setTimeout(function () { rechazar(new Error("tiempo agotado")); }, 10000);
@@ -3017,8 +3230,8 @@
               // uno, volvió atrás y tocó otro), quitar la etiqueta del
               // anterior para no bloquear dos nombres a la vez.
               var anterior = recordar();
-              if (anterior && anterior.id && anterior.id !== t.id && window.ServiciosPinar.quitarEtiquetaTrabajador) {
-                window.ServiciosPinar.quitarEtiquetaTrabajador(anterior.id);
+              if (anterior && anterior.id && anterior.id !== t.id && window.ServiciosPinar.liberarReserva) {
+                window.ServiciosPinar.liberarReserva(anterior.id);
               }
               guardar({ id: t.id, nombre: t.nombre });
               procesando = false;
@@ -3026,6 +3239,7 @@
             }, function (motivo) {
               if (motivo === "tiempo") ponerEstado("El sistema de notificaciones no respondió. Revisa la conexión y toca de nuevo.");
               else if (motivo === "suscripcion") ponerEstado("No se pudo activar la suscripción. Toca de nuevo para intentarlo.");
+              else if (motivo === "tomado") ponerEstado("Ese nombre ya lo tomó otro, elige otro.");
               else ponerEstado("Sin notificaciones no se puede reservar tu nombre. Toca de nuevo para intentarlo.");
               procesando = false;
             });

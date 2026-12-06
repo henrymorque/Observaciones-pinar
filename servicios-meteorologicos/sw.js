@@ -15,21 +15,20 @@
    estuviera la versión nueva. Solo sin conexión se usa la copia
    guardada.
 
-   Notificaciones (fase 3):
-   - "push": la recibe solo cuando un emisor Web Push se la manda al
-     teléfono. GitHub Pages no tiene emisor: el emisor es OneSignal
-     (cuenta gratuita, App ID en la app) o un Worker con claves VAPID.
-     Sin emisor configurado, este evento simplemente no se dispara.
-     OJO (4 dic 2026): el worker de OneSignal (push/) tiene su propio
-     scope ("./push/") y NO comparte este scope: un scope solo admite
-     un worker, y con el mismo scope se reemplazaban el uno al otro.
+   Notificaciones (fase 3, v37 sin OneSignal):
+   - "push": la recibe solo cuando el remitente Web Push se la manda
+     al teléfono. GitHub Pages no tiene emisor: el remitente es un
+     script de Muse que manda por FCM HTTP v1 con la suscripción
+     guardada en Firestore. Sin suscripción, este evento no se dispara.
+     OneSignal se retiró en dic 2026 (bloquea Cuba por país): ya no
+     hay worker suyo ni SDK; este worker (sw.js) es el único.
    - "notificationclick": al tocar la notificación, abre la app en la
      sección que toca (mañana, 5 días, ciclones, frente frío, lluvia
      o avisos), y si ya está abierta, le avisa para que abra esa vista.
    - "periodicsync": en Android Chrome, el navegador puede despertar
      al worker cada cierto tiempo para revisar avisos.json. Es un
      complemento, no es inmediato ni está garantizado. */
-var CACHE = "servicios-pinar-v36";
+var CACHE = "servicios-pinar-v37";
 var SHELL = ["./", "./index.html", "./manifest.json", "./iconos/icon-192.png", "./iconos/icon-512.png"];
 
 self.addEventListener("install", function (e) {
@@ -73,7 +72,6 @@ self.addEventListener("fetch", function (e) {
   if (url.pathname.indexOf("imagen-frente-frio.jpg") !== -1) return; // mapa del frente: siempre fresco, Henry lo cambia a diario
   if (url.pathname.indexOf("frente-") !== -1) return; // pronósticos de superficie del frente a 24/48/72 h (NHC/TAFB, v24): siempre frescos
   if (url.pathname.indexOf("lluvia-") !== -1) return; // mapas de lluvia (GFS/ECMWF): siempre frescos, se cambian a diario con cada corrida nueva
-  if (url.pathname.indexOf("OneSignalSDKWorker.js") !== -1) return;
   // La página principal: SIEMPRE de la red si hay conexión (network-first).
   // Con cache-first, un teléfono con la versión vieja guardada seguía
   // viendo el Estaciones viejo aunque en GitHub ya estuviera la nueva.
@@ -202,7 +200,7 @@ self.addEventListener("periodicsync", function (e) {
 });
 
 function vistaDeTipo(tipo) {
-  var mapa = { manana: "vista-manana", cinco: "vista-5dias", ciclones: "vista-ciclones", frente: "vista-frente", lluvia: "vista-lluvia", avisos: "vista-avisos", estaciones: "vista-estaciones" };
+  var mapa = { manana: "vista-manana", cinco: "vista-5dias", ciclones: "vista-ciclones", frente: "vista-frente", lluvia: "vista-lluvia", avisos: "vista-avisos", estaciones: "vista-estaciones", records: "vista-records" };
   return mapa[tipo] || "vista-avisos";
 }
 
