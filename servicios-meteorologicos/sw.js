@@ -29,7 +29,7 @@
    - "periodicsync": en Android Chrome, el navegador puede despertar
      al worker cada cierto tiempo para revisar avisos.json. Es un
      complemento, no es inmediato ni está garantizado. */
-var CACHE = "servicios-pinar-v34";
+var CACHE = "servicios-pinar-v35";
 var SHELL = ["./", "./index.html", "./manifest.json", "./iconos/icon-192.png", "./iconos/icon-512.png"];
 
 self.addEventListener("install", function (e) {
@@ -90,8 +90,13 @@ self.addEventListener("fetch", function (e) {
     // lenta de 10 s sí llega, y una red colgada no deja respondWith
     // sin resolver: v33).
     var descarga = fetch(e.request).then(function (resp) {
-      var copy = resp.clone();
-      caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+      // v35: una respuesta no-OK (404/500) NO se guarda en caché y
+      // NO se sirve si hay copia buena: antes el 404 quedaba
+      // guardado y se servía en vez de la copia buena.
+      if (resp && resp.ok) {
+        var copy = resp.clone();
+        caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+      }
       return resp;
     }).catch(function () { return null; });
     e.respondWith(
@@ -99,7 +104,7 @@ self.addEventListener("fetch", function (e) {
         descarga,
         new Promise(function (res) { setTimeout(function () { res(null); }, 8000); })
       ]).then(function (resp) {
-        if (resp) return resp;
+        if (resp && resp.ok) return resp;
         return caches.match(e.request).then(function (r) {
           if (r) return r;
           return Promise.race([
@@ -120,8 +125,12 @@ self.addEventListener("fetch", function (e) {
       // como si fuera el icono, que el navegador no puede usar).
       return Promise.race([
         fetch(e.request).then(function (resp) {
-          var copy = resp.clone();
-          caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+          // v35: como en la navegación, una respuesta no-OK no se
+          // guarda: un 404 guardado se servía en vez del recurso bueno.
+          if (resp && resp.ok) {
+            var copy = resp.clone();
+            caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+          }
           return resp;
         }),
         new Promise(function (res) { setTimeout(function () { res(null); }, 10000); })
@@ -164,17 +173,25 @@ self.addEventListener("notificationclick", function (e) {
   var datos = e.notification.data || {};
   var vista = datos.vista || "vista-avisos";
   var url = datos.url || ("./index.html?vista=" + vista);
+  // v35: si avisar al cliente abierto falla (postMessage tira,
+  // focus rechaza) o matchAll rechaza, se abre una ventana nueva
+  // con la vista: antes el waitUntil quedaba rechazado y no se
+  // abría nada.
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (lista) {
       for (var i = 0; i < lista.length; i++) {
         var c = lista[i];
         if (c.url.indexOf("servicios-meteorologicos") !== -1) {
-          c.postMessage({ vista: vista });
-          return c.focus();
+          try { c.postMessage({ vista: vista }); } catch (err) { return self.clients.openWindow(url); }
+          try {
+            var f = c.focus();
+            if (f && f.catch) return f.catch(function () { return self.clients.openWindow(url); });
+            return f;
+          } catch (err) { return self.clients.openWindow(url); }
         }
       }
       return self.clients.openWindow(url);
-    })
+    }).catch(function () { return self.clients.openWindow(url); })
   );
 });
 
@@ -253,20 +270,26 @@ function guardarVistosIDB(vistos) {
   guardarVistosCache(vistos);
 }
 
+// v35: dos periodicsync a la vez no notifican dos veces: la
+// segunda espera a la primera (la misma promesa).
+var syncEnCurso = null;
 function revisarAvisosFondo() {
+  if (syncEnCurso) return syncEnCurso;
   // v33: fetch con tiempo máximo; antes un avisos.json colgado dejaba
   // la sincronización pendiente hasta que el navegador matara al worker.
   var conTiempo = Promise.race([
     fetch("avisos.json", { cache: "no-store" }).then(function (r) { return r.json(); }),
     new Promise(function (res) { setTimeout(function () { res(null); }, 20000); })
   ]);
-  return conTiempo.then(function (feed) {
+  syncEnCurso = conTiempo.then(function (feed) {
     if (!feed) return;
     var lista = (feed && Array.isArray(feed.avisos)) ? feed.avisos : [];
     if (!lista.length) return;
     return leerPrefsIDB().then(function (prefs) {
-      var vistos = prefs.vistos || [];
-      var tipos = prefs.tipos || {};
+      // v35: vistos corruptos (número u objeto) no tapan los avisos:
+      // sin arreglo no hay vistos que respetar. Lo mismo para tipos.
+      var vistos = Array.isArray(prefs.vistos) ? prefs.vistos : [];
+      var tipos = (prefs.tipos && typeof prefs.tipos === "object" && !Array.isArray(prefs.tipos)) ? prefs.tipos : {};
       var ahora = Date.now();
       var nuevos = [];
       lista.forEach(function (av) {
@@ -292,4 +315,8 @@ function revisarAvisosFondo() {
       return Promise.all(promesas);
     });
   }).catch(function () {});
+  // Al terminar (también si falla) se libera la guarda, para que el
+  // próximo sync pueda correr.
+  syncEnCurso.then(function () { syncEnCurso = null; }, function () { syncEnCurso = null; });
+  return syncEnCurso;
 }

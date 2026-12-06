@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
   <head>
-    <!-- v33 -->
+    <!-- v35 -->
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
@@ -1534,6 +1534,10 @@
         }
         function abrirVistaEl(vista, sinHistorial) {
           if (!vista) return;
+          // v35: antes no se cerraban las demás vistas y al abrir una
+          // segunda (tarjeta del Historial, cambio de sección a mitad
+          // de una carga) quedaban 2–5 abiertas a la vez.
+          cerrarTodasVistas();
           vista.classList.add("abierta");
           vista.setAttribute("aria-hidden", "false");
           vista.scrollTop = 0;
@@ -2134,6 +2138,67 @@
         // interruptor sigue la operación pendiente, no el estado
         // asíncrono: dos toques rápidos ya no encienden dos veces.
         var operacionNotifPendiente = null;
+        // v35: generación de las operaciones de OneSignal (encender,
+        // apagar y reserva). Cada operación nueva sube osSeq; una
+        // resolución tardía (optIn/optOut que responde después de su
+        // tiempo máximo, o después de que el usuario tocara de nuevo)
+        // ya no sobrescribe el estado: conciliarTardio() lee la
+        // suscripción real y la deja como el usuario la dejó.
+        var osSeq = 0;
+        // Generación de los apagados: una reserva solo se invalida si
+        // un apagado empezó después de ella (un encendido posterior no
+        // la deshace: el init vuelve a suscribir al abrir).
+        var osSeqApagar = 0;
+        // Generación del último encendido: solo su optIn puede mostrar
+        // la confirmación "Notificaciones activadas" (un on-off-on
+        // rápido mostraba la confirmación dos veces).
+        var seqConfirmar = 0;
+        // Encendido real: suscrito Y permiso vigente. Con el permiso
+        // revocado el interruptor no se muestra encendido aunque la
+        // suscripción vieja siga guardada.
+        function encendidoReal() {
+          return suscritoOneSignal === true && estadoPermiso() !== "denied";
+        }
+        // Un error de una operación (no se pudo encender/apagar) queda
+        // obsoleto en cuanto otra operación termina bien; el de
+        // etiquetas es de la sincronización de tipos y lo limpia ella.
+        function limpiarErrorOperacion() {
+          if (oneSignalError && oneSignalError !== "etiquetas") oneSignalError = null;
+        }
+        // v35: la confirmación "Notificaciones activadas" espera 500 ms
+        // de calma: un on-off-on rápido (doble toque) la mostraba dos
+        // veces. Si en ese medio segundo el usuario tocó de nuevo o
+        // apagó, la confirmación vieja ya no sale.
+        function confirmarActivacion(miSeq) {
+          setTimeout(function () {
+            if (!pendienteConfirmar || miSeq !== seqConfirmar) return;
+            if (!prefs.activadas || suscritoOneSignal !== true) return;
+            pendienteConfirmar = false;
+            mostrarLocal("Notificaciones activadas", "Ya te avisaremos cuando llegue un pronóstico o un aviso.", "vista-notificaciones");
+          }, 500);
+        }
+        function conciliarTardio() {
+          // Una resolución tardía no pinta nada por sí sola: si hay
+          // una operación pendiente, esa operación pondrá el estado al
+          // resolverse. Si no la hay, la realidad manda: leer optedIn
+          // y, si difiere de lo que el usuario dejó, llamar una vez a
+          // la operación contraria.
+          if (operacionNotifPendiente) return;
+          window.OneSignalDeferred = window.OneSignalDeferred || [];
+          window.OneSignalDeferred.push(function (OneSignal) {
+            try {
+              var sub = OneSignal.User && OneSignal.User.PushSubscription;
+              if (!sub) return;
+              var real = false;
+              try { real = !!sub.optedIn; } catch (e) {}
+              if (real === suscritoOneSignal && real === !!prefs.activadas) { limpiarErrorOperacion(); pintarEstadoNotif(); return; }
+              suscritoOneSignal = real;
+              if (prefs.activadas && !real) suscribirOneSignal();
+              else if (!prefs.activadas && real) desuscribirOneSignal();
+              else { limpiarErrorOperacion(); pintarEstadoNotif(); }
+            } catch (e) {}
+          });
+        }
         var CLAVE_PREFS = "spn-notif-v1";
         var TIPOS = [
           { id: "manana", nombre: "Pronóstico para mañana", desc: "Cuando llegue el pronóstico de mañana, con su resumen.", vista: "vista-manana" },
@@ -2154,8 +2219,13 @@
         function cargarPrefs() {
           try {
             var p = JSON.parse(localStorage.getItem(CLAVE_PREFS) || "null");
-            if (p && p.tipos) {
+            // v35: tipos tiene que ser un objeto plano. Guardado como
+            // cadena o arreglo (prefs corruptas), asignar por clave no
+            // hace nada y el interruptor encendía sin poner ninguna
+            // etiqueta tipo_*.
+            if (p && p.tipos && typeof p.tipos === "object" && !Array.isArray(p.tipos)) {
               TIPOS.forEach(function (x) { if (typeof p.tipos[x.id] !== "boolean") p.tipos[x.id] = true; });
+              if (typeof p.activadas !== "boolean") p.activadas = false;
               if (!Array.isArray(p.vistos)) p.vistos = [];
               if (!p.abierto) p.abierto = {};
               return p;
@@ -2204,7 +2274,7 @@
           var txt = document.getElementById("texto-estado-notif");
           if (!fila || !txt) return;
           var p = estadoPermiso();
-          var encendido = suscritoOneSignal === true;
+          var encendido = encendidoReal();
           fila.classList.toggle("encendido", encendido);
           fila.setAttribute("aria-checked", encendido ? "true" : "false");
           // v33: el permiso denegado es lo primero que el usuario
@@ -2242,7 +2312,7 @@
           TIPOS.forEach(function (t) {
             var cont = document.getElementById("lista-" + t.id);
             if (!cont) return;
-            var items = lista.filter(function (av) { return av.tipo === t.id; });
+            var items = lista.filter(function (av) { return av && av.tipo === t.id; });
             var vista = document.getElementById(t.vista);
             if (!items.length) {
               cont.innerHTML = "";
@@ -2251,6 +2321,7 @@
             }
             var h = "";
             items.forEach(function (av) {
+              if (!av) return;
               h += '<article class="aviso-item"><h4>' + escapar(av.titulo || "Aviso") + '</h4><p>' + escapar(av.cuerpo || "") + '</p><p class="aviso-meta">' + escapar(av.fuente || "") + (av.fecha ? " · " + escapar(av.fecha) : "") + '</p></article>';
             });
             cont.innerHTML = h;
@@ -2311,14 +2382,20 @@
           if (!("Notification" in window)) { pintarEstadoNotif(); return; }
           operacionNotifPendiente = "encender";
           function alConceder() {
+            // v35: si el usuario apagó mientras el permiso estaba
+            // pendiente (o lo volvió a encender y ya se concedió), un
+            // permiso tardío no vuelve a encender por detrás.
+            if (operacionNotifPendiente !== "encender") return;
             prefs.activadas = true;
             guardarPrefs();
             registrarRevisionFondo();
             activarTodosLosTipos();
-            suscribirOneSignal();
+            // v35: la confirmación se marca ANTES de suscribir, para
+            // que un re-suscribir del init (SDK lento) la tome.
+            pendienteConfirmar = true;
+            seqConfirmar = suscribirOneSignal();
             // v33: la confirmación ya no sale aquí (antes mentía si el
             // optIn fallaba); sale solo cuando el optIn termina bien.
-            pendienteConfirmar = true;
             pintarEstadoNotif();
           }
           if (Notification.permission === "granted") { alConceder(); return; }
@@ -2344,7 +2421,7 @@
           // real del interruptor.
           if (operacionNotifPendiente === "encender") { apagarNotificaciones(); return; }
           if (operacionNotifPendiente === "apagar") { encenderNotificaciones(); return; }
-          if (suscritoOneSignal === true) apagarNotificaciones();
+          if (encendidoReal()) apagarNotificaciones();
           else encenderNotificaciones();
         }
         var revisando = false;
@@ -2385,7 +2462,14 @@
         // permiso del navegador no sirve de nada: OneSignal marca 0
         // suscritos. Solo se llama con el permiso ya concedido.
         function suscribirOneSignal() {
-          if (!ONESIGNAL_APP_ID) return;
+          // v35: cada suscripción lleva su generación (miSeq). Una
+          // resolución tardía ya no sobrescribe el estado: concilia.
+          // Si hay una confirmación pendiente, esta suscripción la
+          // toma (el init vuelve a suscribir con el SDK lento y es su
+          // optIn el que completa la activación).
+          var miSeq = ++osSeq;
+          if (pendienteConfirmar) seqConfirmar = miSeq;
+          if (!ONESIGNAL_APP_ID) return miSeq;
           window.OneSignalDeferred = window.OneSignalDeferred || [];
           window.OneSignalDeferred.push(function (OneSignal) {
             try {
@@ -2398,28 +2482,42 @@
                 // resolvía; y si resolvía sin suscribir, no decía nada.
                 var resuelto = false;
                 var tOptIn = setTimeout(function () {
-                  if (resuelto) return; resuelto = true;
+                  if (resuelto) return;
+                  // v35: si el usuario tocó de nuevo, la operación
+                  // nueva es la que manda; este tiempo no pinta nada
+                  // y no marca resuelto: la resolución tardía del
+                  // optIn conciliará cuando llegue.
+                  if (miSeq !== osSeq) return;
+                  resuelto = true;
                   pendienteConfirmar = false;
                   if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
+                  // El encendido falló: la intención no queda en true.
+                  prefs.activadas = false;
+                  guardarPrefs();
                   oneSignalError = "el sistema de notificaciones no respondió";
                   pintarEstadoNotif();
                 }, 30000);
                 prom.then(function () {
-                  if (resuelto) return; resuelto = true; clearTimeout(tOptIn);
+                  // v35: primero la obsolescencia (otra operación
+                  // empezó después: conciliar siempre, aunque el
+                  // tiempo ya hubiera avisado); si es esta misma
+                  // operación tras su timeout, se descarta.
+                  if (miSeq !== osSeq) { conciliarTardio(); return; }
+                  if (resuelto) return;
+                  resuelto = true; clearTimeout(tOptIn);
                   if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
+                  limpiarErrorOperacion();
                   // Solo vale si el usuario sigue queriendo las
                   // notificaciones: si apagó el interruptor mientras
                   // el optIn estaba en curso, no se vuelve a encender.
                   if (prefs.activadas) {
                     try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
                     if (suscritoOneSignal === true) {
-                      oneSignalError = null;
-                      if (pendienteConfirmar) {
-                        pendienteConfirmar = false;
-                        mostrarLocal("Notificaciones activadas", "Ya te avisaremos cuando llegue un pronóstico o un aviso.", "vista-notificaciones");
-                      }
+                      confirmarActivacion(miSeq);
                     } else {
                       oneSignalError = "no se pudo suscribir";
+                      prefs.activadas = false;
+                      guardarPrefs();
                     }
                   } else {
                     pendienteConfirmar = false;
@@ -2427,24 +2525,28 @@
                   sincronizarEtiquetasOneSignal();
                   pintarEstadoNotif();
                 }).catch(function (err) {
-                  if (resuelto) return; resuelto = true; clearTimeout(tOptIn);
+                  if (miSeq !== osSeq) { conciliarTardio(); return; }
+                  if (resuelto) return;
+                  resuelto = true; clearTimeout(tOptIn);
                   pendienteConfirmar = false;
                   if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
+                  // El encendido falló: la intención no queda en true.
+                  prefs.activadas = false;
+                  guardarPrefs();
                   oneSignalError = err && err.message ? err.message : "no se pudo suscribir";
                   pintarEstadoNotif();
                 });
               } else {
                 if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
+                limpiarErrorOperacion();
                 if (prefs.activadas) {
                   try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
                   if (suscritoOneSignal === true) {
-                    oneSignalError = null;
-                    if (pendienteConfirmar) {
-                      pendienteConfirmar = false;
-                      mostrarLocal("Notificaciones activadas", "Ya te avisaremos cuando llegue un pronóstico o un aviso.", "vista-notificaciones");
-                    }
+                    confirmarActivacion(miSeq);
                   } else {
                     oneSignalError = "no se pudo suscribir";
+                    prefs.activadas = false;
+                    guardarPrefs();
                   }
                 } else {
                   pendienteConfirmar = false;
@@ -2452,16 +2554,29 @@
                 pintarEstadoNotif();
               }
             } catch (err) {
+              // v35: si otra operación empezó después, esta ya no manda.
+              if (miSeq !== osSeq) { conciliarTardio(); return; }
               pendienteConfirmar = false;
               if (operacionNotifPendiente === "encender") operacionNotifPendiente = null;
+              prefs.activadas = false;
+              try { guardarPrefs(); } catch (e) {}
               oneSignalError = err && err.message ? err.message : "no se pudo suscribir";
               pintarEstadoNotif();
             }
           });
+          return miSeq;
         }
         // Lo contrario de suscribirOneSignal: deja de recibir el push.
         function desuscribirOneSignal() {
-          if (!ONESIGNAL_APP_ID) return;
+          // v35: cada apagado lleva su generación (miSeq). Una
+          // resolución tardía ya no sobrescribe el estado: concilia.
+          var miSeq = ++osSeq;
+          ++osSeqApagar;
+          // Un apagado cancela la confirmación pendiente de un
+          // encendido anterior (on-off-on rápido: solo el último
+          // encendido confirma).
+          pendienteConfirmar = false;
+          if (!ONESIGNAL_APP_ID) return miSeq;
           // v33: antes se ponía suscritoOneSignal=false de forma
           // optimista y el interruptor decía "Desactivadas" aunque el
           // optOut fallara: el teléfono seguía recibiendo avisos. Ahora,
@@ -2484,18 +2599,35 @@
                 if (prom && prom.then) {
                   var resuelto = false;
                   var tOptOut = setTimeout(function () {
-                    if (resuelto) return; resuelto = true; falloApagar();
+                    if (resuelto) return;
+                    // v35: si el usuario tocó de nuevo, la operación
+                    // nueva es la que manda; este tiempo no pinta nada
+                    // y no marca resuelto: la resolución tardía del
+                    // optOut conciliará cuando llegue.
+                    if (miSeq !== osSeq) return;
+                    resuelto = true;
+                    falloApagar();
                   }, 30000);
                   prom.then(function () {
-                    if (resuelto) return; resuelto = true; clearTimeout(tOptOut);
+                    if (miSeq !== osSeq) { conciliarTardio(); return; }
+                    if (resuelto) return;
+                    resuelto = true; clearTimeout(tOptOut);
                     if (operacionNotifPendiente === "apagar") operacionNotifPendiente = null;
+                    // v35: un apagado que termina bien borra el error
+                    // de un intento anterior (antes quedaba el "No se
+                    // pudo activar" aunque el apagado sí funcionara).
+                    limpiarErrorOperacion();
                     try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
                     pintarEstadoNotif();
                   }).catch(function () {
-                    if (resuelto) return; resuelto = true; clearTimeout(tOptOut); falloApagar();
+                    if (miSeq !== osSeq) { conciliarTardio(); return; }
+                    if (resuelto) return;
+                    resuelto = true; clearTimeout(tOptOut);
+                    falloApagar();
                   });
                   return;
                 }
+                limpiarErrorOperacion();
                 try { suscritoOneSignal = !!sub.optedIn; } catch (e) {}
                 if (operacionNotifPendiente === "apagar") operacionNotifPendiente = null;
               } else {
@@ -2504,11 +2636,13 @@
                 return;
               }
             } catch (e) {
+              if (miSeq !== osSeq) { conciliarTardio(); return; }
               falloApagar();
               return;
             }
             pintarEstadoNotif();
           });
+          return miSeq;
         }
         function asegurarSuscripcion() {
           try {
@@ -2541,7 +2675,12 @@
               // Si el usuario apagó el interruptor pero el teléfono
               // seguía suscrito, se da de baja ahora.
               if (!prefs.activadas && suscritoOneSignal === true) desuscribirOneSignal();
-              sincronizarEtiquetasOneSignal();
+              // v35: sin suscripción no hay etiquetas que sincronizar:
+              // antes el init ponía las 8 tipo_* aunque el teléfono
+              // no estuviera suscrito (permiso sin conceder), y una
+              // reserva fallida las dejaba puestas. Al suscribirse, el
+              // optIn ya sincroniza.
+              if (suscritoOneSignal === true) sincronizarEtiquetasOneSignal();
               asegurarSuscripcion();
               pintarEstadoNotif();
             }).catch(function (err) {
@@ -2648,6 +2787,15 @@
           setTimeout(function () { fallo("tiempo"); }, 30000);
           if (!ONESIGNAL_APP_ID) { fallo("permiso"); return; }
           function conPermiso() {
+            // v35: si el permiso tardó más de 30 s, la reserva ya
+            // falló por tiempo: una concesión tardía no activa las
+            // prefs ni las etiquetas por detrás.
+            if (terminado) return;
+            // v35: la reserva es una operación más: sube la
+            // generación para que el optOut inicial, si resuelve
+            // después, se reconozca obsoleto y no la deshaga.
+            ++osSeq;
+            var miSeqApagar = osSeqApagar;
             prefs.activadas = true;
             guardarPrefs();
             registrarRevisionFondo();
@@ -2660,6 +2808,11 @@
                 var prom = sub.optIn();
                 function trasOptIn() {
                   try {
+                    // v35: si un apagado empezó después de la reserva,
+                    // la reserva ya no manda: conciliar y fallar (la
+                    // puerta no se queda en "Comprobando…"). Un
+                    // encendido posterior no la invalida.
+                    if (miSeqApagar !== osSeqApagar) { conciliarTardio(); fallo("suscripcion"); return; }
                     var suscrito = false;
                     try { suscrito = !!sub.optedIn; } catch (e) {}
                     if (!suscrito) { fallo("suscripcion"); return; }
@@ -2779,6 +2932,10 @@
             return r.json();
           }).then(function (d) {
             var lista = (d && Array.isArray(d.trabajadores)) ? d.trabajadores : [];
+            // v35: una entrada nula o sin id/nombre rompía el orden o
+            // se pintaba como "undefined"; se filtra y la lista queda
+            // vacía si no hay nadie válido.
+            lista = lista.filter(function (t) { return t && t.id && t.nombre; });
             lista.sort(function (a, b) { return String(a.nombre || "").localeCompare(String(b.nombre || ""), "es"); });
             trabajadores = lista;
             return lista;
@@ -2994,7 +3151,11 @@
         function fechaBonita(iso) {
           var p = String(iso || "").split("-");
           if (p.length !== 3) return iso || "";
-          return parseInt(p[2], 10) + " de " + MESES[parseInt(p[1], 10) - 1] + " de " + p[0];
+          // v35: mes o día fuera de rango (p. ej. 2026-13-45) se
+          // devuelve tal cual, no "45 de undefined de 2026".
+          var mes = parseInt(p[1], 10), dia = parseInt(p[2], 10);
+          if (isNaN(mes) || mes < 1 || mes > 12 || isNaN(dia) || dia < 1 || dia > 31) return iso || "";
+          return dia + " de " + MESES[mes - 1] + " de " + p[0];
         }
         function fechaBorrado(subidoIso) {
           var p = String(subidoIso || "").split("-");
@@ -3238,6 +3399,10 @@
         var UNIDAD_VARIABLE = { 6: "mm", 12: "%", 13: "%", 14: "°C" };
         var datosVariables = null;
         var diaVariables = null;
+        // v35: si el usuario nunca eligió un día a mano, al llegar un
+        // día nuevo se muestra ese (antes se quedaba en el día viejo
+        // aunque ya hubiera uno más reciente).
+        var diaVariablesManual = false;
         function estadoVariables(texto) {
           var el = document.getElementById("estado-variables");
           if (el) el.textContent = texto;
@@ -3247,6 +3412,9 @@
           var lista = document.getElementById("lista-variables");
           if (!sel || !lista) return;
           var dias = (datosVariables && Array.isArray(datosVariables.dias)) ? datosVariables.dias : [];
+          // v35: un día, una estación o un ítem nulo no tumba la
+          // sección: se filtran y se pinta lo válido.
+          dias = dias.filter(function (d) { return d && d.fecha; });
           if (!dias.length) {
             sel.innerHTML = "";
             sel.style.display = "none";
@@ -3256,18 +3424,18 @@
           }
           sel.style.display = "";
           var fechas = dias.map(function (d) { return d.fecha; }).sort().reverse();
-          if (!diaVariables || fechas.indexOf(diaVariables) === -1) diaVariables = fechas[0];
+          if (!diaVariablesManual || fechas.indexOf(diaVariables) === -1) diaVariables = fechas[0];
           sel.innerHTML = fechas.map(function (f) {
             return '<option value="' + escapar(f) + '"' + (f === diaVariables ? " selected" : "") + ">" + escapar(fechaBonita(f)) + "</option>";
           }).join("");
           var dia = null;
           dias.forEach(function (d) { if (d.fecha === diaVariables) dia = d; });
-          var estaciones = (dia && Array.isArray(dia.estaciones)) ? dia.estaciones : [];
+          var estaciones = (dia && Array.isArray(dia.estaciones)) ? dia.estaciones.filter(function (e) { return e && e.id; }) : [];
           estadoVariables("Variables del " + fechaBonita(diaVariables) + " · " + estaciones.length + (estaciones.length === 1 ? " estación" : " estaciones") + " · Se guardan siempre");
           var h = "";
           estaciones.slice().sort(function (a, b) { return String(a.id || "") < String(b.id || "") ? -1 : 1; }).forEach(function (e) {
             var nombre = NOMBRE_EST[e.id] || e.nombre || e.id;
-            var items = (Array.isArray(e.items) ? e.items : []).slice().sort(function (a, b) { return (a.n || 0) - (b.n || 0); });
+            var items = (Array.isArray(e.items) ? e.items : []).filter(function (it) { return !!it; }).slice().sort(function (a, b) { return (a.n || 0) - (b.n || 0); });
             h += '<article class="aviso-item"><h4>' + escapar(nombre) + "</h4>";
             if (!items.length) {
               h += "<p>Sin variables este día.</p>";
@@ -3288,7 +3456,7 @@
         }
         function cargarVariables() {
           var sel = document.getElementById("sel-dia-variables");
-          if (sel && !sel.onchange) sel.onchange = function () { diaVariables = sel.value; pintarVariables(); };
+          if (sel && !sel.onchange) sel.onchange = function () { diaVariables = sel.value; diaVariablesManual = true; pintarVariables(); };
           estadoVariables("Cargando las variables…");
           // v33: antes un variables.json colgado dejaba "Cargando…"
           // para siempre, y un fallo de carga se mostraba como "Aún
@@ -3315,6 +3483,8 @@
         function pintarArchivos(manifiesto) {
           var hoy = fechaHoy();
           var archivos = (manifiesto && Array.isArray(manifiesto.archivos)) ? manifiesto.archivos : [];
+          // v35: una entrada nula no tumba el Historial: se filtra.
+          archivos = archivos.filter(function (a) { return !!a; });
           var porRuta = {};
           archivos.forEach(function (a) { porRuta[a.ruta] = a; });
           // Regla de archivos (Henry): un archivo vencido (1 MB o más
@@ -3428,13 +3598,31 @@
           var varSel = document.getElementById("record-var-selector");
           var tabMensual = document.getElementById("record-tabla-mensual");
           var tabProm = document.getElementById("record-tabla-promedios");
-          if (!datosRecords || !datosRecords.estaciones || !datosRecords.estaciones.length) {
+          // v35: una estación nula o sin records/promedios no tumba la
+          // sección: se filtran las nulas y lo que falte sale vacío.
+          var estaciones = (datosRecords && Array.isArray(datosRecords.estaciones)) ? datosRecords.estaciones.filter(function (e) { return e && (e.corto || e.nombre); }) : [];
+          if (!estaciones.length) {
             if (estado) estado.textContent = "No se pudieron cargar los récords. Revisa la conexión y vuelve a abrir Récords.";
             return;
           }
-          var est = datosRecords.estaciones[estacionRecords];
+          if (estacionRecords < 0 || estacionRecords >= estaciones.length) estacionRecords = 0;
+          var est = estaciones[estacionRecords];
+          // v35: si NINGUNA estación trae datos (records y promedios
+          // vacíos o ausentes en todas), el archivo no sirve: error de
+          // carga, no una sección vacía con "sin dato" en todo.
+          var usable = estaciones.some(function (e) {
+            var r = (e.records && typeof e.records === "object") ? e.records : {};
+            var p = (e.promedios && typeof e.promedios === "object") ? e.promedios : {};
+            return Object.keys(r).length > 0 || Object.keys(p).length > 0;
+          });
+          if (!usable) {
+            if (estado) estado.textContent = "No se pudieron cargar los récords. Revisa la conexión y vuelve a abrir Récords.";
+            return;
+          }
+          var recs = (est.records && typeof est.records === "object") ? est.records : {};
+          var prom = (est.promedios && typeof est.promedios === "object") ? est.promedios : {};
           sel.innerHTML = "";
-          datosRecords.estaciones.forEach(function (e, i) {
+          estaciones.forEach(function (e, i) {
             var b = document.createElement("button");
             b.type = "button";
             b.className = "record-pill" + (i === estacionRecords ? " activo" : "");
@@ -3447,7 +3635,7 @@
           if (estado) estado.textContent = est.nombre + " · base de datos actualizada en " + (datosRecords.actualizacion || "—");
           var h = "";
           VARIABLES_RECORD.forEach(function (v) {
-            var rec = est.records[v.id];
+            var rec = recs[v.id];
             if (!rec) return;
             var an = rec.anual;
             var clase = v.tipo === "max" ? "maximo" : (v.tipo === "min" ? "minimo" : "");
@@ -3472,11 +3660,12 @@
             b.addEventListener("click", function () { variableRecords = v.id; pintarRecords(); });
             varSel.appendChild(b);
           });
-          var recVar = est.records[variableRecords];
+          var recVar = recs[variableRecords];
           if (recVar && tabMensual) {
             var tb = tabMensual.querySelector("tbody");
             var filas = "";
-            recVar.mensual.forEach(function (m, i) {
+            (recVar.mensual || []).forEach(function (m, i) {
+              m = m || {};
               var esAnual = recVar.anual && m.valor !== null && m.valor === recVar.anual.valor;
               var valMes = fmtValorRecord(m.valor, recVar.unidad);
               if (m.direccion) valMes += " · " + m.direccion;
@@ -3488,13 +3677,14 @@
           }
           if (tabProm) {
             var tbp = tabProm.querySelector("tbody");
-            var tm = est.promedios.temp_media, ll = est.promedios.lluvia_promedio, hu = est.promedios.humedad_promedio;
+            var tm = prom.temp_media || {}, ll = prom.lluvia_promedio || {}, hu = prom.humedad_promedio || {};
+            var tmM = Array.isArray(tm.mensual) ? tm.mensual : [], llM = Array.isArray(ll.mensual) ? ll.mensual : [], huM = Array.isArray(hu.mensual) ? hu.mensual : [];
             var filasP = "";
             for (var i = 0; i < 12; i++) {
               filasP += "<tr><th>" + MESES_CORTO[i] + "</th>"
-                + "<td>" + escapar(fmtValorRecord(tm.mensual[i], tm.unidad)) + "</td>"
-                + "<td>" + escapar(fmtValorRecord(ll.mensual[i], ll.unidad)) + "</td>"
-                + "<td>" + escapar(fmtValorRecord(hu.mensual[i], hu.unidad)) + "</td></tr>";
+                + "<td>" + escapar(fmtValorRecord(tmM[i], tm.unidad)) + "</td>"
+                + "<td>" + escapar(fmtValorRecord(llM[i], ll.unidad)) + "</td>"
+                + "<td>" + escapar(fmtValorRecord(huM[i], hu.unidad)) + "</td></tr>";
             }
             tbp.innerHTML = filasP;
           }
