@@ -15,7 +15,7 @@
    ===================================================================== */
 "use strict";
 
-/* ---------- CAMBIO 34 (14 dic 2026, Minato): GitHub no responde ----------
+/* ---------- CAMBIO 36 (14 dic 2026, Minato): GitHub no responde ----------
    Yunieski (y Lázaro): la página decía "● Con conexión" pero las
    observaciones se quedaban en pendiente. Causa: el indicador solo
    miraba navigator.onLine (si el teléfono tiene red), pero la página
@@ -1748,7 +1748,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   window.addEventListener("offline", actualizarConexion);
   actualizarConexion();
   comprobarGitHub(); // comprobar GitHub de verdad al abrir la página
-  // CAMBIO 34 (14 dic 2026): reintento solo cada 2 minutos mientras la
+  // CAMBIO 36 (14 dic 2026): reintento solo cada 2 minutos mientras la
   // página esté abierta, si quedan pendientes. Antes solo se intentaba
   // al abrir, al volver la conexión o con el botón: si GitHub no
   // respondía en ese momento, la observación se quedaba pendiente
