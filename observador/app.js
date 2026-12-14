@@ -15,6 +15,18 @@
    ===================================================================== */
 "use strict";
 
+/* ---------- CAMBIO 34 (14 dic 2026, Minato): GitHub no responde ----------
+   Yunieski (y Lázaro): la página decía "● Con conexión" pero las
+   observaciones se quedaban en pendiente. Causa: el indicador solo
+   miraba navigator.onLine (si el teléfono tiene red), pero la página
+   carga de github.io y las observaciones se mandan a api.github.com,
+   que desde Cuba muchas veces no responde aunque el teléfono tenga
+   internet. Ahora la página comprueba GitHub de verdad (comprobarGitHub)
+   y el indicador dice "● GitHub no responde" cuando es ese el problema.
+   Además: los envíos llevan tiempo límite (25 s) para que una conexión
+   colgada no bloquee la sincronización, y con pendientes se reintenta
+   sola cada 2 minutos mientras la página esté abierta. */
+
 /* ---------- CONFIGURACIÓN: GITHUB ----------
    Las observaciones se guardan en el repositorio
    henrymorque/Observaciones-pinar, una por archivo, con la API
@@ -884,6 +896,33 @@ function contenidoArchivo(rec) {
     nota: rec.nota || "", creado: rec.creado,
   }, null, 2);
 }
+/* fetch con tiempo límite: sin esto, una conexión colgada a
+   api.github.com se queda esperando para siempre y la sincronización
+   queda bloqueada (sincronizando=true) hasta cerrar la página. */
+function fetchConTiempo(url, opciones, ms) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  const opciones2 = Object.assign({}, opciones || {}, { signal: ctrl.signal });
+  return fetch(url, opciones2).finally(() => clearTimeout(t));
+}
+
+/* ¿Responde GitHub de verdad? Un GET pequeño al repositorio (público,
+   no necesita la clave). navigator.onLine solo dice si el teléfono
+   tiene red: no basta, porque la página carga de github.io y el envío
+   va a api.github.com, que es otra dirección y a veces no responde. */
+let githubResponde = null; // null = aún no comprobado
+async function comprobarGitHub() {
+  try {
+    const r = await fetchConTiempo(
+      GH_API + "/repos/" + GH_OWNER + "/" + GH_REPO, {}, 8000);
+    githubResponde = r.ok || r.status === 404;
+  } catch (e) {
+    githubResponde = false;
+  }
+  actualizarConexion();
+  return githubResponde;
+}
+
 function ghCabeceras() {
   const h = {
     "Accept": "application/vnd.github+json",
@@ -902,16 +941,16 @@ async function subirObservacion(rec) {
   const ruta = rutaArchivo(rec);
   const contenido = contenidoArchivo(rec);
   const url = GH_API + "/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/" + ruta;
-  const existe = await fetch(url, { headers: ghCabeceras() });
+  const existe = await fetchConTiempo(url, { headers: ghCabeceras() }, 25000);
   if (existe.status === 404) {
-    const r = await fetch(url, {
+    const r = await fetchConTiempo(url, {
       method: "PUT", headers: ghCabeceras(),
       body: JSON.stringify({
         message: "Observación " + rec.estacion + " " + rec.fecha + " " +
           String(rec.hora_utc).padStart(2, "0") + ":00 UTC",
         content: aBase64(contenido),
       }),
-    });
+    }, 25000);
     if (!r.ok) throw new Error("GitHub devolvió " + r.status);
     return "enviada";
   }
@@ -919,14 +958,14 @@ async function subirObservacion(rec) {
   const j = await existe.json();
   const actual = j.content ? deBase64(j.content) : "";
   if (actual === contenido) return "ya";
-  const r = await fetch(url, {
+  const r = await fetchConTiempo(url, {
     method: "PUT", headers: ghCabeceras(),
     body: JSON.stringify({
       message: "Corrección " + rec.estacion + " " + rec.fecha + " " +
         String(rec.hora_utc).padStart(2, "0") + ":00 UTC",
       content: aBase64(contenido), sha: j.sha,
     }),
-  });
+  }, 25000);
   if (!r.ok) throw new Error("GitHub devolvió " + r.status);
   return "actualizada";
 }
@@ -942,7 +981,7 @@ async function sincronizar() {
       $("mensajeEstado").textContent = "Falta la clave de GitHub: escríbela abajo en 'Clave de GitHub' y toca Guardar clave. Las observaciones quedan guardadas en el teléfono.";
       return;
     }
-    let enviadas = 0, ya = 0, fallos = 0, errorToken = false;
+    let enviadas = 0, ya = 0, fallos = 0, errorToken = false, tardo = false;
     for (const rec of pendientes) {
       try {
         const r = await subirObservacion(rec);
@@ -954,6 +993,7 @@ async function sincronizar() {
         if (r === "ya") ya++; else enviadas++;
       } catch (e) {
         if (/401|403/.test(e.message)) errorToken = true;
+        if (/abort/i.test(e.name || "")) tardo = true;
         fallos++; break;
       }
     }
@@ -962,7 +1002,11 @@ async function sincronizar() {
     if (ya) partes.push(ya + " ya estaba(n) en GitHub.");
     if (fallos) {
       if (errorToken) partes.push("La clave de GitHub no vale o no tiene permiso. Revisa la clave en 'Clave de GitHub' abajo (debe ser una llave fina, solo repo Observaciones-pinar, Contents en lectura y escritura).");
-      else partes.push("Sin conexión o GitHub no responde: las pendientes quedan guardadas en el teléfono.");
+      else if (tardo) partes.push("GitHub tardó demasiado en responder: las pendientes quedan guardadas en el teléfono. Se reintentará solo cada 2 minutos mientras la página esté abierta, o toca Sincronizar ahora.");
+      else partes.push("GitHub no responde (el teléfono sí tiene internet, pero GitHub no contesta): las pendientes quedan guardadas en el teléfono. Se reintentará solo cada 2 minutos mientras la página esté abierta, o toca Sincronizar ahora. Si urge, usa 'Respaldo para WhatsApp'.");
+      // El fallo era de GitHub: actualizar el indicador para que diga
+      // la verdad en vez de "Con conexión".
+      comprobarGitHub();
     }
     if (partes.length) $("mensajeEstado").textContent = partes.join(" ");
     await refrescarLista();
@@ -1363,18 +1407,29 @@ function proponerFechaHora() {
 }
 
 /* ---------------- Conexión y contadores ---------------- */
+/* Tres estados, no dos: que el teléfono tenga red no significa que
+   GitHub responda. "Con conexión" de antes mentía: con internet en
+   el teléfono y api.github.com caído, decía que todo estaba bien y
+   las observaciones se quedaban en pendiente sin explicar por qué. */
 function actualizarConexion() {
   const enLinea = navigator.onLine;
   const ind = $("indConexion");
-  ind.textContent = enLinea ? "● Con conexión" : "● Sin conexión";
-  ind.className = "ind " + (enLinea ? "con-conexion" : "sin-conexion");
   const aviso = $("avisoConexion");
-  if (enLinea) {
-    aviso.textContent = "Con conexión: al guardar, la observación se envía a GitHub.";
-    aviso.classList.add("conectado");
-  } else {
+  if (!enLinea) {
+    ind.textContent = "● Sin conexión";
+    ind.className = "ind sin-conexion";
     aviso.textContent = "Sin conexión: la observación se guarda en el teléfono y se envía sola cuando vuelva la conexión.";
     aviso.classList.remove("conectado");
+  } else if (githubResponde === false) {
+    ind.textContent = "● GitHub no responde";
+    ind.className = "ind github-no-responde";
+    aviso.textContent = "El teléfono tiene internet, pero GitHub no contesta: la observación queda guardada en el teléfono y se reintentará sola cada 2 minutos. Si urge, usa 'Respaldo para WhatsApp'.";
+    aviso.classList.remove("conectado");
+  } else {
+    ind.textContent = githubResponde ? "● Conectado a GitHub" : "● Con conexión";
+    ind.className = "ind con-conexion";
+    aviso.textContent = "Con conexión: al guardar, la observación se envía a GitHub.";
+    aviso.classList.add("conectado");
   }
 }
 async function actualizarContador() {
@@ -1689,9 +1744,21 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   actualizarZonaClave();
 
-  window.addEventListener("online", () => { actualizarConexion(); sincronizar(); });
+  window.addEventListener("online", () => { comprobarGitHub().then(() => sincronizar()); });
   window.addEventListener("offline", actualizarConexion);
   actualizarConexion();
+  comprobarGitHub(); // comprobar GitHub de verdad al abrir la página
+  // CAMBIO 34 (14 dic 2026): reintento solo cada 2 minutos mientras la
+  // página esté abierta, si quedan pendientes. Antes solo se intentaba
+  // al abrir, al volver la conexión o con el botón: si GitHub no
+  // respondía en ese momento, la observación se quedaba pendiente
+  // hasta que el observador cerrara y volviera a abrir la página.
+  setInterval(async () => {
+    if (!navigator.onLine || !tokenPuesto()) return;
+    if (!(await dbPendientes()).length) return;
+    await comprobarGitHub();
+    sincronizar();
+  }, 120000);
   actualizarVista();
   // Foto del formulario al abrir (con el borrador restaurado, si lo había):
   // es la referencia para saber si luego hay algo escrito sin guardar.
