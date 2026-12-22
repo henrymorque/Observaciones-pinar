@@ -1,0 +1,61 @@
+{
+  "id": "obs-78314-20261221-06",
+  "estacion": "78314",
+  "fecha": "2026-12-21",
+  "hora_utc": "06",
+  "synop": "AAXX 21061 78314 12/40 30101 10207 20195 30120 40155 58003 60001 81102 333 10262 20162 30/// 56909 58001 818// 83076=",
+  "datos": {
+    "estacion": "78314",
+    "fecha": "2026-12-21",
+    "hora": "06",
+    "vientoDir": 10,
+    "vientoVel": 1,
+    "vientoCalma": false,
+    "vientoFalta": false,
+    "temp": 20.7,
+    "rocio": 19.5,
+    "pEst": 1012,
+    "pMar": 1015.5,
+    "tendA": "8",
+    "tendCambio": 0.3,
+    "visKm": 4,
+    "h": "/",
+    "nubTotal": "3",
+    "ww": null,
+    "w1": null,
+    "w2": null,
+    "nh": "1",
+    "cl": "1",
+    "cm": "0",
+    "ch": "2",
+    "lluvia6h": 0,
+    "lluvia6hTraza": false,
+    "lluviaTR": "1",
+    "tMax": 26.2,
+    "tMin": 16.2,
+    "cambio24h": 0.1,
+    "lluvia24h": null,
+    "lluvia24hTraza": false,
+    "lluvia3h": null,
+    "lluvia3hTraza": false,
+    "evap": null,
+    "dirBajas": null,
+    "dirMedias": null,
+    "dirAltas": null,
+    "sueloE": "0",
+    "capas": [
+      {
+        "n": "1",
+        "tipo": "8",
+        "baseM": null
+      },
+      {
+        "n": "3",
+        "tipo": "0",
+        "baseM": 7800
+      }
+    ]
+  },
+  "nota": "",
+  "creado": "2026-12-22T12:41:49.698Z"
+}
